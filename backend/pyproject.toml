@@ -1,0 +1,58 @@
+[project]
+name = "urjanetra"
+version = "0.1.0"
+description = "UrjaNetra backend: plant simulator, energy analytics, approval workflow and API"
+readme = "README.md"
+authors = [
+    { name = "Shivansh Gautam", email = "shivanshgautam135@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.157.0",
+    "numpy>=2.5.4",
+    "pandas>=3.0.6",
+    "pulp>=4.1.0",
+    "pydantic>=2.14.1",
+    "pydantic-settings>=2.16.1",
+    "pyyaml>=6.0.3",
+    "scikit-learn>=1.9.1",
+    "sqlalchemy>=2.1.5",
+    "uvicorn[standard]>=0.54.0",
+]
+
+[project.scripts]
+urjanetra = "urjanetra.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28.1",
+    "mypy>=2.4.0",
+    "pandas-stubs>=3.0.5.260914",
+    "pytest>=9.1.1",
+    "ruff>=0.17.1",
+    "types-pyyaml>=6.0.12.20260906",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+
+# scikit-learn and PuLP ship without type information (DECISIONS.md D22).
+[[tool.mypy.overrides]]
+module = ["sklearn.*", "pulp.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "slow: long-running scenario and evaluation tests (deselect with -m \"not slow\")",
+    "integration: needs external services such as the MQTT broker",
+]

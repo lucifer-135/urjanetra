@@ -2,6 +2,14 @@
 HANDOFF.md
 *.pptx
 
+# Planning documents are kept local only (team decision, 21 Oct 2026)
+/ARCHITECTURE.md
+/CLAUDE.md
+/DECISIONS.md
+/DESIGN.md
+/PLAN.md
+/PRD.md
+
 # Secrets
 .env
 

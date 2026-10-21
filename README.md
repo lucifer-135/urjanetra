@@ -6,17 +6,6 @@ This repository holds the Phase 2 prototype for the Schneider Electric Yuva Yodh
 
 **All plant data in this prototype is simulated.** No data from a real factory is used.
 
-## Documents
-
-| Document | Contents |
-|---|---|
-| [PRD.md](PRD.md) | What the prototype must do, for whom, and how success is measured |
-| [ARCHITECTURE.md](ARCHITECTURE.md) | Components, approved tech stack, data model and API |
-| [DECISIONS.md](DECISIONS.md) | Technical decisions and the reasons for them |
-| [DESIGN.md](DESIGN.md) | Visual design, screens and interface text |
-| [PLAN.md](PLAN.md) | Implementation tasks in build order |
-| [CLAUDE.md](CLAUDE.md) | Working rules for contributors and coding assistants |
-
 ## Repository layout
 
 | Path | Contents |

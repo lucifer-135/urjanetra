@@ -1,6 +1,6 @@
 # UrjaNetra frontend
 
-React, TypeScript and Vite dashboard for the UrjaNetra prototype. See the repository `README.md` for setup, and `DESIGN.md` for the visual design.
+React, TypeScript and Vite dashboard for the UrjaNetra prototype. See the repository `README.md` for setup.
 
 | Command                | What it does                                                            |
 | ---------------------- | ----------------------------------------------------------------------- |

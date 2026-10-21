@@ -52,6 +52,9 @@ ignore_missing_imports = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# Test files in different folders may share a name (tests/analytics and tests/api both
+# have test_kpis.py), which the default import mode does not allow without __init__.py files.
+addopts = ["--import-mode=importlib"]
 markers = [
     "slow: long-running scenario and evaluation tests (deselect with -m \"not slow\")",
     "integration: needs external services such as the MQTT broker",

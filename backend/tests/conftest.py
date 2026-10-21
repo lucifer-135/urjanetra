@@ -1,8 +1,13 @@
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pytest
+from sqlalchemy import Connection
+
+from urjanetra.domain.config import load_plant_config
+from urjanetra.store.db import create_schema, load_reference_data, make_engine
 
 
 @pytest.fixture
@@ -14,3 +19,14 @@ def plant_ts() -> Callable[[int, int, int, int, int], int]:
         return int(datetime(year, month, day, hour, minute, tzinfo=plant_tz).timestamp())
 
     return make
+
+
+@pytest.fixture
+def conn(tmp_path: Path) -> Iterator[Connection]:
+    """An empty store with the plant's reference data, inside one transaction."""
+    engine = make_engine(tmp_path / "test.sqlite")
+    create_schema(engine)
+    with engine.begin() as connection:
+        load_reference_data(connection, load_plant_config())
+        yield connection
+    engine.dispose()

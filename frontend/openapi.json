@@ -597,6 +597,204 @@
           }
         }
       }
+    },
+    "/api/kpis/shifts": {
+      "get": {
+        "tags": [
+          "kpis"
+        ],
+        "summary": "List Shift Kpis",
+        "description": "Shifts of days from_day to to_day that ended by the sim clock (or `as_of`).",
+        "operationId": "list_shift_kpis_api_kpis_shifts_get",
+        "parameters": [
+          {
+            "name": "from_day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "From Day"
+            }
+          },
+          {
+            "name": "to_day",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "title": "To Day"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ShiftKpiRow"
+                  },
+                  "title": "Response List Shift Kpis Api Kpis Shifts Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/kpis/summary": {
+      "get": {
+        "tags": [
+          "kpis"
+        ],
+        "summary": "Kpi Summary",
+        "description": "Today, this week or this month, up to the sim clock (or `as_of`).",
+        "operationId": "kpi_summary_api_kpis_summary_get",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "today",
+                "week",
+                "month"
+              ],
+              "type": "string",
+              "title": "Period"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KpiSummaryResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -834,6 +1032,114 @@
         ],
         "title": "HeatInfo"
       },
+      "KpiSummaryResponse": {
+        "properties": {
+          "period": {
+            "type": "string",
+            "enum": [
+              "today",
+              "week",
+              "month"
+            ],
+            "title": "Period"
+          },
+          "from_ts": {
+            "type": "integer",
+            "title": "From Ts"
+          },
+          "to_ts": {
+            "type": "integer",
+            "title": "To Ts"
+          },
+          "liquid_t": {
+            "type": "number",
+            "title": "Liquid T"
+          },
+          "kwh_total": {
+            "type": "number",
+            "title": "Kwh Total"
+          },
+          "sec_plant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sec Plant"
+          },
+          "sec_furnace": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sec Furnace"
+          },
+          "energy_per_good_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Per Good T"
+          },
+          "cost_inr": {
+            "type": "number",
+            "title": "Cost Inr"
+          },
+          "kg_co2": {
+            "type": "number",
+            "title": "Kg Co2"
+          },
+          "reject_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Rate"
+          },
+          "peak_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "period",
+          "from_ts",
+          "to_ts",
+          "liquid_t",
+          "kwh_total",
+          "sec_plant",
+          "sec_furnace",
+          "energy_per_good_t",
+          "cost_inr",
+          "kg_co2",
+          "reject_rate",
+          "peak_share"
+        ],
+        "title": "KpiSummaryResponse"
+      },
       "ModeRequest": {
         "properties": {
           "mode": {
@@ -999,6 +1305,160 @@
           "end"
         ],
         "title": "ShiftInfo"
+      },
+      "ShiftKpiRow": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "shift": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Shift"
+          },
+          "working": {
+            "type": "number",
+            "title": "Working"
+          },
+          "liquid_t": {
+            "type": "number",
+            "title": "Liquid T"
+          },
+          "moulding_t": {
+            "type": "number",
+            "title": "Moulding T"
+          },
+          "sg_share": {
+            "type": "number",
+            "title": "Sg Share"
+          },
+          "ambient_c": {
+            "type": "number",
+            "title": "Ambient C"
+          },
+          "good_t": {
+            "type": "number",
+            "title": "Good T"
+          },
+          "kwh_total": {
+            "type": "number",
+            "title": "Kwh Total"
+          },
+          "kwh_furnace": {
+            "type": "number",
+            "title": "Kwh Furnace"
+          },
+          "kwh_air": {
+            "type": "number",
+            "title": "Kwh Air"
+          },
+          "kwh_sand_fettling": {
+            "type": "number",
+            "title": "Kwh Sand Fettling"
+          },
+          "kwh_pumps": {
+            "type": "number",
+            "title": "Kwh Pumps"
+          },
+          "kwh_lighting_misc": {
+            "type": "number",
+            "title": "Kwh Lighting Misc"
+          },
+          "cost_inr": {
+            "type": "number",
+            "title": "Cost Inr"
+          },
+          "kg_co2": {
+            "type": "number",
+            "title": "Kg Co2"
+          },
+          "sec_plant": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sec Plant"
+          },
+          "sec_furnace": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sec Furnace"
+          },
+          "energy_per_good_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Energy Per Good T"
+          },
+          "reject_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reject Rate"
+          },
+          "peak_share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peak Share"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "shift",
+          "working",
+          "liquid_t",
+          "moulding_t",
+          "sg_share",
+          "ambient_c",
+          "good_t",
+          "kwh_total",
+          "kwh_furnace",
+          "kwh_air",
+          "kwh_sand_fettling",
+          "kwh_pumps",
+          "kwh_lighting_misc",
+          "cost_inr",
+          "kg_co2",
+          "sec_plant",
+          "sec_furnace",
+          "energy_per_good_t",
+          "reject_rate",
+          "peak_share"
+        ],
+        "title": "ShiftKpiRow"
       },
       "SimStatus": {
         "properties": {

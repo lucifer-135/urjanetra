@@ -116,3 +116,44 @@ class HeatInfo(BaseModel):
     kwh: float
     kwh_per_t: float
     tap_temp_c: float
+
+
+class ShiftKpiRow(BaseModel):
+    date: dt.date
+    shift: Literal["A", "B", "C"]
+    # Share of the shift's hours on working days: shift C on Saturday and Sunday is partly off.
+    working: float
+    liquid_t: float
+    moulding_t: float
+    sg_share: float
+    ambient_c: float
+    good_t: float
+    kwh_total: float
+    kwh_furnace: float
+    kwh_air: float
+    kwh_sand_fettling: float
+    kwh_pumps: float
+    kwh_lighting_misc: float
+    cost_inr: float
+    kg_co2: float
+    # None when there is nothing to divide by, for example SEC in a shift with no production.
+    sec_plant: float | None
+    sec_furnace: float | None
+    energy_per_good_t: float | None
+    reject_rate: float | None
+    peak_share: float | None
+
+
+class KpiSummaryResponse(BaseModel):
+    period: Literal["today", "week", "month"]
+    from_ts: int
+    to_ts: int
+    liquid_t: float
+    kwh_total: float
+    sec_plant: float | None
+    sec_furnace: float | None
+    energy_per_good_t: float | None
+    cost_inr: float
+    kg_co2: float
+    reject_rate: float | None
+    peak_share: float | None

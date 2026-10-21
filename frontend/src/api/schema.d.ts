@@ -165,6 +165,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/kpis/shifts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Shift Kpis
+         * @description Shifts of days from_day to to_day that ended by the sim clock (or `as_of`).
+         */
+        get: operations["list_shift_kpis_api_kpis_shifts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kpis/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Kpi Summary
+         * @description Today, this week or this month, up to the sim clock (or `as_of`).
+         */
+        get: operations["kpi_summary_api_kpis_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -262,6 +302,36 @@ export interface components {
             /** Tap Temp C */
             tap_temp_c: number;
         };
+        /** KpiSummaryResponse */
+        KpiSummaryResponse: {
+            /**
+             * Period
+             * @enum {string}
+             */
+            period: "today" | "week" | "month";
+            /** From Ts */
+            from_ts: number;
+            /** To Ts */
+            to_ts: number;
+            /** Liquid T */
+            liquid_t: number;
+            /** Kwh Total */
+            kwh_total: number;
+            /** Sec Plant */
+            sec_plant: number | null;
+            /** Sec Furnace */
+            sec_furnace: number | null;
+            /** Energy Per Good T */
+            energy_per_good_t: number | null;
+            /** Cost Inr */
+            cost_inr: number;
+            /** Kg Co2 */
+            kg_co2: number;
+            /** Reject Rate */
+            reject_rate: number | null;
+            /** Peak Share */
+            peak_share: number | null;
+        };
         /** ModeRequest */
         ModeRequest: {
             /**
@@ -320,6 +390,57 @@ export interface components {
             start: string;
             /** End */
             end: string;
+        };
+        /** ShiftKpiRow */
+        ShiftKpiRow: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * Shift
+             * @enum {string}
+             */
+            shift: "A" | "B" | "C";
+            /** Working */
+            working: number;
+            /** Liquid T */
+            liquid_t: number;
+            /** Moulding T */
+            moulding_t: number;
+            /** Sg Share */
+            sg_share: number;
+            /** Ambient C */
+            ambient_c: number;
+            /** Good T */
+            good_t: number;
+            /** Kwh Total */
+            kwh_total: number;
+            /** Kwh Furnace */
+            kwh_furnace: number;
+            /** Kwh Air */
+            kwh_air: number;
+            /** Kwh Sand Fettling */
+            kwh_sand_fettling: number;
+            /** Kwh Pumps */
+            kwh_pumps: number;
+            /** Kwh Lighting Misc */
+            kwh_lighting_misc: number;
+            /** Cost Inr */
+            cost_inr: number;
+            /** Kg Co2 */
+            kg_co2: number;
+            /** Sec Plant */
+            sec_plant: number | null;
+            /** Sec Furnace */
+            sec_furnace: number | null;
+            /** Energy Per Good T */
+            energy_per_good_t: number | null;
+            /** Reject Rate */
+            reject_rate: number | null;
+            /** Peak Share */
+            peak_share: number | null;
         };
         /** SimStatus */
         SimStatus: {
@@ -792,6 +913,125 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HeatInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_shift_kpis_api_kpis_shifts_get: {
+        parameters: {
+            query: {
+                from_day: number;
+                to_day: number;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShiftKpiRow"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    kpi_summary_api_kpis_summary_get: {
+        parameters: {
+            query: {
+                period: "today" | "week" | "month";
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiSummaryResponse"];
                 };
             };
             /** @description Not Found */

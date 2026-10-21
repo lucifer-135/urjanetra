@@ -1,0 +1,60 @@
+# The 16-week story of Demo Foundry A (PRD.md sections 5 and 7.5).
+# Day 1 is Monday 5 January 2026. Times are plant time (Asia/Kolkata).
+name: demo
+days: 112
+landing_day: 66
+
+# Scripted plant events. An event with `ends_with` stops once that action takes effect
+# after the event started (for a targeted action the key is "<action>:<target>").
+events:
+  - {code: E1, kind: air_leak, day: 38, time: "14:20", params: {extra_kw: 8.0}, ends_with: A1}
+  - {code: E2, kind: bearing_wear, day: 55, target: M-SAND, params: {alarm_day: 80}, ends_with: A10}
+  - {code: E3, kind: pump_wear, day: 60, target: M-PUMP, params: {increase: 0.10, ramp_days: 20}, ends_with: A10}
+  - {code: E4, kind: sand_left_running, day: 49, time: "06:00", last_day: 49, ends_with: A7}
+  # A planned extra fettling shift for an urgent order: not a loss, but it looks unusual.
+  - {code: X1, kind: extra_fettling_shift, day: 56, time: "06:00", last_day: 56}
+
+# Decisions the autopilot applies while seeding the story (PLAN.md Task 15).
+# Event E5 (the guardrail test) is the 12-minute holding target approved on day 78.
+scripted_decisions:
+  - {day: 29, time: "10:30", step: approve, action: A3, params: {hold_target_min: 15}}
+  - {day: 29, time: "14:00", step: done, action: A3}
+  - {day: 29, time: "10:45", step: approve, action: A4}
+  - {day: 29, time: "14:00", step: done, action: A4}
+  - {day: 30, time: "10:15", step: later, action: A5}
+  - {day: 30, time: "11:00", step: approve, action: A1}
+  - {day: 30, time: "11:15", step: approve, action: A2}
+  - {day: 31, time: "10:30", step: approve, action: A5}
+  - {day: 31, time: "14:00", step: done, action: A5}
+  - {day: 33, time: "11:00", step: approve, action: A7}
+  - {day: 33, time: "14:00", step: done, action: A7}
+  - {day: 35, time: "12:00", step: done, action: A1}
+  - {day: 36, time: "11:00", step: approve, action: A8}
+  - {day: 36, time: "14:00", step: done, action: A8}
+  - {day: 36, time: "11:15", step: approve, action: A9}
+  - {day: 39, time: "10:30", step: approve, action: A1}
+  - {day: 42, time: "12:00", step: done, action: A1}
+  - {day: 49, time: "07:00", step: done, action: A7}
+  - {day: 56, time: "09:00", step: reject, target: FETT, reason: "Planned extra shift for an urgent order."}
+  - {day: 66, time: "11:00", step: approve, action: A10, target: M-SAND}
+  - {day: 70, time: "12:00", step: done, action: A10, target: M-SAND}
+  - {day: 72, time: "11:00", step: approve, action: A10, target: M-PUMP}
+  - {day: 77, time: "12:00", step: done, action: A10, target: M-PUMP}
+  - {day: 78, time: "10:30", step: approve, action: A3, params: {hold_target_min: 12}}
+  - {day: 78, time: "14:00", step: done, action: A3}
+  - {day: 83, time: "11:00", step: approve, action: A11, target: A3}
+  - {day: 83, time: "14:00", step: done, action: A11, target: A3}
+
+# From day 31, the supervisor approves each next-day melting plan (A6) at this time.
+daily_plan_approval: {from_day: 31, time: "18:30"}
+
+chapters:
+  - {day: 1, title: "The kit is installed and baseline learning starts."}
+  - {day: 7, title: "The compressor was left on all Sunday."}
+  - {day: 29, title: "Improvement starts."}
+  - {day: 32, title: "The first Time-of-Day melting plan."}
+  - {day: 38, title: "A new air leak is found."}
+  - {day: 49, title: "The sand plant was left on and is switched off."}
+  - {day: 66, title: "A bearing warning on the sand mixer motor."}
+  - {day: 82, title: "The guardrail catches a rise in rejects."}
+  - {day: 112, title: "The verified-savings report."}

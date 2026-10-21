@@ -3,10 +3,11 @@ from collections.abc import Callable
 import numpy as np
 import numpy.typing as npt
 
+from urjanetra.domain.batch import MotorReading
 from urjanetra.domain.config import load_plant_config
 from urjanetra.domain.time import is_working_day
 from urjanetra.sim.aux_loads import AuxBehaviour, aux_minutes
-from urjanetra.sim.motors import MotorReading, bearing_wear, motor_tags
+from urjanetra.sim.motors import bearing_wear, motor_tags
 from urjanetra.sim.weather import ambient_c
 
 SEED = 42

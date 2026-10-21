@@ -1,11 +1,11 @@
 """Wireless motor tags: vibration and bearing temperature every 10 minutes."""
 
 import math
-from dataclasses import dataclass
 
 import numpy as np
 import numpy.typing as npt
 
+from urjanetra.domain.batch import MotorReading
 from urjanetra.domain.config import PlantConfig
 from urjanetra.domain.time import day_start_ts
 from urjanetra.sim.aux_loads import AIR_DEMAND_KW, PUMP_KW, SAND_LOADED_KW
@@ -24,14 +24,6 @@ TEMP_NOISE_C = 0.5
 WEAR_GROWTH_PER_DAY = 0.12
 # Power at which each motor reaches its normal running temperature rise.
 REFERENCE_KW = {"AIR": AIR_DEMAND_KW, "SAND": SAND_LOADED_KW, "PUMP": PUMP_KW}
-
-
-@dataclass(frozen=True)
-class MotorReading:
-    motor_id: str
-    ts: int
-    vib_mm_s: float
-    temp_c: float
 
 
 def motor_tags(

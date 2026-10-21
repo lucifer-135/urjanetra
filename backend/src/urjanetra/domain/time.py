@@ -1,0 +1,76 @@
+"""Plant time: the only module that converts between stored timestamps and plant time.
+
+Timestamps are UTC Unix seconds. The plant runs on Asia/Kolkata time (UTC+05:30, no daylight
+saving), and shifts, breaks and tariff slots are all defined in plant time (DECISIONS.md D23).
+"""
+
+import datetime as dt
+from typing import NamedTuple
+from zoneinfo import ZoneInfo
+
+from urjanetra.domain.config import PlantConfig, ShiftName
+
+PLANT_TZ = ZoneInfo("Asia/Kolkata")
+SIM_DAY_1 = dt.date(2026, 1, 5)
+
+# Fixed shift pattern of the model plant (PRD.md section 7.2).
+_SHIFT_A_START = dt.time(6, 0)
+_SHIFT_B_START = dt.time(14, 0)
+_SHIFT_C_START = dt.time(22, 0)
+_SUNDAY = 6
+
+
+class ShiftKey(NamedTuple):
+    date: dt.date
+    shift: ShiftName
+
+
+def to_plant_time(ts: int) -> dt.datetime:
+    return dt.datetime.fromtimestamp(ts, tz=PLANT_TZ)
+
+
+def minutes_since_midnight(clock: dt.time) -> int:
+    return clock.hour * 60 + clock.minute
+
+
+def minute_of_day(ts: int) -> int:
+    """Minutes since plant-time midnight for a timestamp."""
+    return minutes_since_midnight(to_plant_time(ts).time())
+
+
+def day_index(ts: int) -> int:
+    """Simulated day number containing the timestamp; day 1 is SIM_DAY_1."""
+    return (to_plant_time(ts).date() - SIM_DAY_1).days + 1
+
+
+def day_start_ts(day: int) -> int:
+    """Timestamp of plant-time midnight at the start of a simulated day."""
+    day_date = SIM_DAY_1 + dt.timedelta(days=day - 1)
+    return int(dt.datetime.combine(day_date, dt.time(0, 0), tzinfo=PLANT_TZ).timestamp())
+
+
+def is_working_day(day: int) -> bool:
+    """Monday to Saturday are working days; Sunday is the weekly off."""
+    return (SIM_DAY_1 + dt.timedelta(days=day - 1)).weekday() != _SUNDAY
+
+
+def shift_of(ts: int) -> ShiftKey:
+    local = to_plant_time(ts)
+    clock = local.time()
+    if clock < _SHIFT_A_START:
+        # Shift C runs from 22:00 to 06:00 and belongs to the date on which it started.
+        return ShiftKey(local.date() - dt.timedelta(days=1), "C")
+    if clock < _SHIFT_B_START:
+        return ShiftKey(local.date(), "A")
+    if clock < _SHIFT_C_START:
+        return ShiftKey(local.date(), "B")
+    return ShiftKey(local.date(), "C")
+
+
+def is_break(ts: int, plant: PlantConfig) -> bool:
+    minute = minute_of_day(ts)
+    for brk in plant.breaks:
+        start = minutes_since_midnight(brk.start)
+        if start <= minute < start + brk.minutes:
+            return True
+    return False

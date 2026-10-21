@@ -1,0 +1,36 @@
+from collections.abc import Callable
+
+import pytest
+
+from urjanetra.domain.config import load_tariff_config
+from urjanetra.domain.tariff import TariffSlot, price_inr_per_kwh, slot_of
+
+PlantTs = Callable[[int, int, int, int, int], int]
+
+
+@pytest.mark.parametrize(
+    ("hour", "minute", "expected"),
+    [
+        (5, 59, TariffSlot.NORMAL),
+        (6, 0, TariffSlot.PEAK),
+        (8, 59, TariffSlot.PEAK),
+        (9, 0, TariffSlot.SOLAR),
+        (16, 59, TariffSlot.SOLAR),
+        (17, 0, TariffSlot.NORMAL),
+        (18, 0, TariffSlot.PEAK),
+        (21, 59, TariffSlot.PEAK),
+        (22, 0, TariffSlot.NORMAL),
+    ],
+)
+def test_slot_of(plant_ts: PlantTs, hour: int, minute: int, expected: TariffSlot) -> None:
+    tariff = load_tariff_config()
+
+    assert slot_of(plant_ts(2026, 1, 5, hour, minute), tariff) is expected
+
+
+def test_prices() -> None:
+    tariff = load_tariff_config()
+
+    assert price_inr_per_kwh(TariffSlot.PEAK, tariff) == pytest.approx(9.00)
+    assert price_inr_per_kwh(TariffSlot.SOLAR, tariff) == pytest.approx(6.00)
+    assert price_inr_per_kwh(TariffSlot.NORMAL, tariff) == pytest.approx(7.50)

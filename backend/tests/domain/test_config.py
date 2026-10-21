@@ -1,0 +1,51 @@
+from pathlib import Path
+
+import pytest
+from pydantic import ValidationError
+
+from urjanetra.domain.config import load_plant_config, load_tariff_config
+
+TARIFF_HEADER = """\
+normal_inr_per_kwh: 7.50
+peak_multiplier: 1.2
+solar_multiplier: 0.8
+windows:
+"""
+
+
+def write_tariff(tmp_path: Path, windows: str) -> Path:
+    path = tmp_path / "tariff.yaml"
+    path.write_text(TARIFF_HEADER + windows, encoding="utf-8")
+    return path
+
+
+def test_overlapping_slots_rejected(tmp_path: Path) -> None:
+    path = write_tariff(
+        tmp_path,
+        '  - {slot: peak, start: "06:00", end: "09:00"}\n'
+        '  - {slot: solar, start: "08:00", end: "17:00"}\n',
+    )
+
+    with pytest.raises(ValidationError, match="overlap"):
+        load_tariff_config(path)
+
+
+def test_window_must_end_after_start(tmp_path: Path) -> None:
+    path = write_tariff(tmp_path, '  - {slot: solar, start: "17:00", end: "09:00"}\n')
+
+    with pytest.raises(ValidationError, match="end after"):
+        load_tariff_config(path)
+
+
+def test_window_on_quarter_hours(tmp_path: Path) -> None:
+    path = write_tariff(tmp_path, '  - {slot: peak, start: "06:10", end: "09:00"}\n')
+
+    with pytest.raises(ValidationError, match="15-minute"):
+        load_tariff_config(path)
+
+
+def test_plant_config_values() -> None:
+    plant = load_plant_config()
+
+    assert plant.demand_limit_kw == 1187
+    assert plant.crew_max == {"A": 5, "B": 5, "C": 3}

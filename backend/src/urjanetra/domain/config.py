@@ -1,0 +1,129 @@
+"""Plant and tariff configuration, loaded from YAML files and validated with Pydantic."""
+
+from datetime import time
+from importlib import resources
+from itertools import pairwise
+from pathlib import Path
+from typing import Literal, Self
+
+import yaml
+from pydantic import BaseModel, ConfigDict, model_validator
+
+ShiftName = Literal["A", "B", "C"]
+Alloy = Literal["grey", "sg"]
+LoadGroup = Literal["incomer", "furnace", "air", "sand_fettling", "pumps", "lighting_misc"]
+
+
+class _Config(BaseModel):
+    # Unknown keys are errors, so a typo in a YAML file cannot be silently ignored.
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class FurnaceConfig(_Config):
+    code: str
+    capacity_t: float
+    rated_kw: float
+    holding_kw: float
+    lid_extra_kw: float
+    fixed_loss_kwh: float
+
+
+class ProductionConfig(_Config):
+    mean_t_per_day: float
+    sd_t_per_day: float
+    min_t: float
+    max_t: float
+    sg_share_mean: float
+    sg_share_sd: float
+
+
+class BreakConfig(_Config):
+    start: time
+    minutes: int
+
+
+class ChannelConfig(_Config):
+    code: str
+    name: str
+    group: LoadGroup
+    derived: bool = False
+
+
+class MotorConfig(_Config):
+    id: str
+    channel: str
+    name: str
+    warn_mm_s: float
+    alarm_mm_s: float
+
+
+class PlantConfig(_Config):
+    name: str
+    furnaces: tuple[FurnaceConfig, ...]
+    melting_energy_kwh_per_t: dict[Alloy, float]
+    demand_limit_kw: float
+    mould_store_t: float
+    crew_max: dict[ShiftName, int]
+    production: ProductionConfig
+    casting_yield: float
+    reject_rate_mean: float
+    reject_rate_sd: float
+    breaks: tuple[BreakConfig, ...]
+    channels: tuple[ChannelConfig, ...]
+    motors: tuple[MotorConfig, ...]
+    emission_kg_per_kwh: float
+
+
+class TariffWindow(_Config):
+    slot: Literal["peak", "solar"]
+    start: time
+    end: time
+
+    @model_validator(mode="after")
+    def check_window(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError(f"tariff window {self.start}-{self.end} must end after it starts")
+        # Demand and Time-of-Day billing use 15-minute intervals, so every interval
+        # must fall inside exactly one tariff slot.
+        for boundary in (self.start, self.end):
+            if boundary.minute % 15 or boundary.second:
+                raise ValueError(f"tariff window boundary {boundary} must be on a 15-minute mark")
+        return self
+
+
+class TariffConfig(_Config):
+    normal_inr_per_kwh: float
+    peak_multiplier: float
+    solar_multiplier: float
+    windows: tuple[TariffWindow, ...]
+
+    @model_validator(mode="after")
+    def check_no_overlap(self) -> Self:
+        ordered = sorted(self.windows, key=lambda window: window.start)
+        for earlier, later in pairwise(ordered):
+            if later.start < earlier.end:
+                raise ValueError(
+                    f"tariff windows overlap: {earlier.slot} {earlier.start}-{earlier.end} "
+                    f"and {later.slot} {later.start}-{later.end}"
+                )
+        return self
+
+
+def load_plant_config(path: Path | None = None) -> PlantConfig:
+    """Load the plant configuration; by default the packaged `config/plant.yaml`."""
+    return PlantConfig.model_validate(_load_yaml(path, "plant.yaml"))
+
+
+def load_tariff_config(path: Path | None = None) -> TariffConfig:
+    """Load the tariff configuration; by default the packaged `config/tariff.yaml`."""
+    return TariffConfig.model_validate(_load_yaml(path, "tariff.yaml"))
+
+
+def _load_yaml(path: Path | None, packaged_name: str) -> object:
+    if path is None:
+        packaged = resources.files("urjanetra").joinpath("config", packaged_name)
+        text = packaged.read_text(encoding="utf-8")
+    else:
+        text = path.read_text(encoding="utf-8")
+    loaded: object = yaml.safe_load(text)
+    return loaded

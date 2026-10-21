@@ -1,0 +1,51 @@
+# Demo Foundry A, the simulated plant (PRD.md section 7.2).
+# Values the PRD marks as team assumptions are model inputs, not measurements.
+name: Demo Foundry A
+
+furnaces:
+  - {code: F1, capacity_t: 1.0, rated_kw: 650, holding_kw: 150, lid_extra_kw: 60, fixed_loss_kwh: 25}
+  - {code: F2, capacity_t: 1.0, rated_kw: 650, holding_kw: 150, lid_extra_kw: 60, fixed_loss_kwh: 25}
+
+melting_energy_kwh_per_t:
+  grey: 580
+  sg: 620
+
+# 1,250 kVA contract demand at power factor 0.95, rounded down.
+demand_limit_kw: 1187
+mould_store_t: 3.0
+crew_max: {A: 5, B: 5, C: 3}
+
+production:
+  mean_t_per_day: 10.0
+  sd_t_per_day: 0.8
+  min_t: 8.0
+  max_t: 12.0
+  sg_share_mean: 0.40
+  sg_share_sd: 0.08
+
+casting_yield: 0.65
+reject_rate_mean: 0.040
+reject_rate_sd: 0.005
+
+# One 30-minute break in each shift, in plant time.
+breaks:
+  - {start: "10:00", minutes: 30}
+  - {start: "18:00", minutes: 30}
+  - {start: "02:00", minutes: 30}
+
+channels:
+  - {code: INC, name: Main incomer, group: incomer}
+  - {code: F1, name: Induction furnace 1, group: furnace}
+  - {code: F2, name: Induction furnace 2, group: furnace}
+  - {code: AIR, name: Air compressor, group: air}
+  - {code: SAND, name: Sand plant, group: sand_fettling}
+  - {code: FETT, name: Fettling and shot blasting, group: sand_fettling}
+  - {code: PUMP, name: Furnace cooling pumps, group: pumps}
+  - {code: MISC, name: Lighting and misc, group: lighting_misc, derived: true}
+
+motors:
+  - {id: M-AIR, channel: AIR, name: Compressor motor, warn_mm_s: 2.8, alarm_mm_s: 4.5}
+  - {id: M-SAND, channel: SAND, name: Sand mixer motor, warn_mm_s: 2.8, alarm_mm_s: 4.5}
+  - {id: M-PUMP, channel: PUMP, name: Cooling pump motor, warn_mm_s: 2.8, alarm_mm_s: 4.5}
+
+emission_kg_per_kwh: 0.727

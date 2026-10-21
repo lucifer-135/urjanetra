@@ -1,0 +1,11 @@
+# Time-of-Day tariff for the model plant (PRD.md section 7.2). The multipliers follow the
+# deck; the hours are a model assumption until the pilot state's DISCOM schedule is known.
+normal_inr_per_kwh: 7.50
+peak_multiplier: 1.2
+solar_multiplier: 0.8
+
+# Any time outside these windows is billed at the normal rate.
+windows:
+  - {slot: peak, start: "06:00", end: "09:00"}
+  - {slot: solar, start: "09:00", end: "17:00"}
+  - {slot: peak, start: "18:00", end: "22:00"}

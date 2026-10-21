@@ -129,8 +129,8 @@ def test_branch_before_freeze_forgets_models(conn: Connection) -> None:
 
 
 @pytest.fixture(scope="module")
-def learning_shifts(learning_story: Path) -> pd.DataFrame:
-    engine = make_engine(learning_story)
+def learning_shifts(demo_story: Path) -> pd.DataFrame:
+    engine = make_engine(demo_story)
     with engine.connect() as connection:
         frame = shift_kpis(connection, load_plant_config(), 1, LEARNING_DAYS)
     engine.dispose()
@@ -166,15 +166,15 @@ def test_furnace_coefficient(learning_shifts: pd.DataFrame) -> None:
 
 
 @pytest.mark.slow
-def test_models_frozen(learning_story: Path) -> None:
-    engine = make_engine(learning_story)
+def test_models_frozen(demo_story: Path) -> None:
+    engine = make_engine(demo_story)
     with engine.connect() as connection:
         rows = connection.execute(
             select(baseline_model.c.group_code, baseline_model.c.trained_to)
         ).all()
     engine.dispose()
 
-    # Seeded to day 30: the day-28 fit is the only one, and later days did not refit.
+    # Seeded to day 50: the day-28 fit is the only one, and later days did not refit.
     assert sorted(rows) == sorted((group, LEARNING_DAYS) for group in BASELINE_FEATURES)
 
 

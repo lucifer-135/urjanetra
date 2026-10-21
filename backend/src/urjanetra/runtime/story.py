@@ -7,12 +7,13 @@ from datetime import date
 from itertools import pairwise
 from pathlib import Path
 
-from sqlalchemy import Connection, Table, delete, select
+from sqlalchemy import Connection, Table, delete, select, update
 
-from urjanetra.domain.time import ShiftKey, day_index, day_start_ts, shift_bounds
+from urjanetra.domain.time import LEARNING_DAYS, ShiftKey, day_index, day_start_ts, shift_bounds
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
 from urjanetra.runtime.clock import SimClock, set_state
 from urjanetra.runtime.pipeline import (
+    RULE_REFERENCES_KEY,
     Pipeline,
     RuntimeContext,
     default_pipeline,
@@ -32,6 +33,7 @@ from urjanetra.store.tables import (
     recommendation,
     shift_energy,
     shift_production,
+    sim_state,
     waste_event,
 )
 
@@ -86,11 +88,16 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     conn.execute(delete(alert).where(alert.c.sent_ts >= ts))
     conn.execute(delete(recommendation).where(recommendation.c.created_ts >= ts))
     conn.execute(delete(waste_event).where(waste_event.c.detected_ts >= ts))
+    # An event that ended after the branch time was still open then.
+    conn.execute(update(waste_event).where(waste_event.c.end_ts > ts).values(end_ts=None))
     conn.execute(delete(event_log).where(event_log.c.ts_sim >= ts))
     delete_labels_after(conn, ts)
     # The baseline is fitted when its last training day ends, so a branch on or before that
     # day comes before the fit and the Live run fits its own.
     conn.execute(delete(baseline_model).where(baseline_model.c.trained_to >= day_index(ts)))
+    # The waste rules' references are learned when day 28 ends too.
+    if day_index(ts) <= LEARNING_DAYS:
+        conn.execute(delete(sim_state).where(sim_state.c.key == RULE_REFERENCES_KEY))
     clock = SimClock(conn)
     clock.set_now(ts)
     clock.set_mode("live")

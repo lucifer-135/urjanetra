@@ -159,3 +159,19 @@ class KpiSummaryResponse(BaseModel):
     kg_co2: float
     reject_rate: float | None
     peak_share: float | None
+
+
+class WasteEventInfo(BaseModel):
+    id: int
+    rule_code: str
+    # None for rules about both furnaces, or about the sand plant and fettling together.
+    channel: str | None
+    start_ts: int
+    detected_ts: int
+    # None while the waste is still going on at the sim clock.
+    end_ts: int | None
+    # The expected saving per working day of acting on the event.
+    kwh_per_day: float
+    inr_per_day: float
+    confidence: Literal["high", "medium"]
+    evidence: dict[str, float]

@@ -202,8 +202,8 @@ def test_summary_counts_finished_periods(conn: Connection, plant: PlantConfig) -
 
 
 @pytest.mark.slow
-def test_baseline_month_kpis(learning_story: Path) -> None:
-    engine = make_engine(learning_story)
+def test_baseline_month_kpis(demo_story: Path) -> None:
+    engine = make_engine(demo_story)
     with engine.connect() as connection:
         summary = period_summary(
             connection,

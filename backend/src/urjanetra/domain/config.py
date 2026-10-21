@@ -57,6 +57,26 @@ class MotorConfig(_Config):
     alarm_mm_s: float
 
 
+class WasteRuleConfig(_Config):
+    """Plant facts and action targets the waste rules use (ARCHITECTURE.md section 6.7)."""
+
+    # Until the references are learned at the end of day 28, a load counts as running above
+    # these levels.
+    air_running_kw: float
+    motor_running_kw: dict[str, float]
+    # Nameplate power of the compressor running unloaded, with no air used and no leaks.
+    compressor_unloaded_kw: float
+    # Targets that the savings estimates assume, matching the recommended actions.
+    achievable_leak_share: float
+    hold_target_min: float
+    full_charge_t: float
+    clean_scrap_melt_saving: float
+    pump_standby_after_min: int
+    switchable_lighting_share: float
+    daylight_start: time
+    daylight_end: time
+
+
 class PlantConfig(_Config):
     name: str
     furnaces: tuple[FurnaceConfig, ...]
@@ -72,6 +92,7 @@ class PlantConfig(_Config):
     channels: tuple[ChannelConfig, ...]
     motors: tuple[MotorConfig, ...]
     emission_kg_per_kwh: float
+    waste_rules: WasteRuleConfig
 
     @model_validator(mode="after")
     def check_melting_energy(self) -> Self:

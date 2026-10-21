@@ -8,6 +8,9 @@ import datetime as dt
 from typing import NamedTuple
 from zoneinfo import ZoneInfo
 
+import numpy as np
+import numpy.typing as npt
+
 from urjanetra.domain.config import PlantConfig, ShiftName
 
 PLANT_TZ = ZoneInfo("Asia/Kolkata")
@@ -20,6 +23,7 @@ _SHIFT_A_START = dt.time(6, 0)
 _SHIFT_B_START = dt.time(14, 0)
 _SHIFT_C_START = dt.time(22, 0)
 _SHIFT_SECONDS = 8 * 3600
+_DAY_SECONDS = 24 * 3600
 _SUNDAY = 6
 
 
@@ -50,6 +54,16 @@ def day_start_ts(day: int) -> int:
     """Timestamp of plant-time midnight at the start of a simulated day."""
     day_date = SIM_DAY_1 + dt.timedelta(days=day - 1)
     return int(dt.datetime.combine(day_date, dt.time(0, 0), tzinfo=PLANT_TZ).timestamp())
+
+
+def day_indices(ts: npt.NDArray[np.int64]) -> npt.NDArray[np.int64]:
+    """day_index for an array of timestamps. Plant time has no daylight saving."""
+    return (ts - day_start_ts(1)) // _DAY_SECONDS + 1
+
+
+def minutes_of_day(ts: npt.NDArray[np.int64]) -> npt.NDArray[np.int64]:
+    """minute_of_day for an array of timestamps. Plant time has no daylight saving."""
+    return (ts - day_start_ts(1)) % _DAY_SECONDS // 60
 
 
 def is_working_day(day: int) -> bool:

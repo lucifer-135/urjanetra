@@ -1,15 +1,19 @@
 from collections.abc import Callable
 from datetime import date
 
+import numpy as np
 import pytest
 
 from urjanetra.domain.config import load_plant_config
 from urjanetra.domain.time import (
     ShiftKey,
     day_index,
+    day_indices,
     day_start_ts,
     is_break,
     is_working_day,
+    minute_of_day,
+    minutes_of_day,
     shift_bounds,
     shift_of,
 )
@@ -66,3 +70,17 @@ def test_breaks(plant_ts: PlantTs, hour: int, minute: int, expected: bool) -> No
     plant = load_plant_config()
 
     assert is_break(plant_ts(2026, 1, 5, hour, minute), plant) is expected
+
+
+def test_array_helpers_match_scalar_ones(plant_ts: PlantTs) -> None:
+    stamps = [
+        plant_ts(2026, 1, 5, 0, 0),
+        plant_ts(2026, 1, 11, 23, 59),
+        plant_ts(2026, 4, 26, 6, 1),
+    ]
+
+    days = day_indices(np.array(stamps))
+    minutes = minutes_of_day(np.array(stamps))
+
+    assert days.tolist() == [day_index(ts) for ts in stamps]
+    assert minutes.tolist() == [minute_of_day(ts) for ts in stamps]

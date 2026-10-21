@@ -205,6 +205,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Events
+         * @description Events detected by the sim clock (or `as_of`) and active at some time in [from, to).
+         */
+        get: operations["list_events_api_events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -492,6 +512,34 @@ export interface components {
             end_minute: number;
             /** Price Inr Per Kwh */
             price_inr_per_kwh: number;
+        };
+        /** WasteEventInfo */
+        WasteEventInfo: {
+            /** Id */
+            id: number;
+            /** Rule Code */
+            rule_code: string;
+            /** Channel */
+            channel: string | null;
+            /** Start Ts */
+            start_ts: number;
+            /** Detected Ts */
+            detected_ts: number;
+            /** End Ts */
+            end_ts: number | null;
+            /** Kwh Per Day */
+            kwh_per_day: number;
+            /** Inr Per Day */
+            inr_per_day: number;
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium";
+            /** Evidence */
+            evidence: {
+                [key: string]: number;
+            };
         };
     };
     responses: never;
@@ -1034,6 +1082,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KpiSummaryResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_events_api_events_get: {
+        parameters: {
+            query?: {
+                from?: number | null;
+                to?: number | null;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WasteEventInfo"][];
                 };
             };
             /** @description Not Found */

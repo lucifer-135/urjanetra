@@ -49,3 +49,22 @@ motors:
   - {id: M-PUMP, channel: PUMP, name: Cooling pump motor, warn_mm_s: 2.8, alarm_mm_s: 4.5}
 
 emission_kg_per_kwh: 0.727
+
+# Waste rules (ARCHITECTURE.md section 6.7): plant facts, and the targets the savings
+# estimates assume. The targets match the recommended actions (PRD.md section 7.4).
+waste_rules:
+  air_running_kw: 5.0
+  motor_running_kw: {SAND: 5.0, FETT: 4.0}
+  compressor_unloaded_kw: 13.6
+  # A well-maintained compressed-air system loses about 10% of its demand to leaks.
+  achievable_leak_share: 0.10
+  hold_target_min: 15
+  full_charge_t: 0.98
+  # Clean, dry, sized scrap melts with about 2% less energy (action A5).
+  clean_scrap_melt_saving: 0.02
+  # Action A8 stops one cooling pump once both furnaces have been off this long.
+  pump_standby_after_min: 23
+  # Skylights cover half the shed, so half of the lighting can go off in daylight.
+  switchable_lighting_share: 0.5
+  daylight_start: "09:00"
+  daylight_end: "16:00"

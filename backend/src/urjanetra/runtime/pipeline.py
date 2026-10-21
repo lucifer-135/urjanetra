@@ -8,6 +8,12 @@ from sqlalchemy import Connection
 
 from urjanetra.analytics.baseline import fit_baselines, store_models
 from urjanetra.analytics.kpis import shift_kpis
+from urjanetra.analytics.rules import (
+    RuleReferences,
+    evaluate_rules,
+    learn_references,
+    store_events,
+)
 from urjanetra.domain.config import PlantConfig, TariffConfig, load_plant_config, load_tariff_config
 from urjanetra.domain.time import (
     LEARNING_DAYS,
@@ -18,7 +24,7 @@ from urjanetra.domain.time import (
 )
 from urjanetra.ingest.rollup import INTERVAL_SECONDS, rollup_15min, rollup_shift
 from urjanetra.ingest.service import ingest
-from urjanetra.runtime.clock import get_state
+from urjanetra.runtime.clock import get_state, set_state
 from urjanetra.sim.answer_key import write_labels
 from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
@@ -26,6 +32,7 @@ from urjanetra.sim.scenario import Scenario, load_scenario
 
 SHIFT_END_HOURS = (6, 14, 22)
 PLANNING_HOUR = 18
+RULE_REFERENCES_KEY = "rule_references"
 
 
 @dataclass
@@ -54,7 +61,7 @@ class Pipeline:
 
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
-    return Pipeline(daily_steps=[freeze_baseline])
+    return Pipeline(window_steps=[detect_waste], daily_steps=[freeze_baseline])
 
 
 def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
@@ -64,6 +71,17 @@ def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
     # Day 28's shift C ends at 06:00 on day 29, after this fit, so it is not part of it.
     shifts = shift_kpis(ctx.conn, ctx.plant, 1, LEARNING_DAYS)
     store_models(ctx.conn, fit_baselines(shifts))
+
+
+def detect_waste(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
+    """Run the waste rules on the window, learning their references when day 28 ends."""
+    stored = get_state(ctx.conn, RULE_REFERENCES_KEY)
+    refs = None if stored is None else RuleReferences.from_json(stored)
+    if refs is None and end_ts >= day_start_ts(LEARNING_DAYS + 1):
+        refs = learn_references(ctx.conn, ctx.plant, 1, LEARNING_DAYS)
+        set_state(ctx.conn, RULE_REFERENCES_KEY, refs.to_json())
+    drafts = evaluate_rules(ctx.conn, refs, ctx.plant, ctx.tariff, start_ts, end_ts)
+    store_events(ctx.conn, drafts)
 
 
 def make_context(

@@ -1,1 +1,4 @@
 package-lock.json
+# Generated from the backend (urjanetra openapi, npm run api:types)
+openapi.json
+src/api/schema.d.ts

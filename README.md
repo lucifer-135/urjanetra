@@ -23,9 +23,12 @@ Backend:
 ```bash
 cd backend
 uv sync
-uv run pytest
-uv run urjanetra --version
+uv run pytest -m "not slow"
+uv run urjanetra seed
+uv run urjanetra serve
 ```
+
+`urjanetra seed` builds the simulated 16-week story in `backend/data/` (about 40 seconds; add `--days 3` for a quick check). `urjanetra serve` starts the API on http://127.0.0.1:8000 (documentation at `/api/docs`).
 
 Frontend:
 

@@ -12,6 +12,8 @@ from urjanetra.domain.config import PlantConfig, ShiftName
 
 PLANT_TZ = ZoneInfo("Asia/Kolkata")
 SIM_DAY_1 = dt.date(2026, 1, 5)
+# Weeks 1-4 are the learning phase in which the baseline is recorded (PRD.md section 5).
+LEARNING_DAYS = 28
 
 # Fixed shift pattern of the model plant (PRD.md section 7.2).
 _SHIFT_A_START = dt.time(6, 0)

@@ -1,0 +1,1118 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "UrjaNetra API",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sim": {
+      "get": {
+        "tags": [
+          "sim"
+        ],
+        "summary": "Get Status",
+        "operationId": "get_status_api_sim_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sim/seek": {
+      "post": {
+        "tags": [
+          "sim"
+        ],
+        "summary": "Seek",
+        "operationId": "seek_api_sim_seek_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sim/mode": {
+      "post": {
+        "tags": [
+          "sim"
+        ],
+        "summary": "Set Mode",
+        "operationId": "set_mode_api_sim_mode_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sim/step": {
+      "post": {
+        "tags": [
+          "sim"
+        ],
+        "summary": "Step",
+        "operationId": "step_api_sim_step_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StepRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sim/reset": {
+      "post": {
+        "tags": [
+          "sim"
+        ],
+        "summary": "Reset",
+        "description": "Replace the runtime database with the seeded story, for everyone viewing the demo.",
+        "operationId": "reset_api_sim_reset_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plant": {
+      "get": {
+        "tags": [
+          "plant"
+        ],
+        "summary": "Get Plant",
+        "operationId": "get_plant_api_plant_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/energy/series": {
+      "get": {
+        "tags": [
+          "energy"
+        ],
+        "summary": "Energy Series",
+        "description": "1-minute data for up to a day, 15-minute data up to a week, hourly beyond that.\n\nData stops at the sim clock (or `as_of`), so Story mode never shows the future.",
+        "operationId": "energy_series_api_energy_series_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "To"
+            }
+          },
+          {
+            "name": "channels",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Channels"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnergySeriesResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/heats": {
+      "get": {
+        "tags": [
+          "heats"
+        ],
+        "summary": "List Heats",
+        "operationId": "list_heats_api_heats_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "To"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HeatInfo"
+                  },
+                  "title": "Response List Heats Api Heats Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BreakInfo": {
+        "properties": {
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "minutes": {
+            "type": "integer",
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "start",
+          "minutes"
+        ],
+        "title": "BreakInfo"
+      },
+      "ChannelInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "group": {
+            "type": "string",
+            "title": "Group"
+          },
+          "derived": {
+            "type": "boolean",
+            "title": "Derived"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "group",
+          "derived"
+        ],
+        "title": "ChannelInfo"
+      },
+      "Chapter": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day",
+          "title"
+        ],
+        "title": "Chapter"
+      },
+      "EnergySeries": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "ts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ts"
+          },
+          "kw": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "ts",
+          "kw"
+        ],
+        "title": "EnergySeries"
+      },
+      "EnergySeriesResponse": {
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "1m",
+              "15m",
+              "1h"
+            ],
+            "title": "Resolution"
+          },
+          "from_ts": {
+            "type": "integer",
+            "title": "From Ts"
+          },
+          "to_ts": {
+            "type": "integer",
+            "title": "To Ts"
+          },
+          "series": {
+            "items": {
+              "$ref": "#/components/schemas/EnergySeries"
+            },
+            "type": "array",
+            "title": "Series"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resolution",
+          "from_ts",
+          "to_ts",
+          "series"
+        ],
+        "title": "EnergySeriesResponse"
+      },
+      "ErrorResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ErrorResponse"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "HealthResponse"
+      },
+      "HeatInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "furnace": {
+            "type": "string",
+            "title": "Furnace"
+          },
+          "alloy": {
+            "type": "string",
+            "enum": [
+              "grey",
+              "sg"
+            ],
+            "title": "Alloy"
+          },
+          "charge_t": {
+            "type": "number",
+            "title": "Charge T"
+          },
+          "liquid_t": {
+            "type": "number",
+            "title": "Liquid T"
+          },
+          "start_ts": {
+            "type": "integer",
+            "title": "Start Ts"
+          },
+          "tap_ts": {
+            "type": "integer",
+            "title": "Tap Ts"
+          },
+          "melt_min": {
+            "type": "integer",
+            "title": "Melt Min"
+          },
+          "hold_min": {
+            "type": "integer",
+            "title": "Hold Min"
+          },
+          "lid_open_min": {
+            "type": "integer",
+            "title": "Lid Open Min"
+          },
+          "kwh": {
+            "type": "number",
+            "title": "Kwh"
+          },
+          "kwh_per_t": {
+            "type": "number",
+            "title": "Kwh Per T"
+          },
+          "tap_temp_c": {
+            "type": "number",
+            "title": "Tap Temp C"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "furnace",
+          "alloy",
+          "charge_t",
+          "liquid_t",
+          "start_ts",
+          "tap_ts",
+          "melt_min",
+          "hold_min",
+          "lid_open_min",
+          "kwh",
+          "kwh_per_t",
+          "tap_temp_c"
+        ],
+        "title": "HeatInfo"
+      },
+      "ModeRequest": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "story",
+              "live"
+            ],
+            "title": "Mode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode"
+        ],
+        "title": "ModeRequest"
+      },
+      "MotorInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "warn_mm_s": {
+            "type": "number",
+            "title": "Warn Mm S"
+          },
+          "alarm_mm_s": {
+            "type": "number",
+            "title": "Alarm Mm S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "channel",
+          "name",
+          "warn_mm_s",
+          "alarm_mm_s"
+        ],
+        "title": "MotorInfo"
+      },
+      "PlantInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone"
+          },
+          "demand_limit_kw": {
+            "type": "number",
+            "title": "Demand Limit Kw"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelInfo"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "motors": {
+            "items": {
+              "$ref": "#/components/schemas/MotorInfo"
+            },
+            "type": "array",
+            "title": "Motors"
+          },
+          "tariff_segments": {
+            "items": {
+              "$ref": "#/components/schemas/TariffSegmentInfo"
+            },
+            "type": "array",
+            "title": "Tariff Segments"
+          },
+          "shifts": {
+            "items": {
+              "$ref": "#/components/schemas/ShiftInfo"
+            },
+            "type": "array",
+            "title": "Shifts"
+          },
+          "breaks": {
+            "items": {
+              "$ref": "#/components/schemas/BreakInfo"
+            },
+            "type": "array",
+            "title": "Breaks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "timezone",
+          "demand_limit_kw",
+          "channels",
+          "motors",
+          "tariff_segments",
+          "shifts",
+          "breaks"
+        ],
+        "title": "PlantInfo"
+      },
+      "SeekRequest": {
+        "properties": {
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "time": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Time"
+          }
+        },
+        "type": "object",
+        "required": [
+          "day"
+        ],
+        "title": "SeekRequest"
+      },
+      "ShiftInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "A",
+              "B",
+              "C"
+            ],
+            "title": "Name"
+          },
+          "start": {
+            "type": "string",
+            "title": "Start"
+          },
+          "end": {
+            "type": "string",
+            "title": "End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "start",
+          "end"
+        ],
+        "title": "ShiftInfo"
+      },
+      "SimStatus": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "story",
+              "live"
+            ],
+            "title": "Mode"
+          },
+          "now_ts": {
+            "type": "integer",
+            "title": "Now Ts"
+          },
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "learning",
+              "improving"
+            ],
+            "title": "Phase"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "total_days": {
+            "type": "integer",
+            "title": "Total Days"
+          },
+          "landing_day": {
+            "type": "integer",
+            "title": "Landing Day"
+          },
+          "chapters": {
+            "items": {
+              "$ref": "#/components/schemas/Chapter"
+            },
+            "type": "array",
+            "title": "Chapters"
+          }
+        },
+        "type": "object",
+        "required": [
+          "mode",
+          "now_ts",
+          "day",
+          "week",
+          "phase",
+          "date",
+          "total_days",
+          "landing_day",
+          "chapters"
+        ],
+        "title": "SimStatus"
+      },
+      "StepRequest": {
+        "properties": {
+          "minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Minutes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "minutes"
+        ],
+        "title": "StepRequest"
+      },
+      "TariffSegmentInfo": {
+        "properties": {
+          "slot": {
+            "type": "string",
+            "enum": [
+              "peak",
+              "solar",
+              "normal"
+            ],
+            "title": "Slot"
+          },
+          "start_minute": {
+            "type": "integer",
+            "title": "Start Minute"
+          },
+          "end_minute": {
+            "type": "integer",
+            "title": "End Minute"
+          },
+          "price_inr_per_kwh": {
+            "type": "number",
+            "title": "Price Inr Per Kwh"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slot",
+          "start_minute",
+          "end_minute",
+          "price_inr_per_kwh"
+        ],
+        "title": "TariffSegmentInfo"
+      }
+    }
+  }
+}

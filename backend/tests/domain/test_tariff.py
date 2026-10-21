@@ -3,7 +3,7 @@ from collections.abc import Callable
 import pytest
 
 from urjanetra.domain.config import load_tariff_config
-from urjanetra.domain.tariff import TariffSlot, price_inr_per_kwh, slot_of
+from urjanetra.domain.tariff import TariffSlot, day_segments, price_inr_per_kwh, slot_of
 
 PlantTs = Callable[[int, int, int, int, int], int]
 
@@ -26,6 +26,19 @@ def test_slot_of(plant_ts: PlantTs, hour: int, minute: int, expected: TariffSlot
     tariff = load_tariff_config()
 
     assert slot_of(plant_ts(2026, 1, 5, hour, minute), tariff) is expected
+
+
+def test_day_segments() -> None:
+    segments = day_segments(load_tariff_config())
+
+    assert [(s.slot, s.start_minute, s.end_minute) for s in segments] == [
+        (TariffSlot.NORMAL, 0, 360),
+        (TariffSlot.PEAK, 360, 540),
+        (TariffSlot.SOLAR, 540, 1020),
+        (TariffSlot.NORMAL, 1020, 1080),
+        (TariffSlot.PEAK, 1080, 1320),
+        (TariffSlot.NORMAL, 1320, 1440),
+    ]
 
 
 def test_prices() -> None:

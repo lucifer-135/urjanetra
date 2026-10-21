@@ -1,0 +1,24 @@
+# Idea-phase material kept out of the repository (PRD.md question Q8)
+HANDOFF.md
+*.pptx
+
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+backend/data/
+
+# Node
+node_modules/
+frontend/dist/
+coverage/
+
+# Local tool state
+.superpowers/
+.claude/settings.local.json

@@ -55,6 +55,15 @@ def test_melting_energy_needs_every_alloy() -> None:
         PlantConfig.model_validate(data)
 
 
+def test_motor_must_use_a_known_channel() -> None:
+    packaged = resources.files("urjanetra").joinpath("config", "plant.yaml")
+    data = yaml.safe_load(packaged.read_text(encoding="utf-8"))
+    data["motors"][0]["channel"] = "NOPE"
+
+    with pytest.raises(ValidationError, match="unknown channel"):
+        PlantConfig.model_validate(data)
+
+
 def test_plant_config_values() -> None:
     plant = load_plant_config()
 

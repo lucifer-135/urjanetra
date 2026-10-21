@@ -16,6 +16,8 @@ class Stream(IntEnum):
     HEAT_PRACTICE = 3
     EVENTS = 4
     QUALITY = 5
+    AUX_LOADS = 6
+    MOTOR_TAGS = 7
     # Meter noise uses METER_NOISE_BASE plus the channel's position: one stream per channel.
     METER_NOISE_BASE = 100
 

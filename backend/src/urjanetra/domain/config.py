@@ -80,6 +80,14 @@ class PlantConfig(_Config):
             raise ValueError(f"melting energy is missing for alloys: {', '.join(sorted(missing))}")
         return self
 
+    @model_validator(mode="after")
+    def check_motor_channels(self) -> Self:
+        channel_codes = {channel.code for channel in self.channels}
+        unknown = [motor.id for motor in self.motors if motor.channel not in channel_codes]
+        if unknown:
+            raise ValueError(f"motors {', '.join(unknown)} use an unknown channel")
+        return self
+
 
 class TariffWindow(_Config):
     slot: Literal["peak", "solar"]

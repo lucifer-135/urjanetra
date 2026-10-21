@@ -407,6 +407,8 @@ export interface components {
             working: number;
             /** Liquid T */
             liquid_t: number;
+            /** Melt T */
+            melt_t: number;
             /** Moulding T */
             moulding_t: number;
             /** Sg Share */

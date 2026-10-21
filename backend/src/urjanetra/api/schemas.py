@@ -124,6 +124,8 @@ class ShiftKpiRow(BaseModel):
     # Share of the shift's hours on working days: shift C on Saturday and Sunday is partly off.
     working: float
     liquid_t: float
+    # Tonnes melted in the shift: each heat's tonnes split by its time in the furnace.
+    melt_t: float
     moulding_t: float
     sg_share: float
     ambient_c: float

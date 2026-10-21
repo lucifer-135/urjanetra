@@ -9,7 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import Connection, Table, delete, select
 
-from urjanetra.domain.time import ShiftKey, day_start_ts, shift_bounds
+from urjanetra.domain.time import ShiftKey, day_index, day_start_ts, shift_bounds
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
 from urjanetra.runtime.clock import SimClock, set_state
 from urjanetra.runtime.pipeline import (
@@ -23,6 +23,7 @@ from urjanetra.sim.answer_key import delete_labels_after
 from urjanetra.store.db import create_schema, load_reference_data, make_engine
 from urjanetra.store.tables import (
     alert,
+    baseline_model,
     event_log,
     heat,
     interval_15min,
@@ -87,6 +88,9 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     conn.execute(delete(waste_event).where(waste_event.c.detected_ts >= ts))
     conn.execute(delete(event_log).where(event_log.c.ts_sim >= ts))
     delete_labels_after(conn, ts)
+    # The baseline is fitted when its last training day ends, so a branch on or before that
+    # day comes before the fit and the Live run fits its own.
+    conn.execute(delete(baseline_model).where(baseline_model.c.trained_to >= day_index(ts)))
     clock = SimClock(conn)
     clock.set_now(ts)
     clock.set_mode("live")

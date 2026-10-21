@@ -1330,6 +1330,10 @@
             "type": "number",
             "title": "Liquid T"
           },
+          "melt_t": {
+            "type": "number",
+            "title": "Melt T"
+          },
           "moulding_t": {
             "type": "number",
             "title": "Moulding T"
@@ -1440,6 +1444,7 @@
           "shift",
           "working",
           "liquid_t",
+          "melt_t",
           "moulding_t",
           "sg_share",
           "ambient_c",

@@ -9,9 +9,8 @@ from urjanetra.analytics.kpis import SHIFT_KPI_COLUMNS, period_summary, sec, shi
 from urjanetra.domain.config import PlantConfig, load_plant_config, load_tariff_config
 from urjanetra.domain.tariff import slot_of
 from urjanetra.domain.time import LEARNING_DAYS, SIM_DAY_1, day_start_ts
-from urjanetra.runtime.story import seed_story
 from urjanetra.store.db import make_engine
-from urjanetra.store.tables import channel, interval_15min, shift_energy, shift_production
+from urjanetra.store.tables import channel, heat, interval_15min, shift_energy, shift_production
 
 HOUR = 3600
 SATURDAY, SUNDAY = 6, 7
@@ -75,6 +74,25 @@ def add_interval(conn: Connection, code: str, ts_start: int, kwh: float) -> None
     )
 
 
+def add_heat(conn: Connection, heat_id: str, start_ts: int, tap_ts: int, liquid_t: float) -> None:
+    conn.execute(
+        insert(heat).values(
+            id=heat_id,
+            furnace_code="F1",
+            alloy="grey",
+            charge_t=liquid_t,
+            liquid_t=liquid_t,
+            start_ts=start_ts,
+            melt_min=(tap_ts - start_ts) // 60,
+            hold_min=0,
+            lid_open_min=0,
+            tap_ts=tap_ts,
+            kwh=700.0 * liquid_t,
+            tap_temp_c=1500.0,
+        )
+    )
+
+
 @pytest.fixture
 def plant() -> PlantConfig:
     return load_plant_config()
@@ -129,6 +147,21 @@ def test_shift_kpis_until(conn: Connection, plant: PlantConfig) -> None:
     assert frame["shift"].tolist() == ["A", "B"]
 
 
+def test_melt_tonnes(conn: Connection, plant: PlantConfig) -> None:
+    add_shift(conn, 1, "A", liquid_t=1.0)
+    add_shift(conn, 1, "B")
+    # Charged at 13:00 and tapped at 15:00, so half the heat's time is in each shift.
+    add_heat(conn, "H1", day_start_ts(1) + 13 * HOUR, day_start_ts(1) + 15 * HOUR, 1.0)
+    add_heat(conn, "H2", day_start_ts(1) + 21 * HOUR, day_start_ts(1) + 23 * HOUR, 1.0)
+
+    frame = shift_kpis(conn, plant, 1, 1)
+    before_tap = shift_kpis(conn, plant, 1, 1, until_ts=day_start_ts(1) + 14 * HOUR)
+
+    assert frame["melt_t"].tolist() == pytest.approx([0.5, 0.5 + 0.5])
+    # Heat H1 has not been tapped by 14:00, so its tonnes are not known yet.
+    assert before_tap["melt_t"].tolist() == [0.0]
+
+
 def test_cost_known_day(conn: Connection, plant: PlantConfig) -> None:
     day_start = day_start_ts(1)
     for hour in (7, 10, 23):  # peak, solar and normal hours
@@ -166,11 +199,6 @@ def test_summary_counts_finished_periods(conn: Connection, plant: PlantConfig) -
     assert after_shift.kwh_total == pytest.approx(100.0)
     assert after_shift.reject_rate == pytest.approx(0.1)
     assert after_shift.energy_per_good_t == pytest.approx(4000.0 / 3.6)
-
-
-@pytest.fixture(scope="module")
-def learning_story(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return seed_story(tmp_path_factory.mktemp("learning"), days=LEARNING_DAYS).story_path
 
 
 @pytest.mark.slow

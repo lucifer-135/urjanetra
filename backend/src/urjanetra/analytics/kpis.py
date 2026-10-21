@@ -19,6 +19,7 @@ from urjanetra.domain.time import (
     day_index,
     is_working_day,
     shift_bounds,
+    shift_of,
     to_plant_time,
 )
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
@@ -33,6 +34,7 @@ SHIFT_KPI_COLUMNS = [
     "shift",
     "working",
     "liquid_t",
+    "melt_t",
     "moulding_t",
     "sg_share",
     "ambient_c",
@@ -81,11 +83,15 @@ def shift_kpis(
     Values that do not exist, such as SEC in a shift without production, are NaN. With
     `until_ts`, only shifts that ended by then are included, so Story mode never shows the future.
     """
+    first, last = _day_date(from_day), _day_date(to_day)
     shifts = [
         record
-        for record in _load_shifts(conn, _day_date(from_day), _day_date(to_day))
+        for record in _load_shifts(conn, first, last)
         if until_ts is None or record.end_ts <= until_ts
     ]
+    melt_t = _melt_tonnes(
+        conn, shift_bounds(ShiftKey(first, "A"))[0], shift_bounds(ShiftKey(last, "C"))[1], until_ts
+    )
     # Moulding, knockout and fettling run through each working day whatever hour the heats tap,
     # so a day's tonnes are spread over its shifts by their working hours (a full working day
     # gives a third to each shift). Until the day's last shift ends, this uses the shifts so far.
@@ -104,6 +110,7 @@ def shift_kpis(
                 "shift": record.key.shift,
                 "working": working,
                 "liquid_t": record.liquid_t,
+                "melt_t": melt_t.get(record.key, 0.0),
                 "moulding_t": day_tonnes[record.key.date] * working / day_working
                 if day_working > 0
                 else 0.0,
@@ -252,6 +259,31 @@ def _interval_kwh_by_slot(
     for group_code, slot, kwh in rows:
         kwh_by_group.setdefault(group_code, {})[TariffSlot(slot)] = kwh
     return kwh_by_group
+
+
+def _melt_tonnes(
+    conn: Connection, start_ts: int, end_ts: int, until_ts: int | None
+) -> dict[ShiftKey, float]:
+    """Each heat's tonnes split over the shifts by its time in the furnace, from charge to tap.
+
+    Furnace energy is used while a heat melts, often in the shift before the one it taps in,
+    so these tonnes match each shift's furnace energy better than the tonnes tapped in it.
+    """
+    query = select(heat.c.start_ts, heat.c.tap_ts, heat.c.liquid_t).where(
+        heat.c.tap_ts > start_ts, heat.c.start_ts < end_ts
+    )
+    if until_ts is not None:
+        # A heat's tonnes are known once it is tapped.
+        query = query.where(heat.c.tap_ts < until_ts)
+    tonnes: dict[ShiftKey, float] = {}
+    for heat_start, tap_ts, liquid_t in conn.execute(query):
+        ts = heat_start
+        while ts < tap_ts:
+            key = shift_of(ts)
+            part_end = min(shift_bounds(key)[1], tap_ts)
+            tonnes[key] = tonnes.get(key, 0.0) + liquid_t * (part_end - ts) / (tap_ts - heat_start)
+            ts = part_end
+    return tonnes
 
 
 def _working_share(key: ShiftKey) -> float:

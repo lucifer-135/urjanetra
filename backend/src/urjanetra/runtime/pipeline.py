@@ -6,8 +6,16 @@ from itertools import pairwise
 
 from sqlalchemy import Connection
 
+from urjanetra.analytics.baseline import fit_baselines, store_models
+from urjanetra.analytics.kpis import shift_kpis
 from urjanetra.domain.config import PlantConfig, TariffConfig, load_plant_config, load_tariff_config
-from urjanetra.domain.time import day_index, day_start_ts, is_working_day, shift_of
+from urjanetra.domain.time import (
+    LEARNING_DAYS,
+    day_index,
+    day_start_ts,
+    is_working_day,
+    shift_of,
+)
 from urjanetra.ingest.rollup import INTERVAL_SECONDS, rollup_15min, rollup_shift
 from urjanetra.ingest.service import ingest
 from urjanetra.runtime.clock import get_state
@@ -46,7 +54,16 @@ class Pipeline:
 
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
-    return Pipeline()
+    return Pipeline(daily_steps=[freeze_baseline])
+
+
+def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
+    """Fit the baseline once, when the learning phase ends; it never changes after that."""
+    if day != LEARNING_DAYS:
+        return
+    # Day 28's shift C ends at 06:00 on day 29, after this fit, so it is not part of it.
+    shifts = shift_kpis(ctx.conn, ctx.plant, 1, LEARNING_DAYS)
+    store_models(ctx.conn, fit_baselines(shifts))
 
 
 def make_context(

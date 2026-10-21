@@ -10,6 +10,7 @@ from urjanetra.domain.time import (
     day_start_ts,
     is_break,
     is_working_day,
+    shift_bounds,
     shift_of,
 )
 
@@ -29,6 +30,17 @@ PlantTs = Callable[[int, int, int, int, int], int]
 )
 def test_shift_boundaries(plant_ts: PlantTs, hour: int, minute: int, expected: ShiftKey) -> None:
     assert shift_of(plant_ts(2026, 1, 5, hour, minute)) == expected
+
+
+def test_shift_bounds(plant_ts: PlantTs) -> None:
+    assert shift_bounds(ShiftKey(date(2026, 1, 5), "A")) == (
+        plant_ts(2026, 1, 5, 6, 0),
+        plant_ts(2026, 1, 5, 14, 0),
+    )
+    assert shift_bounds(ShiftKey(date(2026, 1, 5), "C")) == (
+        plant_ts(2026, 1, 5, 22, 0),
+        plant_ts(2026, 1, 6, 6, 0),
+    )
 
 
 def test_day_index(plant_ts: PlantTs) -> None:

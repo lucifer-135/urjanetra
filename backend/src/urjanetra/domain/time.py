@@ -17,6 +17,7 @@ SIM_DAY_1 = dt.date(2026, 1, 5)
 _SHIFT_A_START = dt.time(6, 0)
 _SHIFT_B_START = dt.time(14, 0)
 _SHIFT_C_START = dt.time(22, 0)
+_SHIFT_SECONDS = 8 * 3600
 _SUNDAY = 6
 
 
@@ -65,6 +66,13 @@ def shift_of(ts: int) -> ShiftKey:
     if clock < _SHIFT_C_START:
         return ShiftKey(local.date(), "B")
     return ShiftKey(local.date(), "C")
+
+
+def shift_bounds(shift: ShiftKey) -> tuple[int, int]:
+    """Start and end timestamps of a shift; shift C ends at 06:00 on the next date."""
+    start_clock = {"A": _SHIFT_A_START, "B": _SHIFT_B_START, "C": _SHIFT_C_START}[shift.shift]
+    start = int(dt.datetime.combine(shift.date, start_clock, tzinfo=PLANT_TZ).timestamp())
+    return start, start + _SHIFT_SECONDS
 
 
 def is_break(ts: int, plant: PlantConfig) -> bool:

@@ -1,9 +1,11 @@
+from importlib import resources
 from pathlib import Path
 
 import pytest
+import yaml
 from pydantic import ValidationError
 
-from urjanetra.domain.config import load_plant_config, load_tariff_config
+from urjanetra.domain.config import PlantConfig, load_plant_config, load_tariff_config
 
 TARIFF_HEADER = """\
 normal_inr_per_kwh: 7.50
@@ -42,6 +44,15 @@ def test_window_on_quarter_hours(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError, match="15-minute"):
         load_tariff_config(path)
+
+
+def test_melting_energy_needs_every_alloy() -> None:
+    packaged = resources.files("urjanetra").joinpath("config", "plant.yaml")
+    data = yaml.safe_load(packaged.read_text(encoding="utf-8"))
+    del data["melting_energy_kwh_per_t"]["sg"]
+
+    with pytest.raises(ValidationError, match="melting energy"):
+        PlantConfig.model_validate(data)
 
 
 def test_plant_config_values() -> None:

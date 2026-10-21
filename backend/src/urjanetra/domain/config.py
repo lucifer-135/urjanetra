@@ -4,7 +4,7 @@ from datetime import time
 from importlib import resources
 from itertools import pairwise
 from pathlib import Path
-from typing import Literal, Self
+from typing import Literal, Self, get_args
 
 import yaml
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -72,6 +72,13 @@ class PlantConfig(_Config):
     channels: tuple[ChannelConfig, ...]
     motors: tuple[MotorConfig, ...]
     emission_kg_per_kwh: float
+
+    @model_validator(mode="after")
+    def check_melting_energy(self) -> Self:
+        missing = set(get_args(Alloy)) - set(self.melting_energy_kwh_per_t)
+        if missing:
+            raise ValueError(f"melting energy is missing for alloys: {', '.join(sorted(missing))}")
+        return self
 
 
 class TariffWindow(_Config):

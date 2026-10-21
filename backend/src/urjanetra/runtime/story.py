@@ -1,0 +1,160 @@
+"""Story and Live modes: seeding the story, branching from a time, stepping forward, resetting."""
+
+import shutil
+import time
+from dataclasses import dataclass
+from datetime import date
+from itertools import pairwise
+from pathlib import Path
+
+from sqlalchemy import Connection, Table, delete, select
+
+from urjanetra.domain.time import ShiftKey, day_start_ts, shift_bounds
+from urjanetra.ingest.rollup import INTERVAL_SECONDS
+from urjanetra.runtime.clock import SimClock, set_state
+from urjanetra.runtime.pipeline import (
+    Pipeline,
+    RuntimeContext,
+    default_pipeline,
+    make_context,
+    run_window,
+)
+from urjanetra.sim.answer_key import delete_labels_after
+from urjanetra.store.db import create_schema, load_reference_data, make_engine
+from urjanetra.store.tables import (
+    alert,
+    event_log,
+    heat,
+    interval_15min,
+    motor_reading,
+    reading_1min,
+    recommendation,
+    shift_energy,
+    shift_production,
+    waste_event,
+)
+
+STORY_FILE = "story.sqlite"
+COUNTERFACTUAL_FILE = "counterfactual.sqlite"
+RUNTIME_FILE = "runtime.sqlite"
+SEED_WINDOW_SECONDS = 3600
+LIVE_WINDOW_SECONDS = INTERVAL_SECONDS
+
+
+@dataclass(frozen=True)
+class SeedReport:
+    days: int
+    story_path: Path
+    counterfactual_path: Path
+    seconds: float
+
+
+def seed_story(
+    out_dir: Path, seed: int = 42, scenario: str = "demo", days: int | None = None
+) -> SeedReport:
+    """Write the story (events and decisions) and its counterfactual (neither) to out_dir.
+
+    `days` limits seeding to the first days of the scenario, for quick checks and tests.
+    """
+    started = time.perf_counter()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    story_path = out_dir / STORY_FILE
+    counterfactual_path = out_dir / COUNTERFACTUAL_FILE
+    seeded_days = _seed_database(story_path, seed, scenario, days, counterfactual=False)
+    _seed_database(counterfactual_path, seed, scenario, days, counterfactual=True)
+    return SeedReport(
+        days=seeded_days,
+        story_path=story_path,
+        counterfactual_path=counterfactual_path,
+        seconds=time.perf_counter() - started,
+    )
+
+
+def branch_at(ctx: RuntimeContext, ts: int) -> None:
+    """Forget everything recorded from `ts` on and continue from there in Live mode."""
+    if ts % 60:
+        raise ValueError(f"branch time {ts} must be on the minute")
+    conn = ctx.conn
+    conn.execute(delete(reading_1min).where(reading_1min.c.ts >= ts))
+    conn.execute(delete(motor_reading).where(motor_reading.c.ts >= ts))
+    # A 15-minute interval that ends after the branch time is incomplete, so it goes too.
+    conn.execute(delete(interval_15min).where(interval_15min.c.ts_start + INTERVAL_SECONDS > ts))
+    conn.execute(delete(heat).where(heat.c.tap_ts >= ts))
+    _delete_shifts_ending_after(conn, shift_production, ts)
+    _delete_shifts_ending_after(conn, shift_energy, ts)
+    conn.execute(delete(alert).where(alert.c.sent_ts >= ts))
+    conn.execute(delete(recommendation).where(recommendation.c.created_ts >= ts))
+    conn.execute(delete(waste_event).where(waste_event.c.detected_ts >= ts))
+    conn.execute(delete(event_log).where(event_log.c.ts_sim >= ts))
+    delete_labels_after(conn, ts)
+    clock = SimClock(conn)
+    clock.set_now(ts)
+    clock.set_mode("live")
+
+
+def step_live(ctx: RuntimeContext, minutes: int) -> None:
+    """Simulate forward from the clock in 15-minute windows, using the decisions made so far."""
+    clock = SimClock(ctx.conn)
+    if clock.mode() != "live":
+        raise RuntimeError("Switch to Live mode before stepping forward.")
+    if minutes <= 0:
+        raise ValueError(f"minutes must be positive, got {minutes}")
+    start = clock.now()
+    end = start + minutes * 60
+    quarter_marks = range(
+        start - start % LIVE_WINDOW_SECONDS + LIVE_WINDOW_SECONDS, end, LIVE_WINDOW_SECONDS
+    )
+    pipeline = default_pipeline()
+    for window_start, window_end in pairwise([start, *quarter_marks, end]):
+        run_window(ctx, pipeline, window_start, window_end)
+    clock.set_now(end)
+
+
+def reset_runtime(data_dir: Path) -> Path:
+    """Replace the runtime database with a fresh copy of the seeded story."""
+    story = data_dir / STORY_FILE
+    if not story.exists():
+        raise FileNotFoundError(f"{story} does not exist; run `urjanetra seed` first")
+    runtime = data_dir / RUNTIME_FILE
+    _remove_database(runtime)
+    shutil.copyfile(story, runtime)
+    return runtime
+
+
+def _seed_database(
+    path: Path, seed: int, scenario: str, days: int | None, counterfactual: bool
+) -> int:
+    _remove_database(path)
+    engine = make_engine(path)
+    create_schema(engine)
+    with engine.begin() as conn:
+        ctx = make_context(conn, seed, scenario, counterfactual=counterfactual)
+        total_days = ctx.scenario.days if days is None else days
+        if not 1 <= total_days <= ctx.scenario.days:
+            raise ValueError(f"days must be between 1 and {ctx.scenario.days}, got {total_days}")
+        load_reference_data(conn, ctx.plant)
+        set_state(conn, "seed", str(seed))
+        set_state(conn, "scenario", scenario)
+        pipeline = Pipeline() if counterfactual else default_pipeline()
+        end = day_start_ts(total_days + 1)
+        for window_start in range(day_start_ts(1), end, SEED_WINDOW_SECONDS):
+            run_window(ctx, pipeline, window_start, window_start + SEED_WINDOW_SECONDS)
+        clock = SimClock(conn)
+        clock.set_now(end)
+        clock.set_mode("story")
+    # Fold the write-ahead log into the main file so a plain file copy is complete.
+    with engine.connect() as conn:
+        conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
+    engine.dispose()
+    return total_days
+
+
+def _delete_shifts_ending_after(conn: Connection, table: Table, ts: int) -> None:
+    for shift_date, shift in conn.execute(select(table.c.date, table.c.shift).distinct()).all():
+        if shift_bounds(ShiftKey(date.fromisoformat(shift_date), shift))[1] > ts:
+            conn.execute(delete(table).where(table.c.date == shift_date, table.c.shift == shift))
+
+
+def _remove_database(path: Path) -> None:
+    for suffix in ("", "-wal", "-shm"):
+        path.with_name(path.name + suffix).unlink(missing_ok=True)

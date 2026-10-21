@@ -1,0 +1,123 @@
+"""The processing pipeline: simulate, ingest and roll up a window, then run analysis steps."""
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from itertools import pairwise
+
+from sqlalchemy import Connection
+
+from urjanetra.domain.config import PlantConfig, TariffConfig, load_plant_config, load_tariff_config
+from urjanetra.domain.time import day_index, day_start_ts, is_working_day, shift_of
+from urjanetra.ingest.rollup import INTERVAL_SECONDS, rollup_15min, rollup_shift
+from urjanetra.ingest.service import ingest
+from urjanetra.runtime.clock import get_state
+from urjanetra.sim.answer_key import write_labels
+from urjanetra.sim.effects import PlantBehaviour, behaviour_for
+from urjanetra.sim.engine import PlantSimulator
+from urjanetra.sim.scenario import Scenario, load_scenario
+
+SHIFT_END_HOURS = (6, 14, 22)
+PLANNING_HOUR = 18
+
+
+@dataclass
+class RuntimeContext:
+    conn: Connection
+    plant: PlantConfig
+    tariff: TariffConfig
+    scenario: Scenario
+    seed: int
+    simulator: PlantSimulator
+    # The counterfactual run is the same plant with no scripted events and no decisions.
+    counterfactual: bool = False
+
+
+WindowStep = Callable[[RuntimeContext, int, int], None]
+DailyStep = Callable[[RuntimeContext, int], None]
+PlanningStep = Callable[[RuntimeContext, int], None]
+
+
+@dataclass
+class Pipeline:
+    window_steps: list[WindowStep] = field(default_factory=list)
+    daily_steps: list[DailyStep] = field(default_factory=list)
+    planning_steps: list[PlanningStep] = field(default_factory=list)
+
+
+def default_pipeline() -> Pipeline:
+    """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
+    return Pipeline()
+
+
+def make_context(
+    conn: Connection, seed: int, scenario_name: str, counterfactual: bool = False
+) -> RuntimeContext:
+    plant, tariff, scenario = (
+        load_plant_config(),
+        load_tariff_config(),
+        load_scenario(scenario_name),
+    )
+    return RuntimeContext(
+        conn=conn,
+        plant=plant,
+        tariff=tariff,
+        scenario=scenario,
+        seed=seed,
+        simulator=PlantSimulator(plant, tariff, scenario, seed),
+        counterfactual=counterfactual,
+    )
+
+
+def load_context(conn: Connection) -> RuntimeContext:
+    """Context for a database that was seeded earlier, using the seed and scenario it records."""
+    seed, scenario_name = get_state(conn, "seed"), get_state(conn, "scenario")
+    if seed is None or scenario_name is None:
+        raise RuntimeError("this database has no seed or scenario; seed the story first")
+    return make_context(conn, int(seed), scenario_name)
+
+
+def behaviour_at(ctx: RuntimeContext, ts: int) -> PlantBehaviour:
+    # Approved actions join here once the workflow exists (PLAN.md Task 15).
+    events = [] if ctx.counterfactual else ctx.scenario.active_events(ts)
+    return behaviour_for({}, events, ctx.plant, ts)
+
+
+def run_window(ctx: RuntimeContext, pipeline: Pipeline, start_ts: int, end_ts: int) -> None:
+    """Simulate, ingest and roll up [start_ts, end_ts), then run the pipeline's steps."""
+    # Split at event starts inside the window so an event begins at its exact minute.
+    event_starts = (
+        set()
+        if ctx.counterfactual
+        else {e.start_ts for e in ctx.scenario.events if start_ts < e.start_ts < end_ts}
+    )
+    for part_start, part_end in pairwise(sorted({start_ts, end_ts, *event_starts})):
+        window = ctx.simulator.simulate_window(part_start, part_end, behaviour_at(ctx, part_start))
+        ingest(ctx.conn, window.batch)
+        write_labels(ctx.conn, window.labels)
+
+    first_interval = start_ts - start_ts % INTERVAL_SECONDS
+    last_interval = -(-end_ts // INTERVAL_SECONDS) * INTERVAL_SECONDS
+    rollup_15min(ctx.conn, ctx.tariff, first_interval, last_interval)
+    for boundary in _hour_marks(start_ts, end_ts, SHIFT_END_HOURS):
+        rollup_shift(ctx.conn, ctx.tariff, shift_of(boundary - 1))
+
+    for window_step in pipeline.window_steps:
+        window_step(ctx, start_ts, end_ts)
+    for boundary in _hour_marks(start_ts, end_ts, (PLANNING_HOUR,)):
+        if is_working_day(day_index(boundary)):
+            for planning_step in pipeline.planning_steps:
+                planning_step(ctx, day_index(boundary))
+    if end_ts == day_start_ts(day_index(end_ts - 1) + 1):
+        for daily_step in pipeline.daily_steps:
+            daily_step(ctx, day_index(end_ts - 1))
+
+
+def _hour_marks(start_ts: int, end_ts: int, hours: tuple[int, ...]) -> list[int]:
+    """Timestamps of the given plant hours that fall in (start_ts, end_ts]."""
+    marks = []
+    for day in range(day_index(start_ts), day_index(end_ts) + 1):
+        for hour in hours:
+            mark = day_start_ts(day) + hour * 3600
+            if start_ts < mark <= end_ts:
+                marks.append(mark)
+    return marks

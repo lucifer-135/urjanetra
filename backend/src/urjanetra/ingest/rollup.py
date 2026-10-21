@@ -25,7 +25,13 @@ def rollup_15min(conn: Connection, tariff: TariffConfig, start_ts: int, end_ts: 
             func.avg(reading_1min.c.kw).label("kw_avg"),
             func.max(reading_1min.c.kw).label("kw_max"),
         )
-        .where(reading_1min.c.ts >= start_ts, reading_1min.c.ts < end_ts)
+        .where(
+            # Naming every channel lets SQLite seek the (channel_id, ts) key instead of
+            # scanning the whole table, which grows to about 1.3 million rows.
+            reading_1min.c.channel_id.in_(select(channel.c.id).scalar_subquery()),
+            reading_1min.c.ts >= start_ts,
+            reading_1min.c.ts < end_ts,
+        )
         .group_by(reading_1min.c.channel_id, bucket)
     ).all()
     if not rows:

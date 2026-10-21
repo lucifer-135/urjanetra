@@ -37,32 +37,32 @@ def motor_tags(
     """10-minute readings for every motor in the plant config over one plant day."""
     rng = rng_for(seed, day, Stream.MOTOR_TAGS)
     start_ts = day_start_ts(day)
-    readings = []
-    for motor in plant.motors:
-        power = aux[motor.channel]
+    # Noise is drawn for every slot of every motor, running or not, so the stream never shifts.
+    vib_noise = rng.normal(1.0, VIB_NOISE, size=(len(plant.motors), TAGS_PER_DAY))
+    temp_noise = rng.normal(0.0, TEMP_NOISE_C, size=(len(plant.motors), TAGS_PER_DAY))
+    ambient_by_slot = ambient.reshape(TAGS_PER_DAY, TAG_INTERVAL_MIN).mean(axis=1)
+    readings: list[MotorReading] = []
+    for index, motor in enumerate(plant.motors):
+        kw = aux[motor.channel].reshape(TAGS_PER_DAY, TAG_INTERVAL_MIN).mean(axis=1)
         wear_level = wear.get(motor.id, 0.0)
-        for slot in range(TAGS_PER_DAY):
-            window = slice(slot * TAG_INTERVAL_MIN, (slot + 1) * TAG_INTERVAL_MIN)
-            kw = float(power[window].mean())
-            ambient_now = float(ambient[window].mean())
-            # Both noise terms are drawn for every reading so the stream never shifts.
-            vib_noise = float(rng.normal(1.0, VIB_NOISE))
-            temp_noise = float(rng.normal(0.0, TEMP_NOISE_C))
-            if kw > RUNNING_KW:
-                vib = HEALTHY_VIB_MM_S * (1 + wear_level) * vib_noise
-                rise = TEMP_RISE_AT_REFERENCE_C * kw / REFERENCE_KW[motor.channel]
-                temp = ambient_now + rise + WEAR_TEMP_RISE_C * wear_level + temp_noise
-            else:
-                vib = BACKGROUND_VIB_MM_S * vib_noise
-                temp = ambient_now + temp_noise
-            readings.append(
-                MotorReading(
-                    motor_id=motor.id,
-                    ts=start_ts + slot * TAG_INTERVAL_MIN * 60,
-                    vib_mm_s=round(vib, 3),
-                    temp_c=round(temp, 2),
-                )
+        running = kw > RUNNING_KW
+        vib = np.where(
+            running,
+            HEALTHY_VIB_MM_S * (1 + wear_level) * vib_noise[index],
+            BACKGROUND_VIB_MM_S * vib_noise[index],
+        )
+        rise = TEMP_RISE_AT_REFERENCE_C * kw / REFERENCE_KW[motor.channel]
+        temp = ambient_by_slot + np.where(running, rise + WEAR_TEMP_RISE_C * wear_level, 0.0)
+        temp = temp + temp_noise[index]
+        readings.extend(
+            MotorReading(
+                motor_id=motor.id,
+                ts=start_ts + slot * TAG_INTERVAL_MIN * 60,
+                vib_mm_s=round(float(vib[slot]), 3),
+                temp_c=round(float(temp[slot]), 2),
             )
+            for slot in range(TAGS_PER_DAY)
+        )
     return readings
 
 

@@ -911,6 +911,197 @@
           }
         }
       }
+    },
+    "/api/machines": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "summary": "List Machines",
+        "description": "Each motor with its health over the last 14 days assessed by the sim clock (or `as_of`).",
+        "operationId": "list_machines_api_machines_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MachineHealthInfo"
+                  },
+                  "title": "Response List Machines Api Machines Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/machines/{motor_id}/series": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "summary": "Machine Series",
+        "description": "Vibration, temperature and power at each 10-minute tag reading, up to the sim clock.",
+        "operationId": "machine_series_api_machines__motor_id__series_get",
+        "parameters": [
+          {
+            "name": "motor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Motor Id"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "To"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineSeries"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1256,6 +1447,103 @@
         ],
         "title": "KpiSummaryResponse"
       },
+      "MachineHealthInfo": {
+        "properties": {
+          "motor_id": {
+            "type": "string",
+            "title": "Motor Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "warn_mm_s": {
+            "type": "number",
+            "title": "Warn Mm S"
+          },
+          "alarm_mm_s": {
+            "type": "number",
+            "title": "Alarm Mm S"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MotorHealthDay"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/MotorHealthDay"
+            },
+            "type": "array",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motor_id",
+          "name",
+          "channel",
+          "warn_mm_s",
+          "alarm_mm_s",
+          "latest",
+          "history"
+        ],
+        "title": "MachineHealthInfo"
+      },
+      "MachineSeries": {
+        "properties": {
+          "motor_id": {
+            "type": "string",
+            "title": "Motor Id"
+          },
+          "ts": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Ts"
+          },
+          "vib_mm_s": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Vib Mm S"
+          },
+          "temp_c": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Temp C"
+          },
+          "kw": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Kw"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motor_id",
+          "ts",
+          "vib_mm_s",
+          "temp_c",
+          "kw"
+        ],
+        "title": "MachineSeries"
+      },
       "ModeRequest": {
         "properties": {
           "mode": {
@@ -1272,6 +1560,68 @@
           "mode"
         ],
         "title": "ModeRequest"
+      },
+      "MotorHealthDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "learning",
+              "healthy",
+              "watch",
+              "warning",
+              "alarm"
+            ],
+            "title": "State"
+          },
+          "days_to_alarm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days To Alarm"
+          },
+          "vib_median_mm_s": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vib Median Mm S"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "score",
+          "state",
+          "days_to_alarm",
+          "vib_median_mm_s"
+        ],
+        "title": "MotorHealthDay"
       },
       "MotorInfo": {
         "properties": {

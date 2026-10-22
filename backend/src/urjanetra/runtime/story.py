@@ -9,7 +9,14 @@ from pathlib import Path
 
 from sqlalchemy import Connection, Table, delete, select, update
 
-from urjanetra.domain.time import LEARNING_DAYS, ShiftKey, day_index, day_start_ts, shift_bounds
+from urjanetra.domain.time import (
+    LEARNING_DAYS,
+    ShiftKey,
+    day_date,
+    day_index,
+    day_start_ts,
+    shift_bounds,
+)
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
 from urjanetra.runtime.clock import SimClock, set_state
 from urjanetra.runtime.pipeline import (
@@ -28,6 +35,7 @@ from urjanetra.store.tables import (
     event_log,
     heat,
     interval_15min,
+    motor_health,
     motor_reading,
     reading_1min,
     recommendation,
@@ -95,10 +103,14 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     # The baseline is fitted when its last training day ends, so a branch on or before that
     # day comes before the fit and the Live run fits its own.
     conn.execute(delete(baseline_model).where(baseline_model.c.trained_to >= day_index(ts)))
+    # Health for a day is recorded when the day ends, so the branch day's is in the future.
+    branch_date = day_date(day_index(ts)).isoformat()
+    conn.execute(delete(motor_health).where(motor_health.c.date >= branch_date))
     # The waste rules' references are learned when day 28 ends too.
     if day_index(ts) <= LEARNING_DAYS:
         conn.execute(delete(sim_state).where(sim_state.c.key == RULE_REFERENCES_KEY))
         ctx.anomaly_models = None
+        ctx.healthy_refs = None
     clock = SimClock(conn)
     clock.set_now(ts)
     clock.set_mode("live")

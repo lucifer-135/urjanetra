@@ -50,6 +50,11 @@ def day_index(ts: int) -> int:
     return (to_plant_time(ts).date() - SIM_DAY_1).days + 1
 
 
+def day_date(day: int) -> dt.date:
+    """Plant date of a simulated day."""
+    return SIM_DAY_1 + dt.timedelta(days=day - 1)
+
+
 def day_start_ts(day: int) -> int:
     """Timestamp of plant-time midnight at the start of a simulated day."""
     day_date = SIM_DAY_1 + dt.timedelta(days=day - 1)

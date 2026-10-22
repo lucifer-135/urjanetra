@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from itertools import pairwise
 
 from sqlalchemy import Connection
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from urjanetra.analytics.anomaly import (
     AnomalyModels,
@@ -13,6 +14,7 @@ from urjanetra.analytics.anomaly import (
     train_anomaly,
 )
 from urjanetra.analytics.baseline import fit_baselines, store_models
+from urjanetra.analytics.health import HealthyRef, health_for_day, health_row, learn_healthy
 from urjanetra.analytics.kpis import shift_kpis
 from urjanetra.analytics.rules import (
     RuleReferences,
@@ -35,6 +37,7 @@ from urjanetra.sim.answer_key import write_labels
 from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
 from urjanetra.sim.scenario import Scenario, load_scenario
+from urjanetra.store.tables import motor_health
 
 SHIFT_END_HOURS = (6, 14, 22)
 PLANNING_HOUR = 18
@@ -54,6 +57,8 @@ class RuntimeContext:
     counterfactual: bool = False
     # Trained from days 1-28 when first needed; training again gives the same models.
     anomaly_models: AnomalyModels | None = None
+    # Each motor's healthy reference, learned from days 1-28 when first needed.
+    healthy_refs: dict[str, HealthyRef] | None = None
 
 
 WindowStep = Callable[[RuntimeContext, int, int], None]
@@ -70,7 +75,10 @@ class Pipeline:
 
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
-    return Pipeline(window_steps=[detect_waste, detect_anomalies], daily_steps=[freeze_baseline])
+    return Pipeline(
+        window_steps=[detect_waste, detect_anomalies],
+        daily_steps=[freeze_baseline, assess_machines],
+    )
 
 
 def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
@@ -80,6 +88,30 @@ def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
     # Day 28's shift C ends at 06:00 on day 29, after this fit, so it is not part of it.
     shifts = shift_kpis(ctx.conn, ctx.plant, 1, LEARNING_DAYS)
     store_models(ctx.conn, fit_baselines(shifts))
+
+
+def assess_machines(ctx: RuntimeContext, day: int) -> None:
+    """Record each motor's health for the day that just ended."""
+    refs = None
+    if day > LEARNING_DAYS:
+        if ctx.healthy_refs is None:
+            ctx.healthy_refs = {m.id: learn_healthy(ctx.conn, m.id) for m in ctx.plant.motors}
+        refs = ctx.healthy_refs
+    rows = [
+        health_row(health_for_day(ctx.conn, None if refs is None else refs[m.id], m.id, day))
+        for m in ctx.plant.motors
+    ]
+    insert = sqlite_insert(motor_health)
+    ctx.conn.execute(
+        insert.on_conflict_do_update(
+            index_elements=[motor_health.c.motor_id, motor_health.c.date],
+            set_={
+                column: insert.excluded[column]
+                for column in ("health_score", "state", "days_to_alarm", "evidence_json")
+            },
+        ),
+        rows,
+    )
 
 
 def detect_waste(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:

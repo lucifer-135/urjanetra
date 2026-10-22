@@ -225,6 +225,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/machines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Machines
+         * @description Each motor with its health over the last 14 days assessed by the sim clock (or `as_of`).
+         */
+        get: operations["list_machines_api_machines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/machines/{motor_id}/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Machine Series
+         * @description Vibration, temperature and power at each 10-minute tag reading, up to the sim clock.
+         */
+        get: operations["machine_series_api_machines__motor_id__series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -352,6 +392,35 @@ export interface components {
             /** Peak Share */
             peak_share: number | null;
         };
+        /** MachineHealthInfo */
+        MachineHealthInfo: {
+            /** Motor Id */
+            motor_id: string;
+            /** Name */
+            name: string;
+            /** Channel */
+            channel: string;
+            /** Warn Mm S */
+            warn_mm_s: number;
+            /** Alarm Mm S */
+            alarm_mm_s: number;
+            latest: components["schemas"]["MotorHealthDay"] | null;
+            /** History */
+            history: components["schemas"]["MotorHealthDay"][];
+        };
+        /** MachineSeries */
+        MachineSeries: {
+            /** Motor Id */
+            motor_id: string;
+            /** Ts */
+            ts: number[];
+            /** Vib Mm S */
+            vib_mm_s: number[];
+            /** Temp C */
+            temp_c: number[];
+            /** Kw */
+            kw: number[];
+        };
         /** ModeRequest */
         ModeRequest: {
             /**
@@ -359,6 +428,25 @@ export interface components {
              * @enum {string}
              */
             mode: "story" | "live";
+        };
+        /** MotorHealthDay */
+        MotorHealthDay: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Score */
+            score: number | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "learning" | "healthy" | "watch" | "warning" | "alarm";
+            /** Days To Alarm */
+            days_to_alarm: number | null;
+            /** Vib Median Mm S */
+            vib_median_mm_s: number | null;
         };
         /** MotorInfo */
         MotorInfo: {
@@ -1142,6 +1230,126 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WasteEventInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_machines_api_machines_get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineHealthInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    machine_series_api_machines__motor_id__series_get: {
+        parameters: {
+            query: {
+                from: number;
+                to: number;
+                as_of?: number | null;
+            };
+            header?: never;
+            path: {
+                motor_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MachineSeries"];
                 };
             };
             /** @description Not Found */

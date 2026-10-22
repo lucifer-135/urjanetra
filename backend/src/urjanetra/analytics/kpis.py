@@ -14,8 +14,8 @@ from sqlalchemy import Connection, func, select
 from urjanetra.domain.config import PlantConfig, ShiftName, TariffConfig
 from urjanetra.domain.tariff import TariffSlot, price_inr_per_kwh
 from urjanetra.domain.time import (
-    SIM_DAY_1,
     ShiftKey,
+    day_date,
     day_index,
     is_working_day,
     shift_bounds,
@@ -83,7 +83,7 @@ def shift_kpis(
     Values that do not exist, such as SEC in a shift without production, are NaN. With
     `until_ts`, only shifts that ended by then are included, so Story mode never shows the future.
     """
-    first, last = _day_date(from_day), _day_date(to_day)
+    first, last = day_date(from_day), day_date(to_day)
     shifts = [
         record
         for record in _load_shifts(conn, first, last)
@@ -295,10 +295,6 @@ def _working_share(key: ShiftKey) -> float:
 
 def _ratio(numerator: float, denominator: float) -> float | None:
     return numerator / denominator if denominator > 0 else None
-
-
-def _day_date(day: int) -> dt.date:
-    return SIM_DAY_1 + dt.timedelta(days=day - 1)
 
 
 def _plant_date(ts: int) -> dt.date:

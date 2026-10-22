@@ -175,3 +175,32 @@ class WasteEventInfo(BaseModel):
     inr_per_day: float
     confidence: Literal["high", "medium"]
     evidence: dict[str, float]
+
+
+class MotorHealthDay(BaseModel):
+    date: dt.date
+    score: float | None
+    state: Literal["learning", "healthy", "watch", "warning", "alarm"]
+    # None while the vibration is not rising.
+    days_to_alarm: float | None
+    vib_median_mm_s: float | None
+
+
+class MachineHealthInfo(BaseModel):
+    motor_id: str
+    name: str
+    channel: str
+    warn_mm_s: float
+    alarm_mm_s: float
+    latest: MotorHealthDay | None
+    # The last 14 days assessed, oldest first.
+    history: list[MotorHealthDay]
+
+
+class MachineSeries(BaseModel):
+    motor_id: str
+    ts: list[int]
+    vib_mm_s: list[float]
+    temp_c: list[float]
+    # The motor's average power over the 10 minutes from each reading.
+    kw: list[float]

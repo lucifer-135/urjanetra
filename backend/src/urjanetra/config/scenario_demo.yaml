@@ -10,11 +10,13 @@ events:
   - {code: E1, kind: air_leak, day: 38, time: "14:20", params: {extra_kw: 8.0}, ends_with: A1}
   - {code: E2, kind: bearing_wear, day: 55, target: M-SAND, params: {alarm_day: 80}, ends_with: A10}
   - {code: E3, kind: pump_wear, day: 60, target: M-PUMP, params: {increase: 0.10, ramp_days: 20}, ends_with: A10}
-  - {code: E4, kind: sand_left_running, day: 49, time: "06:00", last_day: 49, ends_with: A7}
+  - {code: E4, kind: sand_left_running, day: 49, time: "06:00", last_day: 49, target: SAND, ends_with: A7}
   # A planned extra fettling shift for an urgent order: not a loss, but it looks unusual.
   - {code: X1, kind: extra_fettling_shift, day: 56, time: "06:00", last_day: 56}
 
-# Decisions the autopilot applies while seeding the story (PLAN.md Task 15).
+# Decisions the autopilot applies while seeding the story (PLAN.md Task 15). A step acts on
+# the latest recommendation for its action and target; a step with `propose: true` creates
+# it when there is none.
 # Event E5 (the guardrail test) is the 12-minute holding target approved on day 78.
 scripted_decisions:
   - {day: 29, time: "10:30", step: approve, action: A3, params: {hold_target_min: 15}}
@@ -34,13 +36,14 @@ scripted_decisions:
   - {day: 36, time: "11:15", step: approve, action: A9}
   - {day: 39, time: "10:30", step: approve, action: A1}
   - {day: 42, time: "12:00", step: done, action: A1}
-  - {day: 49, time: "07:00", step: done, action: A7}
+  - {day: 49, time: "07:00", step: done, action: A7, target: SAND}
   - {day: 56, time: "09:00", step: reject, target: FETT, reason: "Planned extra shift for an urgent order."}
   - {day: 66, time: "11:00", step: approve, action: A10, target: M-SAND}
   - {day: 70, time: "12:00", step: done, action: A10, target: M-SAND}
   - {day: 72, time: "11:00", step: approve, action: A10, target: M-PUMP}
   - {day: 77, time: "12:00", step: done, action: A10, target: M-PUMP}
-  - {day: 78, time: "10:30", step: approve, action: A3, params: {hold_target_min: 12}}
+  # The guardrail test proposes the stricter target itself (propose: true).
+  - {day: 78, time: "10:30", step: approve, action: A3, params: {hold_target_min: 12}, propose: true}
   - {day: 78, time: "14:00", step: done, action: A3}
   - {day: 83, time: "11:00", step: approve, action: A11, target: A3}
   - {day: 83, time: "14:00", step: done, action: A11, target: A3}

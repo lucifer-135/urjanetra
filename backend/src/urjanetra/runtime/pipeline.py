@@ -4,20 +4,24 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from itertools import pairwise
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, func, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from urjanetra.analytics.anomaly import (
+    CLOSE_AFTER_SECONDS,
     AnomalyModels,
     anomaly_events,
+    close_quiet_events,
     features_15min,
     train_anomaly,
 )
+from urjanetra.analytics.anomaly import LOOKBACK_SECONDS as ANOMALY_LOOKBACK_SECONDS
 from urjanetra.analytics.baseline import fit_baselines, store_models
 from urjanetra.analytics.health import HealthyRef, health_for_day, health_row, learn_healthy
 from urjanetra.analytics.kpis import shift_kpis
 from urjanetra.analytics.rules import (
     RuleReferences,
+    WasteEventDraft,
     evaluate_rules,
     learn_references,
     store_events,
@@ -37,12 +41,19 @@ from urjanetra.sim.answer_key import write_labels
 from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
 from urjanetra.sim.scenario import Scenario, load_scenario
-from urjanetra.store.tables import motor_health
+from urjanetra.store.tables import motor_health, waste_event
+from urjanetra.workflow.catalogue import ActionSpec, load_catalogue
+from urjanetra.workflow.constraints import constraint_context
+from urjanetra.workflow.decisions import active_actions
+from urjanetra.workflow.recommend import (
+    finding_from_event,
+    finding_from_health,
+    recommend,
+)
 
 SHIFT_END_HOURS = (6, 14, 22)
 PLANNING_HOUR = 18
 RULE_REFERENCES_KEY = "rule_references"
-ANOMALY_LOOKBACK_SECONDS = 2 * INTERVAL_SECONDS
 
 
 @dataclass
@@ -53,6 +64,7 @@ class RuntimeContext:
     scenario: Scenario
     seed: int
     simulator: PlantSimulator
+    catalogue: dict[str, ActionSpec]
     # The counterfactual run is the same plant with no scripted events and no decisions.
     counterfactual: bool = False
     # Trained from days 1-28 when first needed; training again gives the same models.
@@ -76,7 +88,7 @@ class Pipeline:
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
     return Pipeline(
-        window_steps=[detect_waste, detect_anomalies],
+        window_steps=[detect_and_recommend],
         daily_steps=[freeze_baseline, assess_machines],
     )
 
@@ -97,10 +109,11 @@ def assess_machines(ctx: RuntimeContext, day: int) -> None:
         if ctx.healthy_refs is None:
             ctx.healthy_refs = {m.id: learn_healthy(ctx.conn, m.id) for m in ctx.plant.motors}
         refs = ctx.healthy_refs
-    rows = [
-        health_row(health_for_day(ctx.conn, None if refs is None else refs[m.id], m.id, day))
+    assessed = [
+        health_for_day(ctx.conn, None if refs is None else refs[m.id], m.id, day)
         for m in ctx.plant.motors
     ]
+    rows = [health_row(health) for health in assessed]
     insert = sqlite_insert(motor_health)
     ctx.conn.execute(
         insert.on_conflict_do_update(
@@ -112,31 +125,59 @@ def assess_machines(ctx: RuntimeContext, day: int) -> None:
         ),
         rows,
     )
+    day_end = day_start_ts(day + 1)
+    findings = [f for f in (finding_from_health(health) for health in assessed) if f is not None]
+    if findings:
+        context = constraint_context(ctx.conn, ctx.plant, day_end)
+        recommend(ctx.conn, findings, ctx.catalogue, context, day_end)
 
 
-def detect_waste(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
-    """Run the waste rules on the window, learning their references when day 28 ends."""
+def detect_and_recommend(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
+    """Run the waste rules and the anomaly detector on the window, then recommend.
+
+    Both detectors feed one recommendation pass, in the order things were found, so a finding
+    always sees the recommendations made from earlier findings.
+    """
+    drafts = _waste_drafts(ctx, start_ts, end_ts) + _anomaly_drafts(ctx, start_ts, end_ts)
+    first_new_id = (ctx.conn.execute(select(func.max(waste_event.c.id))).scalar_one() or 0) + 1
+    found = []
+    for event_id, draft in zip(store_events(ctx.conn, drafts), drafts, strict=True):
+        is_new = event_id >= first_new_id
+        # A draft that only closes an earlier event has nothing new to recommend.
+        if draft.end_ts is not None and not is_new:
+            continue
+        finding = finding_from_event(event_id, draft, ctx.plant)
+        if finding is not None:
+            found.append((draft.detected_ts if is_new else end_ts, event_id, finding))
+    for found_ts, _, finding in sorted(found, key=lambda item: (item[0], item[1])):
+        context = constraint_context(ctx.conn, ctx.plant, found_ts)
+        recommend(ctx.conn, [finding], ctx.catalogue, context, found_ts)
+
+
+def _waste_drafts(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[WasteEventDraft]:
+    """The waste rules' drafts, learning the rules' references when day 28 ends."""
     stored = get_state(ctx.conn, RULE_REFERENCES_KEY)
     refs = None if stored is None else RuleReferences.from_json(stored)
     if refs is None and end_ts >= day_start_ts(LEARNING_DAYS + 1):
         refs = learn_references(ctx.conn, ctx.plant, 1, LEARNING_DAYS)
         set_state(ctx.conn, RULE_REFERENCES_KEY, refs.to_json())
-    drafts = evaluate_rules(ctx.conn, refs, ctx.plant, ctx.tariff, start_ts, end_ts)
-    store_events(ctx.conn, drafts)
+    return evaluate_rules(ctx.conn, refs, ctx.plant, ctx.tariff, start_ts, end_ts)
 
 
-def detect_anomalies(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
-    """Score the window's 15-minute slots once the learning phase has ended."""
+def _anomaly_drafts(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[WasteEventDraft]:
+    """The anomaly detector's drafts for the window's 15-minute slots, from day 29."""
     if end_ts < day_start_ts(LEARNING_DAYS + 1):
-        return
+        return []
     if ctx.anomaly_models is None:
         training = features_15min(ctx.conn, day_start_ts(1), day_start_ts(LEARNING_DAYS + 1))
         ctx.anomaly_models = train_anomaly(training, ctx.seed)
-    # Two slots of look-back find a run that began, or ended, at the edge of the window.
     features = features_15min(ctx.conn, start_ts - ANOMALY_LOOKBACK_SECONDS, end_ts)
     drafts = anomaly_events(ctx.anomaly_models, features, ctx.tariff)
-    # A run that ended before this window was reported by an earlier one.
-    store_events(ctx.conn, [d for d in drafts if d.end_ts is None or d.end_ts >= start_ts])
+    # An occurrence whose end was already known before this window was closed by an earlier one.
+    current = [d for d in drafts if d.end_ts is None or d.end_ts + CLOSE_AFTER_SECONDS > start_ts]
+    reported = {d.channel for d in current}
+    quiet = [d for d in close_quiet_events(ctx.conn, end_ts) if d.channel not in reported]
+    return current + quiet
 
 
 def make_context(
@@ -154,6 +195,7 @@ def make_context(
         scenario=scenario,
         seed=seed,
         simulator=PlantSimulator(plant, tariff, scenario, seed),
+        catalogue=load_catalogue(),
         counterfactual=counterfactual,
     )
 
@@ -167,9 +209,12 @@ def load_context(conn: Connection) -> RuntimeContext:
 
 
 def behaviour_at(ctx: RuntimeContext, ts: int) -> PlantBehaviour:
-    # Approved actions join here once the workflow exists (PLAN.md Task 15).
-    events = [] if ctx.counterfactual else ctx.scenario.active_events(ts)
-    return behaviour_for({}, events, ctx.plant, ts)
+    """The plant at `ts`: scripted events, and the actions in force. The counterfactual has
+    neither."""
+    if ctx.counterfactual:
+        return behaviour_for({}, [], ctx.plant, ts)
+    actions = active_actions(ctx.conn, ts)
+    return behaviour_for(actions, ctx.scenario.active_events(ts), ctx.plant, ts)
 
 
 def run_window(ctx: RuntimeContext, pipeline: Pipeline, start_ts: int, end_ts: int) -> None:

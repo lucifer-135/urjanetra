@@ -10,7 +10,17 @@ from fastapi.responses import FileResponse
 
 from urjanetra.api.deps import close_database, open_database
 from urjanetra.api.errors import ApiError, install_error_handlers
-from urjanetra.api.routers import energy, events, heats, kpis, machines, plant, sim
+from urjanetra.api.routers import (
+    audit,
+    energy,
+    events,
+    heats,
+    kpis,
+    machines,
+    plant,
+    recommendations,
+    sim,
+)
 from urjanetra.api.schemas import HealthResponse
 from urjanetra.settings import Settings
 
@@ -43,7 +53,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     def health() -> HealthResponse:
         return HealthResponse(status="ok")
 
-    for module in (sim, plant, energy, heats, kpis, events, machines):
+    for module in (sim, plant, energy, heats, kpis, events, machines, recommendations, audit):
         app.include_router(module.router)
     _serve_frontend(app, settings.frontend_dist or REPO_FRONTEND_DIST)
     return app

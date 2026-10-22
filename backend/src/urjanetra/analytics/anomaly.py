@@ -13,6 +13,7 @@ furnaces are left out because their load follows the melting plan, which the sch
 on purpose, and the incomer because it is the sum of the others.
 """
 
+import json
 from dataclasses import dataclass
 
 import numpy as np
@@ -26,7 +27,7 @@ from urjanetra.domain.config import TariffConfig
 from urjanetra.domain.tariff import day_segments, price_inr_per_kwh
 from urjanetra.domain.time import day_indices, is_working_day, minutes_of_day
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
-from urjanetra.store.tables import channel, reading_1min
+from urjanetra.store.tables import channel, reading_1min, waste_event
 
 FloatArray = npt.NDArray[np.float64]
 
@@ -47,6 +48,12 @@ HIGH_PERCENTILE = 0.2
 # boundary lies near 4.8 units, because training adds one unit of spread to the observed one.
 CANDIDATE_UNITS = 2.5
 MIN_SLOTS = 2
+# One occurrence continues through up to an hour of normal slots (a break, a furnace pause),
+# so it closes once no unusual slot has been seen for 75 minutes.
+GAP_SLOTS = 4
+CLOSE_AFTER_SECONDS = (GAP_SLOTS + 1) * INTERVAL_SECONDS
+# Scoring after a window looks back far enough to see an occurrence close.
+LOOKBACK_SECONDS = CLOSE_AFTER_SECONDS + MIN_SLOTS * INTERVAL_SECONDS
 # A run must use at least one tolerance unit more than normal on average.
 MIN_EXTRA_UNITS = 1.0
 # A load below this is off.
@@ -129,9 +136,10 @@ def train_anomaly(features: pd.DataFrame, seed: int) -> AnomalyModels:
 def anomaly_events(
     models: AnomalyModels, features: pd.DataFrame, tariff: TariffConfig
 ) -> list[WasteEventDraft]:
-    """An "Unusual load" draft for each run of two or more unusual slots in `features`.
+    """An "Unusual load" draft for each occurrence of unusual slots in `features`.
 
-    A run that lasts to the last slot of `features` may still be going on, so it has no end.
+    An occurrence starts with two consecutive unusual slots and continues through short normal
+    gaps. One that may still be going on at the end of `features` has no end.
     """
     deviations = _deviations(features, models.reference)
     prices = _slot_prices(tariff)
@@ -144,12 +152,14 @@ def anomaly_events(
         scores = _scores(model, rows[_DEVIATION_COLUMNS].to_numpy(dtype=float))
         unusual = (scores < model.medium_threshold) & (rows["mean_dev"].to_numpy() > 0)
         last_end = int(rows["slot_ts"].iloc[-1]) + INTERVAL_SECONDS
-        for first, last in _runs(rows["slot_ts"].to_numpy(dtype=np.int64), unusual):
-            run = rows.iloc[first : last + 1]
+        for first, last in _occurrences(rows["slot_ts"].to_numpy(dtype=np.int64), unusual):
+            in_run = np.zeros(len(rows), dtype=bool)
+            in_run[first : last + 1] = unusual[first : last + 1]
+            run = rows[in_run]
             # An unusual pattern without real extra energy is not waste.
             if run["mean_dev"].mean() < MIN_EXTRA_UNITS:
                 continue
-            run_scores = scores[first : last + 1]
+            run_scores = scores[in_run]
             start_ts = int(run["slot_ts"].iloc[0])
             end_ts = int(run["slot_ts"].iloc[-1]) + INTERVAL_SECONDS
             extra_kw = float((run["mean_kw"] - run["mean_kw_ref"]).mean())
@@ -161,7 +171,7 @@ def anomaly_events(
                     channel=str(code),
                     start_ts=start_ts,
                     detected_ts=start_ts + MIN_SLOTS * INTERVAL_SECONDS,
-                    end_ts=end_ts if end_ts < last_end else None,
+                    end_ts=end_ts if last_end >= end_ts + CLOSE_AFTER_SECONDS else None,
                     kwh_per_day=kwh_per_day,
                     inr_per_day=kwh_per_day * float(slot_prices.mean()),
                     confidence="high" if (run_scores < model.high_threshold).any() else "medium",
@@ -170,6 +180,7 @@ def anomaly_events(
                         "expected_kw": float(run["mean_kw_ref"].mean()),
                         "slots": len(run),
                         "lowest_score": float(run_scores.min()),
+                        "last_unusual_ts": float(end_ts),
                     },
                 )
             )
@@ -223,15 +234,50 @@ def _scores(model: ChannelModel, deviations: FloatArray) -> FloatArray:
     return scores
 
 
-def _runs(slot_ts: npt.NDArray[np.int64], unusual: npt.NDArray[np.bool_]) -> list[tuple[int, int]]:
-    """(first, last) row positions of each run of MIN_SLOTS or more consecutive unusual slots."""
+def _occurrences(
+    slot_ts: npt.NDArray[np.int64], unusual: npt.NDArray[np.bool_]
+) -> list[tuple[int, int]]:
+    """(first, last) row positions of each occurrence: unusual slots no more than GAP_SLOTS
+    normal slots apart, from the first two consecutive ones."""
     positions = np.flatnonzero(unusual)
     if positions.size == 0:
         return []
-    splits = np.flatnonzero(np.diff(slot_ts[positions]) != INTERVAL_SECONDS) + 1
-    return [
-        (int(run[0]), int(run[-1])) for run in np.split(positions, splits) if len(run) >= MIN_SLOTS
-    ]
+    normal_between = np.diff(slot_ts[positions]) // INTERVAL_SECONDS - 1
+    occurrences = []
+    for group in np.split(positions, np.flatnonzero(normal_between > GAP_SLOTS) + 1):
+        consecutive = np.flatnonzero(np.diff(slot_ts[group]) == INTERVAL_SECONDS)
+        if consecutive.size:
+            occurrences.append((int(group[consecutive[0]]), int(group[-1])))
+    return occurrences
+
+
+def close_quiet_events(conn: Connection, end_ts: int) -> list[WasteEventDraft]:
+    """Drafts that close open "Unusual load" events with no unusual slot for CLOSE_AFTER."""
+    rows = conn.execute(
+        select(waste_event, channel.c.code)
+        .join(channel, channel.c.id == waste_event.c.channel_id)
+        .where(waste_event.c.rule_code == "ANOMALY", waste_event.c.end_ts.is_(None))
+    ).mappings()
+    drafts = []
+    for row in rows:
+        evidence = json.loads(row["evidence_json"])
+        last_unusual = int(evidence.get("last_unusual_ts", row["start_ts"]))
+        if last_unusual + CLOSE_AFTER_SECONDS > end_ts:
+            continue
+        drafts.append(
+            WasteEventDraft(
+                rule_code="ANOMALY",
+                channel=row["code"],
+                start_ts=row["start_ts"],
+                detected_ts=row["detected_ts"],
+                end_ts=last_unusual,
+                kwh_per_day=row["kwh_per_day"],
+                inr_per_day=row["inr_per_day"],
+                confidence=row["confidence"],
+                evidence=evidence,
+            )
+        )
+    return drafts
 
 
 def _slot_prices(tariff: TariffConfig) -> FloatArray:

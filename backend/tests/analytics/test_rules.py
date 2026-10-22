@@ -185,16 +185,22 @@ def true_kwh_per_day(conn: Connection, first_day: int, last_day: int) -> dict[st
 def test_chronic_losses_found(
     story_conn: Connection, plant: PlantConfig, tariff: TariffConfig
 ) -> None:
-    day_32 = day_start_ts(32)
+    day_29 = day_start_ts(29)
     refs = learn_references(story_conn, plant)
-    # The estimates as they stood at the end of day 31: the daily rules run at midnight, and
-    # the break estimate comes from day 31's 18:00 break.
-    at_midnight = evaluate_rules(story_conn, refs, plant, tariff, day_32 - HOUR, day_32)
-    at_break = evaluate_rules(story_conn, refs, plant, tariff, day_32 - 6 * HOUR, day_32 - 5 * HOUR)
-    estimate = {(d.rule_code, d.channel): d.kwh_per_day for d in at_midnight + at_break}
-    truth = true_kwh_per_day(story_conn, 29, 31)
+    # The estimates when the fixes are first proposed, before any is approved: the daily
+    # rules run at the start of day 29 over days 22-28, the leak share is measured in day 29's
+    # first production hour, and the break estimate comes from Saturday's (day 27) 18:00 break.
+    windows = [
+        (day_29 - HOUR, day_29),
+        (day_29 + 3 * HOUR, day_29 + 4 * HOUR),
+        (day_start_ts(27) + 18 * HOUR, day_start_ts(27) + 19 * HOUR),
+    ]
+    drafts = [d for w in windows for d in evaluate_rules(story_conn, refs, plant, tariff, *w)]
+    estimate = {(d.rule_code, d.channel): d.kwh_per_day for d in drafts}
+    # The true waste before any fix, on the working days of the week the estimates look at.
+    truth = true_kwh_per_day(story_conn, 22, 27)
 
-    assert rules_detected(story_conn, day_32) >= CHRONIC_RULES
+    assert rules_detected(story_conn, day_start_ts(32)) >= CHRONIC_RULES
     found = {
         "L1": estimate["W-AIR-LEAK", "AIR"] + estimate["W-AIR-BREAK", "AIR"],
         "L2": estimate["W-HOLD", None] + estimate["W-LID", None] + estimate["W-PART", None],
@@ -213,12 +219,12 @@ def test_events_endpoint(demo_story: Path, tmp_path: Path) -> None:
     six = day_start_ts(49) + 6 * HOUR
 
     with TestClient(app) as client:
-        client.post("/api/sim/seek", json={"day": 49, "time": "07:00"})
+        client.post("/api/sim/seek", json={"day": 49, "time": "06:45"})
         response = client.get("/api/events", params={"from": day_start_ts(49)})
 
     assert response.status_code == 200, response.text
     sand_idle = [e for e in response.json() if (e["rule_code"], e["channel"]) == ("W-IDLE", "SAND")]
     assert len(sand_idle) == 1
     assert six < sand_idle[0]["detected_ts"] <= six + 30 * MINUTE
-    # The sand plant is still running at 07:00, so the event is open at that time.
+    # The sand plant is still running at 06:45, so the event is open at that time.
     assert sand_idle[0]["end_ts"] is None

@@ -1,9 +1,10 @@
 """Machine health from wireless motor tags (ARCHITECTURE.md section 6.8).
 
-Each motor is compared with its own first 4 weeks using robust statistics: the median and the
-scaled median absolute deviation (MAD Ãƒâ€” 1.4826) of vibration, of bearing temperature rise per
-kW of load, and of motor power while running. The combined z is the larger of the vibration
-and temperature z: bearing temperature rises with the load, so it is taken per kW, and motor
+Each motor is compared with its own first 4 weeks. Every day gives a median of vibration, of
+bearing temperature rise per kW of load and of motor power while running; the reference is the
+median of those daily medians over days 1-28, with their scaled median absolute deviation
+(MAD × 1.4826) as the scale, but at least 3% of the median so that normal day-to-day noise
+stays at full health. The combined z is the larger of the vibration and temperature z: bearing temperature rises with the load, so it is taken per kW, and motor
 power follows the load the machine drives (air demand, sand batches), so a ruptured hose would
 otherwise mark a healthy compressor as failing. The power z is kept as evidence.
 """
@@ -35,6 +36,8 @@ HealthState = Literal["learning", "healthy", "watch", "warning", "alarm"]
 RUNNING_KW = 2.0
 TAG_SECONDS = 600
 MAD_SCALE = 1.4826
+# A change smaller than 3% of a motor's normal level is not a sign of wear.
+MIN_SCALE_SHARE = 0.03
 FULL_HEALTH_Z, ZERO_HEALTH_Z = 2.0, 10.0
 HEALTHY_SCORE, WATCH_SCORE = 80.0, 60.0
 TREND_DAYS = 7
@@ -47,13 +50,14 @@ RUNNING_LOOKBACK_DAYS = 7
 @dataclass(frozen=True)
 class HealthyRef:
     motor_id: str
+    # Median of the daily medians, and the scale of their day-to-day spread.
     vib_median: float
-    vib_mad: float
+    vib_scale: float
     # Bearing temperature above ambient, per kW the motor draws.
     rise_per_kw_median: float
-    rise_per_kw_mad: float
+    rise_per_kw_scale: float
     kw_median: float
-    kw_mad: float
+    kw_scale: float
 
 
 @dataclass(frozen=True)
@@ -80,19 +84,24 @@ class _Running:
 def learn_healthy(
     conn: Connection, motor_id: str, first_day: int = 1, last_day: int = LEARNING_DAYS
 ) -> HealthyRef:
-    """The motor's normal vibration, temperature rise per kW and power, from these days."""
+    """The motor's normal daily vibration, temperature rise per kW and power, from these days."""
     running = _running(conn, motor_id, day_start_ts(first_day), day_start_ts(last_day + 1))
-    if len(running.ts) == 0:
-        raise ValueError(f"cannot learn the healthy state of {motor_id}: it never ran")
-    vib, rise, kw = (_robust(values) for values in (running.vib, running.rise_per_kw, running.kw))
+    by_day = _daily(running)
+    if len(by_day) < 2:
+        raise ValueError(f"cannot learn the healthy state of {motor_id}: it ran on too few days")
+
+    def daily_medians(values: str) -> FloatArray:
+        return np.array([float(np.median(getattr(day, values))) for day in by_day.values()])
+
+    vib, rise, kw = (_reference(daily_medians(name)) for name in ("vib", "rise_per_kw", "kw"))
     return HealthyRef(
         motor_id=motor_id,
         vib_median=vib[0],
-        vib_mad=vib[1],
+        vib_scale=vib[1],
         rise_per_kw_median=rise[0],
-        rise_per_kw_mad=rise[1],
+        rise_per_kw_scale=rise[1],
         kw_median=kw[0],
-        kw_mad=kw[1],
+        kw_scale=kw[1],
     )
 
 
@@ -133,9 +142,9 @@ def health_for_day(
         return MotorHealth(motor_id, day, None, "healthy", None, None)
 
     latest = by_day[max(recent_days)]
-    z_vib = (float(np.median(latest.vib)) - ref.vib_median) / ref.vib_mad
-    z_rise = (float(np.median(latest.rise_per_kw)) - ref.rise_per_kw_median) / ref.rise_per_kw_mad
-    z_kw = (float(np.median(latest.kw)) - ref.kw_median) / ref.kw_mad
+    z_vib = (float(np.median(latest.vib)) - ref.vib_median) / ref.vib_scale
+    z_rise = (float(np.median(latest.rise_per_kw)) - ref.rise_per_kw_median) / ref.rise_per_kw_scale
+    z_kw = (float(np.median(latest.kw)) - ref.kw_median) / ref.kw_scale
     z = max(z_vib, z_rise)
     score = score_from_z(z)
     vib_median = float(np.median(latest.vib))
@@ -250,10 +259,11 @@ def _daily(running: _Running) -> dict[int, _Running]:
     }
 
 
-def _robust(values: FloatArray) -> tuple[float, float]:
-    """Median and scaled median absolute deviation."""
-    median = float(np.median(values))
-    mad = MAD_SCALE * float(np.median(np.abs(values - median)))
-    if mad == 0:
-        raise ValueError("the readings do not vary, so their spread cannot be learned")
-    return median, mad
+def _reference(daily_medians: FloatArray) -> tuple[float, float]:
+    """Median of the daily medians, and their scaled MAD (at least 3% of the median)."""
+    median = float(np.median(daily_medians))
+    spread = MAD_SCALE * float(np.median(np.abs(daily_medians - median)))
+    scale = max(spread, MIN_SCALE_SHARE * abs(median))
+    if scale == 0:
+        raise ValueError("the daily readings are all zero, so their spread cannot be learned")
+    return median, scale

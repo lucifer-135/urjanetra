@@ -18,6 +18,7 @@ from urjanetra.domain.time import (
     shift_bounds,
 )
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
+from urjanetra.runtime.autopilot import apply_scripted_decisions
 from urjanetra.runtime.clock import SimClock, set_state
 from urjanetra.runtime.pipeline import (
     RULE_REFERENCES_KEY,
@@ -58,6 +59,8 @@ class SeedReport:
     story_path: Path
     counterfactual_path: Path
     seconds: float
+    # Scripted decisions that found no recommendation to act on.
+    skipped_decisions: list[str]
 
 
 def seed_story(
@@ -71,13 +74,14 @@ def seed_story(
     out_dir.mkdir(parents=True, exist_ok=True)
     story_path = out_dir / STORY_FILE
     counterfactual_path = out_dir / COUNTERFACTUAL_FILE
-    seeded_days = _seed_database(story_path, seed, scenario, days, counterfactual=False)
+    seeded_days, skipped = _seed_database(story_path, seed, scenario, days, counterfactual=False)
     _seed_database(counterfactual_path, seed, scenario, days, counterfactual=True)
     return SeedReport(
         days=seeded_days,
         story_path=story_path,
         counterfactual_path=counterfactual_path,
         seconds=time.perf_counter() - started,
+        skipped_decisions=skipped,
     )
 
 
@@ -147,7 +151,8 @@ def reset_runtime(data_dir: Path) -> Path:
 
 def _seed_database(
     path: Path, seed: int, scenario: str, days: int | None, counterfactual: bool
-) -> int:
+) -> tuple[int, list[str]]:
+    """Seed one database; return the days seeded and the scripted decisions skipped."""
     _remove_database(path)
     engine = make_engine(path)
     create_schema(engine)
@@ -161,8 +166,13 @@ def _seed_database(
         set_state(conn, "scenario", scenario)
         pipeline = Pipeline() if counterfactual else default_pipeline()
         end = day_start_ts(total_days + 1)
+        skipped: list[str] = []
         for window_start in range(day_start_ts(1), end, SEED_WINDOW_SECONDS):
-            run_window(ctx, pipeline, window_start, window_start + SEED_WINDOW_SECONDS)
+            window_end = window_start + SEED_WINDOW_SECONDS
+            run_window(ctx, pipeline, window_start, window_end)
+            # Decisions made during a window change the plant from the next window on.
+            if not counterfactual:
+                skipped += apply_scripted_decisions(ctx, window_start, window_end)
         clock = SimClock(conn)
         clock.set_now(end)
         clock.set_mode("story")
@@ -170,7 +180,7 @@ def _seed_database(
     with engine.connect() as conn:
         conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
     engine.dispose()
-    return total_days
+    return total_days, skipped
 
 
 def _delete_shifts_ending_after(conn: Connection, table: Table, ts: int) -> None:

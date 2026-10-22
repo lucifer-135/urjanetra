@@ -42,6 +42,8 @@ class ScriptedDecision(_ScenarioModel):
     target: str | None = None
     params: dict[str, float] = {}
     reason: str | None = None
+    # The scenario itself proposes the action, as in the E5 guardrail test.
+    propose: bool = False
 
 
 class DailyPlanApproval(_ScenarioModel):

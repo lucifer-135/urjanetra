@@ -265,10 +265,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recommendations
+         * @description Recommendations created by the sim clock (or `as_of`), newest first.
+         */
+        get: operations["list_recommendations_api_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendations/{rec_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Recommendation */
+        get: operations["get_recommendation_api_recommendations__rec_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendations/{rec_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Decision
+         * @description The supervisor approves, rejects (with a reason) or postpones, at the sim clock.
+         */
+        post: operations["post_decision_api_recommendations__rec_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/recommendations/{rec_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Done
+         * @description The operator has done the work, at the sim clock.
+         */
+        post: operations["post_done_api_recommendations__rec_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/audit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Audit
+         * @description Events recorded by the sim clock (or `as_of`), in [from, to) when given, oldest first.
+         */
+        get: operations["list_audit_api_audit_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AuditEvent */
+        AuditEvent: {
+            /** Id */
+            id: number;
+            /** Ts Sim */
+            ts_sim: number;
+            /** Ts Wall */
+            ts_wall: number;
+            /** Entity Type */
+            entity_type: string;
+            /** Entity Id */
+            entity_id: number;
+            /** Event Type */
+            event_type: string;
+            /** Actor Role */
+            actor_role: string;
+            /** Actor Name */
+            actor_name: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+        };
         /** BreakInfo */
         BreakInfo: {
             /** Start */
@@ -293,6 +413,45 @@ export interface components {
             day: number;
             /** Title */
             title: string;
+        };
+        /** CheckResultInfo */
+        CheckResultInfo: {
+            /** Name */
+            name: string;
+            /** Passed */
+            passed: boolean;
+            /** Message */
+            message: string;
+        };
+        /** ConstraintReportInfo */
+        ConstraintReportInfo: {
+            /** Passed */
+            passed: boolean;
+            /** Results */
+            results: components["schemas"]["CheckResultInfo"][];
+        };
+        /** DecisionRequest */
+        DecisionRequest: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approve" | "reject" | "later";
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Name
+             * @default Supervisor
+             */
+            name: string;
+        };
+        /** DoneRequest */
+        DoneRequest: {
+            /**
+             * Name
+             * @default Operator
+             */
+            name: string;
         };
         /** EnergySeries */
         EnergySeries: {
@@ -479,6 +638,79 @@ export interface components {
             shifts: components["schemas"]["ShiftInfo"][];
             /** Breaks */
             breaks: components["schemas"]["BreakInfo"][];
+        };
+        /** RecommendationDetail */
+        RecommendationDetail: {
+            /** Id */
+            id: number;
+            /** Action Code */
+            action_code: string;
+            /** Title */
+            title: string;
+            /** Target */
+            target: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Source Id */
+            source_id: number | null;
+            /**
+             * Approval Level
+             * @enum {string}
+             */
+            approval_level: "inform" | "approve" | "auto";
+            /** Expected Kwh Per Day */
+            expected_kwh_per_day: number;
+            /** Expected Inr Per Day */
+            expected_inr_per_day: number;
+            /** Created Ts */
+            created_ts: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted";
+            /** Params */
+            params: {
+                [key: string]: number;
+            };
+            /** Evidence */
+            evidence: {
+                [key: string]: number;
+            };
+            constraint_report: components["schemas"]["ConstraintReportInfo"];
+            /** History */
+            history: components["schemas"]["AuditEvent"][];
+        };
+        /** RecommendationInfo */
+        RecommendationInfo: {
+            /** Id */
+            id: number;
+            /** Action Code */
+            action_code: string;
+            /** Title */
+            title: string;
+            /** Target */
+            target: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Source Id */
+            source_id: number | null;
+            /**
+             * Approval Level
+             * @enum {string}
+             */
+            approval_level: "inform" | "approve" | "auto";
+            /** Expected Kwh Per Day */
+            expected_kwh_per_day: number;
+            /** Expected Inr Per Day */
+            expected_inr_per_day: number;
+            /** Created Ts */
+            created_ts: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted";
         };
         /** SeekRequest */
         SeekRequest: {
@@ -1350,6 +1582,310 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MachineSeries"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recommendations_api_recommendations_get: {
+        parameters: {
+            query?: {
+                status?: ("new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted") | null;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_recommendation_api_recommendations__rec_id__get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path: {
+                rec_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationDetail"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_decision_api_recommendations__rec_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_done_api_recommendations__rec_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                rec_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_audit_api_audit_get: {
+        parameters: {
+            query?: {
+                from?: number | null;
+                to?: number | null;
+                entity_type?: string | null;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEvent"][];
                 };
             };
             /** @description Not Found */

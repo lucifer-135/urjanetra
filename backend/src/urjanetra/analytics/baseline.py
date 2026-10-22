@@ -55,7 +55,7 @@ class GroupBaseline:
 
 
 def fit_stats(actual: FloatArray, predicted: FloatArray, n_params: int) -> FitStats:
-    """RÂ², CV(RMSE) and NMBE as in ASHRAE Guideline 14, with n âˆ’ p degrees of freedom."""
+    """R², CV(RMSE) and NMBE as in ASHRAE Guideline 14, with n − p degrees of freedom."""
     n = len(actual)
     if n <= n_params:
         raise ValueError(f"fit statistics need more values than parameters, got {n} and {n_params}")
@@ -66,7 +66,7 @@ def fit_stats(actual: FloatArray, predicted: FloatArray, n_params: int) -> FitSt
     squared_error = float((residuals**2).sum())
     total_variation = float(((actual - mean) ** 2).sum())
     if total_variation == 0:
-        raise ValueError("RÂ² is undefined when every actual value is the same")
+        raise ValueError("R² is undefined when every actual value is the same")
     return FitStats(
         r2=1 - squared_error / total_variation,
         cv_rmse=math.sqrt(squared_error / (n - n_params)) / mean,
@@ -113,7 +113,7 @@ def fit_baselines(shift_df: pd.DataFrame) -> dict[str, GroupBaseline]:
 def predict(models: dict[str, GroupBaseline], shift_df: pd.DataFrame) -> pd.DataFrame:
     """Expected kWh of each load group for each shift, their total and the shift's EPI.
 
-    The energy performance index (EPI) is actual plant kWh Ã· expected kWh: above 1 means the
+    The energy performance index (EPI) is actual plant kWh ÷ expected kWh: above 1 means the
     shift used more energy than the baseline expects for its production and conditions.
     """
     expected = pd.DataFrame({"date": shift_df["date"], "shift": shift_df["shift"]})

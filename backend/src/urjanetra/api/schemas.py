@@ -204,3 +204,74 @@ class MachineSeries(BaseModel):
     temp_c: list[float]
     # The motor's average power over the 10 minutes from each reading.
     kw: list[float]
+
+
+RecStatusName = Literal[
+    "new",
+    "proposed",
+    "informed",
+    "blocked",
+    "approved",
+    "rejected",
+    "deferred",
+    "in_effect",
+    "verified",
+    "drifting",
+    "reverted",
+]
+
+
+class RecommendationInfo(BaseModel):
+    id: int
+    action_code: str
+    title: str
+    target: str | None
+    source_type: str
+    source_id: int | None
+    approval_level: Literal["inform", "approve", "auto"]
+    expected_kwh_per_day: float
+    expected_inr_per_day: float
+    created_ts: int
+    # The status at the sim clock (or `as_of`).
+    status: RecStatusName
+
+
+class CheckResultInfo(BaseModel):
+    name: str
+    passed: bool
+    message: str
+
+
+class ConstraintReportInfo(BaseModel):
+    passed: bool
+    results: list[CheckResultInfo]
+
+
+class AuditEvent(BaseModel):
+    id: int
+    ts_sim: int
+    ts_wall: int
+    entity_type: str
+    entity_id: int
+    event_type: str
+    actor_role: str
+    actor_name: str
+    payload: dict[str, object]
+
+
+class RecommendationDetail(RecommendationInfo):
+    params: dict[str, float]
+    evidence: dict[str, float]
+    constraint_report: ConstraintReportInfo
+    history: list[AuditEvent]
+
+
+class DecisionRequest(BaseModel):
+    decision: Literal["approve", "reject", "later"]
+    # Needed to reject.
+    reason: str | None = None
+    name: str = "Supervisor"
+
+
+class DoneRequest(BaseModel):
+    name: str = "Operator"

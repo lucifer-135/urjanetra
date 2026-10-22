@@ -130,16 +130,22 @@ def test_full_seed(full_seed: SeedReport) -> None:
         assert count(conn, shift_production) == 112 * 3
     engine.dispose()
 
-    # Event E1 (+8 kW on the compressor from day 38 14:20) is in the story only.
-    leak_start = day_start_ts(38) + (14 * 60 + 20) * 60
-    query = (
-        "SELECT AVG(r.kw) FROM reading_1min r JOIN channel c ON c.id = r.channel_id "
-        f"WHERE c.code = 'AIR' AND r.ts >= {leak_start} AND r.ts < {day_start_ts(39)}"
-    )
-    averages = {}
+    # Event E1 (+8 kW on the compressor from day 38 14:20) is in the story only. The story's
+    # decisions change the compressor too, so each run is compared with itself, before and
+    # after 14:20, in hours without a break.
+    rupture = day_start_ts(38) + (14 * 60 + 20) * 60
+    steps = {}
     for path in (report.story_path, report.counterfactual_path):
         engine = make_engine(path)
         with engine.connect() as conn:
-            averages[path.name] = conn.exec_driver_sql(query).scalar_one()
+            before, after = (
+                conn.exec_driver_sql(
+                    "SELECT AVG(r.kw) FROM reading_1min r JOIN channel c ON c.id = r.channel_id "
+                    f"WHERE c.code = 'AIR' AND r.ts >= {first} AND r.ts < {last}"
+                ).scalar_one()
+                for first, last in ((rupture - 80 * 60, rupture), (rupture, rupture + 100 * 60))
+            )
         engine.dispose()
-    assert averages["story.sqlite"] - averages["counterfactual.sqlite"] == pytest.approx(8, abs=0.5)
+        steps[path.name] = after - before
+    assert steps["story.sqlite"] == pytest.approx(8, abs=0.5)
+    assert steps["counterfactual.sqlite"] == pytest.approx(0, abs=0.5)

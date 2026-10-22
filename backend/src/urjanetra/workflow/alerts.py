@@ -314,6 +314,8 @@ def _status_alert(
     sent = 0
     if status is RecStatus.PROPOSED and rec["source_type"] == "schedule_plan":
         sent += _plan_alert(conn, rec_id, ts, out)
+    elif status is RecStatus.PROPOSED and rec["source_type"] == "guardrail":
+        sent += _drift_alert(conn, rec_id, ts, out)
     elif status is RecStatus.PROPOSED:
         values |= {
             "kwh_per_day": rec["expected_kwh_per_day"],
@@ -346,15 +348,8 @@ def _plan_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | None
 def _health_alert(
     conn: Connection, rec: dict[str, object], ts: int, out: AlertChannel | None
 ) -> int:
-    evidence: dict[str, float] = {}
-    for (payload_json,) in conn.execute(
-        select(event_log.c.payload_json).where(
-            event_log.c.entity_type == "recommendation",
-            event_log.c.entity_id == rec["id"],
-            event_log.c.event_type == "created",
-        )
-    ):
-        evidence = json.loads(payload_json).get("evidence", {})
+    rec_id = int(str(rec["id"]))
+    evidence = _created_evidence(conn, rec_id)
     levels = conn.execute(
         select(motor.c.warn_mm_s, motor.c.alarm_mm_s).where(motor.c.id == rec["target"])
     ).one()
@@ -366,8 +361,34 @@ def _health_alert(
         "vib_mm_s": vib,
         "warn_mm_s": levels.warn_mm_s,
     }
-    rec_id = int(str(rec["id"]))
     return _send_once(conn, "machine_health_warning", "maintenance", values, ts, rec_id, None, out)
+
+
+def _drift_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | None) -> int:
+    """The guardrail's request to revert a change, with the rejection rate that drifted."""
+    evidence = _created_evidence(conn, rec_id)
+    values = {
+        "reject_rate_pct": 100 * evidence["reject_rate"],
+        "usual_reject_rate_pct": 100 * evidence["reject_reference"],
+        "days": evidence["window_days"],
+        "action": "A11",
+    }
+    return _send_once(conn, "guardrail_drift", "supervisor", values, ts, rec_id, None, out)
+
+
+def _created_evidence(conn: Connection, rec_id: int) -> dict[str, float]:
+    """The evidence a recommendation was created with."""
+    payload_json = conn.execute(
+        select(event_log.c.payload_json).where(
+            event_log.c.entity_type == "recommendation",
+            event_log.c.entity_id == rec_id,
+            event_log.c.event_type == "created",
+        )
+    ).scalar_one_or_none()
+    if payload_json is None:
+        return {}
+    evidence: dict[str, float] = json.loads(payload_json).get("evidence", {})
+    return evidence
 
 
 def _send_once(

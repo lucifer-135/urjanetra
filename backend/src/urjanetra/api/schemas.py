@@ -356,3 +356,54 @@ class SchedulePlanInfo(BaseModel):
     kw_by_slot: list[float]
     recommendation_id: int | None
     recommendation_status: RecStatusName | None
+
+
+GuardrailStateName = Literal["checking", "holds", "drifts", "not_applicable"]
+
+
+class MvDayInfo(BaseModel):
+    """One production date's verification: plant totals over the load groups."""
+
+    date: dt.date
+    state: GuardrailStateName
+    reasons: list[str]
+    output_ratio: float
+    reject_rate: float
+    reject_reference: float
+    adjusted_baseline_kwh: float
+    actual_kwh: float
+    avoided_kwh: float
+    energy_saving_inr: float
+    tod_saving_inr: float
+    kg_co2_avoided: float
+    # Whether the guardrail checks recorded by the sim clock let this day's savings count.
+    counted: bool
+
+
+class GuardrailInfo(BaseModel):
+    date: dt.date
+    state: GuardrailStateName
+    reasons: list[str]
+
+
+class ModelQuality(BaseModel):
+    """Daily plant energy on held-out days 22-28, as predicted from days 1-21."""
+
+    r2: float
+    cv_rmse: float
+    nmbe: float
+    days: int
+
+
+class MvSummary(BaseModel):
+    first_date: dt.date | None
+    last_date: dt.date | None
+    verified_days: int
+    counted_days: int
+    # Totals over counted days only.
+    avoided_kwh: float
+    energy_saving_inr: float
+    tod_saving_inr: float
+    kg_co2_avoided: float
+    guardrail: GuardrailInfo | None
+    model_quality: ModelQuality | None

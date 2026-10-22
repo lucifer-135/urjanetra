@@ -16,9 +16,19 @@ from urjanetra.analytics.anomaly import (
     train_anomaly,
 )
 from urjanetra.analytics.anomaly import LOOKBACK_SECONDS as ANOMALY_LOOKBACK_SECONDS
-from urjanetra.analytics.baseline import fit_baselines, store_models
+from urjanetra.analytics.baseline import fit_baselines, load_models, store_models
 from urjanetra.analytics.health import HealthyRef, health_for_day, health_row, learn_healthy
 from urjanetra.analytics.kpis import shift_kpis
+from urjanetra.analytics.mv import (
+    VERIFY_HOUR,
+    drift_finding,
+    guardrail_for_day,
+    learn_mv_references,
+    record_outcome,
+    store_day,
+    update_counted,
+    verify_day,
+)
 from urjanetra.analytics.rules import (
     RuleReferences,
     WasteEventDraft,
@@ -90,7 +100,7 @@ class Pipeline:
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
     return Pipeline(
-        window_steps=[detect_and_recommend, notify],
+        window_steps=[detect_and_recommend, verify_savings, notify],
         daily_steps=[freeze_baseline, assess_machines],
         planning_steps=[plan_melting],
     )
@@ -133,6 +143,24 @@ def assess_machines(ctx: RuntimeContext, day: int) -> None:
     if findings:
         context = constraint_context(ctx.conn, ctx.plant, day_end)
         recommend(ctx.conn, findings, ctx.catalogue, context, day_end)
+
+
+def verify_savings(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
+    """Verify each production date whose night shift ended in the window: its savings, its
+    guardrails and, when they drift, a proposal to revert the change behind it."""
+    for verified_ts in _hour_marks(start_ts, end_ts, (VERIFY_HOUR,)):
+        production_day = day_index(verified_ts) - 1
+        if production_day <= LEARNING_DAYS:
+            continue
+        refs = learn_mv_references(ctx.conn)
+        rows = verify_day(ctx.conn, ctx.plant, production_day, load_models(ctx.conn), refs)
+        store_day(ctx.conn, rows, guardrail_for_day(ctx.conn, production_day, refs), refs)
+        update_counted(ctx.conn, production_day)
+        finding = drift_finding(ctx.conn, production_day)
+        if finding is not None:
+            context = constraint_context(ctx.conn, ctx.plant, verified_ts)
+            recommend(ctx.conn, [finding], ctx.catalogue, context, verified_ts)
+        record_outcome(ctx.conn, production_day, verified_ts)
 
 
 def detect_and_recommend(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:

@@ -9,6 +9,7 @@ from pathlib import Path
 
 from sqlalchemy import Connection, Table, delete, select, update
 
+from urjanetra.analytics.mv import last_verified_day, update_counted
 from urjanetra.domain.time import (
     LEARNING_DAYS,
     ShiftKey,
@@ -34,10 +35,12 @@ from urjanetra.store.tables import (
     alert,
     baseline_model,
     event_log,
+    guardrail_day,
     heat,
     interval_15min,
     motor_health,
     motor_reading,
+    mv_day,
     reading_1min,
     recommendation,
     schedule_plan,
@@ -114,6 +117,14 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     # Health for a day is recorded when the day ends, so the branch day's is in the future.
     branch_date = day_date(day_index(ts)).isoformat()
     conn.execute(delete(motor_health).where(motor_health.c.date >= branch_date))
+    # Verification after the branch time is in the future, and so are the guardrail checks
+    # that counted earlier days retroactively.
+    verified = last_verified_day(ts - 1)
+    later_dates = day_date(verified + 1).isoformat()
+    conn.execute(delete(mv_day).where(mv_day.c.date >= later_dates))
+    conn.execute(delete(guardrail_day).where(guardrail_day.c.date >= later_dates))
+    conn.execute(update(mv_day).values(counted=False))
+    update_counted(conn, verified)
     # The waste rules' references are learned when day 28 ends too.
     if day_index(ts) <= LEARNING_DAYS:
         conn.execute(delete(sim_state).where(sim_state.c.key == RULE_REFERENCES_KEY))

@@ -1968,6 +1968,170 @@
           }
         }
       }
+    },
+    "/api/mv/days": {
+      "get": {
+        "tags": [
+          "mv"
+        ],
+        "summary": "List Days",
+        "description": "Each production date verified by the sim clock (or `as_of`), with its guardrail state.",
+        "operationId": "list_days_api_mv_days_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MvDayInfo"
+                  },
+                  "title": "Response List Days Api Mv Days Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/mv/summary": {
+      "get": {
+        "tags": [
+          "mv"
+        ],
+        "summary": "Summary",
+        "description": "Savings over counted days, the latest guardrail state and the baseline's accuracy.",
+        "operationId": "summary_api_mv_summary_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MvSummary"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2428,6 +2592,39 @@
         ],
         "title": "ErrorResponse"
       },
+      "GuardrailInfo": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "holds",
+              "drifts",
+              "not_applicable"
+            ],
+            "title": "State"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "state",
+          "reasons"
+        ],
+        "title": "GuardrailInfo"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -2769,6 +2966,35 @@
         ],
         "title": "ModeRequest"
       },
+      "ModelQuality": {
+        "properties": {
+          "r2": {
+            "type": "number",
+            "title": "R2"
+          },
+          "cv_rmse": {
+            "type": "number",
+            "title": "Cv Rmse"
+          },
+          "nmbe": {
+            "type": "number",
+            "title": "Nmbe"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "r2",
+          "cv_rmse",
+          "nmbe",
+          "days"
+        ],
+        "title": "ModelQuality",
+        "description": "Daily plant energy on held-out days 22-28, as predicted from days 1-21."
+      },
       "MotorHealthDay": {
         "properties": {
           "date": {
@@ -2863,6 +3089,176 @@
           "alarm_mm_s"
         ],
         "title": "MotorInfo"
+      },
+      "MvDayInfo": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "checking",
+              "holds",
+              "drifts",
+              "not_applicable"
+            ],
+            "title": "State"
+          },
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reasons"
+          },
+          "output_ratio": {
+            "type": "number",
+            "title": "Output Ratio"
+          },
+          "reject_rate": {
+            "type": "number",
+            "title": "Reject Rate"
+          },
+          "reject_reference": {
+            "type": "number",
+            "title": "Reject Reference"
+          },
+          "adjusted_baseline_kwh": {
+            "type": "number",
+            "title": "Adjusted Baseline Kwh"
+          },
+          "actual_kwh": {
+            "type": "number",
+            "title": "Actual Kwh"
+          },
+          "avoided_kwh": {
+            "type": "number",
+            "title": "Avoided Kwh"
+          },
+          "energy_saving_inr": {
+            "type": "number",
+            "title": "Energy Saving Inr"
+          },
+          "tod_saving_inr": {
+            "type": "number",
+            "title": "Tod Saving Inr"
+          },
+          "kg_co2_avoided": {
+            "type": "number",
+            "title": "Kg Co2 Avoided"
+          },
+          "counted": {
+            "type": "boolean",
+            "title": "Counted"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "state",
+          "reasons",
+          "output_ratio",
+          "reject_rate",
+          "reject_reference",
+          "adjusted_baseline_kwh",
+          "actual_kwh",
+          "avoided_kwh",
+          "energy_saving_inr",
+          "tod_saving_inr",
+          "kg_co2_avoided",
+          "counted"
+        ],
+        "title": "MvDayInfo",
+        "description": "One production date's verification: plant totals over the load groups."
+      },
+      "MvSummary": {
+        "properties": {
+          "first_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Date"
+          },
+          "last_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Date"
+          },
+          "verified_days": {
+            "type": "integer",
+            "title": "Verified Days"
+          },
+          "counted_days": {
+            "type": "integer",
+            "title": "Counted Days"
+          },
+          "avoided_kwh": {
+            "type": "number",
+            "title": "Avoided Kwh"
+          },
+          "energy_saving_inr": {
+            "type": "number",
+            "title": "Energy Saving Inr"
+          },
+          "tod_saving_inr": {
+            "type": "number",
+            "title": "Tod Saving Inr"
+          },
+          "kg_co2_avoided": {
+            "type": "number",
+            "title": "Kg Co2 Avoided"
+          },
+          "guardrail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuardrailInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model_quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelQuality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "first_date",
+          "last_date",
+          "verified_days",
+          "counted_days",
+          "avoided_kwh",
+          "energy_saving_inr",
+          "tod_saving_inr",
+          "kg_co2_avoided",
+          "guardrail",
+          "model_quality"
+        ],
+        "title": "MvSummary"
       },
       "PlannedHeatInfo": {
         "properties": {

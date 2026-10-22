@@ -156,12 +156,22 @@ def decide(
 def mark_done(
     conn: Connection, rec_id: int, actor: Actor, ts: int, *, ts_wall: int | None = None
 ) -> RecStatus:
-    """The operator has done the approved work (or acted on an alert): it is in effect now."""
+    """The operator has done the approved work (or acted on an alert): it is in effect now.
+
+    A revert (A11) also ends the change it reverts, so the earlier setting is in force again.
+    """
     current = status_as_of(conn, rec_id, ts)
     if current not in {RecStatus.APPROVED, RecStatus.INFORMED}:
         raise InvalidTransition(_not_allowed(conn, rec_id, ts, current, "done"))
-    details: dict[str, object] = {"effective_ts": ts, "params": current_params(conn, rec_id)}
-    return record_status(conn, rec_id, RecStatus.IN_EFFECT, actor, ts, details, ts_wall)
+    params = current_params(conn, rec_id)
+    details: dict[str, object] = {"effective_ts": ts, "params": params}
+    record_status(conn, rec_id, RecStatus.IN_EFFECT, actor, ts, details, ts_wall)
+    if "reverts_rec_id" in params:
+        reverted = int(params["reverts_rec_id"])
+        record_status(
+            conn, reverted, RecStatus.REVERTED, actor, ts, {"reverted_by": rec_id}, ts_wall
+        )
+    return RecStatus.IN_EFFECT
 
 
 def current_params(conn: Connection, rec_id: int) -> ActionParams:
@@ -180,8 +190,8 @@ def current_params(conn: Connection, rec_id: int) -> ActionParams:
 def active_actions(conn: Connection, ts: int) -> dict[str, ActionParams]:
     """Actions in force at `ts`, keyed by code or "code:target", with their `effective_ts`.
 
-    When the same action is in force more than once, the latest change wins. An A11 revert in
-    force removes the latest change of the action it reverts.
+    When the same action is in force more than once, the latest change wins. A reverted change
+    is no longer in force, and the revert (A11) changes nothing by itself.
     """
     rows = conn.execute(
         select(
@@ -213,21 +223,9 @@ def active_actions(conn: Connection, ts: int) -> dict[str, ActionParams]:
         for rec_id, (code, target, status) in latest.items()
         if status in IN_FORCE_STATUSES and rec_id in effective
     ]
-    reverted = set()
-    for revert_ts, _, code, target in sorted(in_force):
-        if code != "A11" or target is None:
-            continue
-        earlier = [
-            (when, rec_id)
-            for when, rec_id, other, _ in in_force
-            if other == target and when <= revert_ts and rec_id not in reverted
-        ]
-        if earlier:
-            reverted.add(max(earlier)[1])
-
     actions: dict[str, ActionParams] = {}
     for when, rec_id, code, target in sorted(in_force):
-        if code == "A11" or rec_id in reverted:
+        if code == "A11":
             continue
         key = code if target is None else f"{code}:{target}"
         actions[key] = {**effective[rec_id][1], "effective_ts": when}

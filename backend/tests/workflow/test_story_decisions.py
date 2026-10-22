@@ -61,8 +61,10 @@ def test_story_decisions(full_seed: SeedReport) -> None:
         (77, "A10", "M-PUMP", "in_effect"),
         (78, "A3", None, "approved"),
         (78, "A3", None, "in_effect"),
+        (83, "A11", "A3", "approved"),
+        (83, "A11", "A3", "in_effect"),
+        (83, "A3", None, "reverted"),
     ]
     for step in expected:
         assert step in made, step
-    # The revert (A11) needs the guardrail's drift finding, which arrives with Task 18.
-    assert all("A11" in skipped for skipped in full_seed.skipped_decisions)
+    assert full_seed.skipped_decisions == []

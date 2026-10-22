@@ -31,6 +31,8 @@ BASELINE_FEATURES: dict[str, list[str]] = {
     "lighting_misc": ["working", "moulding_t", "ambient_c"],
     "pumps": ["working", "ambient_c"],
 }
+# Target R1 tests the baseline on the last week of learning after training on the first three.
+HOLDOUT_FIRST_DAY = 22
 
 
 @dataclass(frozen=True)
@@ -108,6 +110,25 @@ def fit_baselines(shift_df: pd.DataFrame) -> dict[str, GroupBaseline]:
             trained_to=max(days),
         )
     return models
+
+
+def holdout_stats(learning_shifts: pd.DataFrame) -> FitStats:
+    """Daily plant energy on days 22-28 as predicted by a baseline trained on days 1-21."""
+    split = SIM_DAY_1 + dt.timedelta(days=HOLDOUT_FIRST_DAY - 1)
+    training = learning_shifts[learning_shifts["date"] < split]
+    held_out = learning_shifts[learning_shifts["date"] >= split]
+    expected = predict(fit_baselines(training), held_out)
+    daily = (
+        held_out.assign(expected_total=expected["expected_total"])
+        .groupby("date")[["kwh_total", "expected_total"]]
+        .sum()
+    )
+    # The held-out days were not used for fitting, so no degrees of freedom are deducted.
+    return fit_stats(
+        daily["kwh_total"].to_numpy(dtype=float),
+        daily["expected_total"].to_numpy(dtype=float),
+        n_params=0,
+    )
 
 
 def predict(models: dict[str, GroupBaseline], shift_df: pd.DataFrame) -> pd.DataFrame:

@@ -10,10 +10,12 @@ from urjanetra.workflow.decisions import (
     InvalidTransition,
     ReasonRequired,
     RecStatus,
+    active_actions,
     decide,
     mark_done,
     status_as_of,
 )
+from urjanetra.workflow.recommend import Finding
 
 SUPERVISOR = Actor(role="supervisor", name="Supervisor")
 OPERATOR = Actor(role="operator", name="Operator")
@@ -80,3 +82,20 @@ def test_status_as_of(conn: Connection, propose: ProposeFn) -> None:
 
     assert status_as_of(conn, rec_id, 99) is RecStatus.PROPOSED
     assert status_as_of(conn, rec_id, 100) is RecStatus.APPROVED
+
+
+def test_revert_ends_the_change(conn: Connection, propose: ProposeFn) -> None:
+    stricter = propose()
+    decide(conn, stricter, "approve", SUPERVISOR, DAY_40 + HOUR)
+    mark_done(conn, stricter, OPERATOR, DAY_40 + 2 * HOUR)
+    revert_finding = Finding(
+        "A11", "A3", "guardrail", None, {"reverts_rec_id": float(stricter)}, 0.0, 0.0, {}
+    )
+    revert = propose(revert_finding, ts=DAY_40 + 24 * HOUR)
+    decide(conn, revert, "approve", SUPERVISOR, DAY_40 + 25 * HOUR)
+
+    mark_done(conn, revert, OPERATOR, DAY_40 + 26 * HOUR)
+
+    assert status_as_of(conn, stricter, DAY_40 + 26 * HOUR) is RecStatus.REVERTED
+    assert "A3" in active_actions(conn, DAY_40 + 25 * HOUR)
+    assert "A3" not in active_actions(conn, DAY_40 + 26 * HOUR)

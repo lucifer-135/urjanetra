@@ -442,6 +442,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/mv/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Days
+         * @description Each production date verified by the sim clock (or `as_of`), with its guardrail state.
+         */
+        get: operations["list_days_api_mv_days_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/mv/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Summary
+         * @description Savings over counted days, the latest guardrail state and the baseline's accuracy.
+         */
+        get: operations["summary_api_mv_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -617,6 +657,21 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** GuardrailInfo */
+        GuardrailInfo: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "checking" | "holds" | "drifts" | "not_applicable";
+            /** Reasons */
+            reasons: string[];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -735,6 +790,20 @@ export interface components {
              */
             mode: "story" | "live";
         };
+        /**
+         * ModelQuality
+         * @description Daily plant energy on held-out days 22-28, as predicted from days 1-21.
+         */
+        ModelQuality: {
+            /** R2 */
+            r2: number;
+            /** Cv Rmse */
+            cv_rmse: number;
+            /** Nmbe */
+            nmbe: number;
+            /** Days */
+            days: number;
+        };
         /** MotorHealthDay */
         MotorHealthDay: {
             /**
@@ -766,6 +835,65 @@ export interface components {
             warn_mm_s: number;
             /** Alarm Mm S */
             alarm_mm_s: number;
+        };
+        /**
+         * MvDayInfo
+         * @description One production date's verification: plant totals over the load groups.
+         */
+        MvDayInfo: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "checking" | "holds" | "drifts" | "not_applicable";
+            /** Reasons */
+            reasons: string[];
+            /** Output Ratio */
+            output_ratio: number;
+            /** Reject Rate */
+            reject_rate: number;
+            /** Reject Reference */
+            reject_reference: number;
+            /** Adjusted Baseline Kwh */
+            adjusted_baseline_kwh: number;
+            /** Actual Kwh */
+            actual_kwh: number;
+            /** Avoided Kwh */
+            avoided_kwh: number;
+            /** Energy Saving Inr */
+            energy_saving_inr: number;
+            /** Tod Saving Inr */
+            tod_saving_inr: number;
+            /** Kg Co2 Avoided */
+            kg_co2_avoided: number;
+            /** Counted */
+            counted: boolean;
+        };
+        /** MvSummary */
+        MvSummary: {
+            /** First Date */
+            first_date: string | null;
+            /** Last Date */
+            last_date: string | null;
+            /** Verified Days */
+            verified_days: number;
+            /** Counted Days */
+            counted_days: number;
+            /** Avoided Kwh */
+            avoided_kwh: number;
+            /** Energy Saving Inr */
+            energy_saving_inr: number;
+            /** Tod Saving Inr */
+            tod_saving_inr: number;
+            /** Kg Co2 Avoided */
+            kg_co2_avoided: number;
+            guardrail: components["schemas"]["GuardrailInfo"] | null;
+            model_quality: components["schemas"]["ModelQuality"] | null;
         };
         /** PlannedHeatInfo */
         PlannedHeatInfo: {
@@ -2341,6 +2469,122 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SchedulePlanInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_days_api_mv_days_get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvDayInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    summary_api_mv_summary_get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MvSummary"];
                 };
             };
             /** @description Not Found */

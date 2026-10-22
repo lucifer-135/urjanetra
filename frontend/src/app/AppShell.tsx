@@ -17,7 +17,9 @@ import { ApiError, SERVER_UNREACHABLE } from "../api/client";
 import { usePlant, useSim } from "../api/queries";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
-import { formatSimClock, formatSimDay, formatSimTime } from "../lib/format";
+import { TariffRibbon } from "../components/TariffRibbon";
+import { tariffSegments } from "../lib/dayStrip";
+import { formatSimClock, formatSimDay, formatSimTime, plantMidnight } from "../lib/format";
 
 type Screen = { path: string; label: string; icon: LucideIcon };
 
@@ -112,7 +114,7 @@ function TopBar() {
   const now = sim.data;
 
   return (
-    <header className="flex min-h-16 items-center gap-4 border-b border-rule px-4 py-2 md:px-8">
+    <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8">
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-base font-semibold">
           {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip bg-rule" />}
@@ -133,7 +135,15 @@ function TopBar() {
           )}
         </p>
       </div>
-      {/* The mini tariff ribbon (Task 21) goes here. */}
+      {now !== undefined && plant.data !== undefined && (
+        // On phones the ribbon takes its own row under the plant name.
+        <div className="order-last basis-full md:order-none md:basis-auto">
+          <TariffRibbon
+            segments={tariffSegments(plant.data.tariff_segments)}
+            nowMin={(now.now_ts - plantMidnight(now.date)) / 60}
+          />
+        </div>
+      )}
       <RoleSwitcher />
     </header>
   );

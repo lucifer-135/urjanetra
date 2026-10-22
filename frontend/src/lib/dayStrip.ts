@@ -1,0 +1,188 @@
+// Geometry and text for the day strip (DESIGN.md section 7): tariff bands and furnace heats
+// placed on one plant day, in minutes from midnight.
+import type { HeatDto, PlannedHeatDto, TariffSegmentDto } from "../api/types";
+import { plantMinuteOfDay } from "./format";
+
+export type TariffSlot = TariffSegmentDto["slot"];
+export type Segment = { startMin: number; endMin: number; slot: TariffSlot; label: string };
+
+/** A heat on the strip: one that ran, or one the approved plan still has to run. */
+export type StripHeat = {
+  label: string;
+  number: number;
+  furnace: string;
+  alloy: HeatDto["alloy"];
+  tonnes: number;
+  startTs: number;
+  meltMin: number;
+  holdMin: number;
+  kwhPerT: number | null;
+  planned: boolean;
+};
+
+export type Block = {
+  lane: number;
+  x0Min: number;
+  meltEndMin: number;
+  x1Min: number;
+  planned: boolean;
+  label: string;
+  heat: StripHeat;
+};
+
+export const DAY_MINUTES = 1440;
+const PLAN_SLOT_MINUTES = 15;
+// A planned heat is taken as run when a heat started on its furnace within this time of it.
+const SAME_HEAT_SECONDS = 30 * 60;
+export const SLOT_NAMES: Record<TariffSlot, string> = {
+  peak: "Peak",
+  solar: "Solar",
+  normal: "Normal",
+};
+const SUMMARY_SLOTS: readonly TariffSlot[] = ["peak", "solar", "normal"];
+
+export function tariffSegments(slots: TariffSegmentDto[]): Segment[] {
+  return [...slots]
+    .sort((a, b) => a.start_minute - b.start_minute)
+    .map((segment) => ({
+      startMin: segment.start_minute,
+      endMin: segment.end_minute,
+      slot: segment.slot,
+      label: `${SLOT_NAMES[segment.slot]}, ₹${segment.price_inr_per_kwh.toFixed(2)} per kWh`,
+    }));
+}
+
+export function doneHeat(heat: HeatDto): StripHeat {
+  const number = heatNumber(heat.id);
+  return {
+    label: `H${number}`,
+    number,
+    furnace: heat.furnace,
+    alloy: heat.alloy,
+    tonnes: heat.liquid_t,
+    startTs: heat.start_ts,
+    meltMin: heat.melt_min,
+    holdMin: heat.hold_min,
+    kwhPerT: heat.kwh_per_t,
+    planned: false,
+  };
+}
+
+export function plannedHeat(heat: PlannedHeatDto): StripHeat {
+  return {
+    label: `H${heat.heat_no}`,
+    number: heat.heat_no,
+    furnace: heat.furnace,
+    alloy: heat.alloy,
+    tonnes: heat.charge_t,
+    startTs: heat.start_ts,
+    meltMin: heat.melt_slots * PLAN_SLOT_MINUTES,
+    holdMin: heat.hold_slots * PLAN_SLOT_MINUTES,
+    kwhPerT: null,
+    planned: true,
+  };
+}
+
+/**
+ * The day's heats: those that ran, then the approved plan's heats that have not run and are not
+ * over yet (one running now has no tap record until it ends, so it shows as planned).
+ */
+export function stripHeats(
+  done: HeatDto[],
+  plan: PlannedHeatDto[] | null,
+  nowTs: number,
+): StripHeat[] {
+  const toCome = (plan ?? [])
+    .map(plannedHeat)
+    .filter(
+      (heat) =>
+        endTs(heat) > nowTs &&
+        !done.some(
+          (ran) =>
+            ran.furnace === heat.furnace &&
+            Math.abs(ran.start_ts - heat.startTs) <= SAME_HEAT_SECONDS,
+        ),
+    );
+  return [...done.map(doneHeat), ...toCome].sort((a, b) => a.startTs - b.startTs);
+}
+
+export function heatBlocks(heats: StripHeat[], dayStartTs: number): Block[] {
+  return heats.map((heat) => {
+    const x0Min = (heat.startTs - dayStartTs) / 60;
+    const meltEndMin = x0Min + heat.meltMin;
+    return {
+      lane: laneOf(heat.furnace),
+      x0Min,
+      meltEndMin,
+      x1Min: meltEndMin + heat.holdMin,
+      planned: heat.planned,
+      label: heat.label,
+      heat,
+    };
+  });
+}
+
+/**
+ * "Today: 7 heats done (2 in peak hours, 4 in solar hours, 1 in normal hours). 4 heats planned."
+ * A heat counts in the tariff hours where the middle of its melting falls, since melting draws
+ * most of its energy.
+ */
+export function stripSummary(heats: StripHeat[], segments: Segment[], nowTs: number): string {
+  const done = heats.filter((heat) => !heat.planned);
+  const toCome = heats.filter((heat) => heat.planned && endTs(heat) > nowTs);
+  if (done.length === 0 && toCome.length === 0) return "Today: no heats yet.";
+
+  let text = done.length === 0 ? "Today: no heats done yet." : `Today: ${count(done.length)} done`;
+  if (done.length > 0) {
+    const bySlot = SUMMARY_SLOTS.map((slot) => ({
+      slot,
+      heats: done.filter((heat) => slotOf(meltMiddleMinute(heat), segments) === slot).length,
+    })).filter(({ heats }) => heats > 0);
+    const parts = bySlot.map(({ slot, heats }) => `${heats} in ${slot} hours`);
+    text += parts.length > 0 ? ` (${parts.join(", ")}).` : ".";
+  }
+  if (toCome.length > 0) text += ` ${count(toCome.length)} planned.`;
+  return text;
+}
+
+/** "Heat 3 on furnace 1. SG iron, 0.98 t. Melting 52 minutes, holding 15 minutes. ..." */
+export function heatDescription(heat: StripHeat): string {
+  const alloy = heat.alloy === "sg" ? "SG iron" : "Grey iron";
+  const kind = heat.planned ? "Planned heat" : "Heat";
+  const energy = heat.kwhPerT === null ? "" : ` ${Math.round(heat.kwhPerT)} kWh per tonne.`;
+  return (
+    `${kind} ${heat.number} on furnace ${laneOf(heat.furnace) + 1}. ${alloy}, ` +
+    `${heat.tonnes.toFixed(2)} t. Melting ${heat.meltMin} minutes, holding ${heat.holdMin} ` +
+    `minutes.${energy}`
+  );
+}
+
+export function slotOf(minute: number, segments: Segment[]): TariffSlot {
+  const segment = segments.find((s) => s.startMin <= minute && minute < s.endMin);
+  return segment === undefined ? "normal" : segment.slot;
+}
+
+function endTs(heat: StripHeat): number {
+  return heat.startTs + (heat.meltMin + heat.holdMin) * 60;
+}
+
+function meltMiddleMinute(heat: StripHeat): number {
+  return plantMinuteOfDay(heat.startTs + (heat.meltMin * 60) / 2);
+}
+
+function count(heats: number): string {
+  return heats === 1 ? "1 heat" : `${heats} heats`;
+}
+
+function heatNumber(id: string): number {
+  const match = /H(\d+)$/.exec(id);
+  if (match === null) throw new Error(`Heat id ${id} does not end with a heat number.`);
+  return Number(match[1]);
+}
+
+/** Furnaces are F1 and F2 (config/plant.yaml); each has its own lane, F1 on top. */
+function laneOf(furnace: string): number {
+  const match = /^F(\d+)$/.exec(furnace);
+  if (match === null) throw new Error(`Furnace code ${furnace} is not like F1.`);
+  return Number(match[1]) - 1;
+}

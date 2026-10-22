@@ -1,0 +1,69 @@
+import { useQuery } from "@tanstack/react-query";
+import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { simQueryKey, usePlant, useSim } from "../api/queries";
+import type { PlannedHeatDto } from "../api/types";
+import { stripHeats, tariffSegments } from "../lib/dayStrip";
+import { plantMidnight } from "../lib/format";
+import { DayStrip } from "./DayStrip";
+
+const DAY_SECONDS = 86_400;
+// The plant follows a melting plan only once the supervisor has approved it.
+const PLAN_IN_FORCE = new Set(["in_effect", "verified", "drifting"]);
+
+/** The day strip for the simulated day: the heats so far and the approved plan's heats to come. */
+export function TodayStrip({ animate = false }: { animate?: boolean }) {
+  const sim = useSim().data;
+  const plant = usePlant().data;
+  const dayStart = sim === undefined ? 0 : plantMidnight(sim.date);
+
+  const heats = useQuery({
+    queryKey: simQueryKey(sim, "heats", sim?.date),
+    enabled: sim !== undefined,
+    queryFn: () =>
+      apiGet("/api/heats", {
+        query: { from: dayStart, to: dayStart + DAY_SECONDS, as_of: sim?.now_ts },
+      }),
+  });
+  const plan = useQuery({
+    queryKey: simQueryKey(sim, "plan-heats", sim?.date),
+    enabled: sim !== undefined,
+    queryFn: () => approvedPlanHeats(sim?.date ?? "", sim?.now_ts ?? 0),
+  });
+
+  const error = heats.error ?? plan.error;
+  if (error !== null) {
+    return (
+      <p role="alert" className="max-w-[72ch] text-brick">
+        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
+      </p>
+    );
+  }
+  if (sim === undefined || plant === undefined || heats.data === undefined || plan.isPending) {
+    return <div aria-label="Loading the day strip" className="h-36 animate-pulse bg-rule/60" />;
+  }
+  return (
+    <DayStrip
+      heats={stripHeats(heats.data, plan.data ?? null, sim.now_ts)}
+      segments={tariffSegments(plant.tariff_segments)}
+      dayStartTs={dayStart}
+      nowTs={sim.now_ts}
+      animate={animate}
+    />
+  );
+}
+
+async function approvedPlanHeats(date: string, asOf: number): Promise<PlannedHeatDto[] | null> {
+  try {
+    const plan = await apiGet("/api/schedule/{plan_date}", {
+      path: { plan_date: date },
+      query: { as_of: asOf },
+    });
+    return plan.recommendation_status !== null && PLAN_IN_FORCE.has(plan.recommendation_status)
+      ? plan.heats
+      : null;
+  } catch (error) {
+    // No plan was made for this day (learning phase, Sundays): the strip shows the heats only.
+    if (error instanceof ApiError && error.status === 404) return null;
+    throw error;
+  }
+}

@@ -2,6 +2,7 @@
 export const PLANT_TIME_ZONE = "Asia/Kolkata";
 
 const DAY_SECONDS = 86_400;
+const PLANT_UTC_OFFSET_SECONDS = 5.5 * 3600;
 const LAKH = 100_000;
 const CRORE = 10_000_000;
 
@@ -85,7 +86,13 @@ export function formatSimClock(
   return `${formatSimDay(day, totalDays)}, ${date}, ${formatSimTime(isoDate, nowTs)}`;
 }
 
-function plantMidnight(isoDate: string): number {
+/** Unix seconds at the plant's midnight starting `isoDate` (YYYY-MM-DD). */
+export function plantMidnight(isoDate: string): number {
   // India has one fixed offset all year, so the plant's midnight is always +05:30.
   return Date.parse(`${isoDate}T00:00:00+05:30`) / 1000;
+}
+
+/** Minutes since the plant's midnight for a Unix timestamp in seconds (0-1439). */
+export function plantMinuteOfDay(ts: number): number {
+  return Math.floor((((ts + PLANT_UTC_OFFSET_SECONDS) % DAY_SECONDS) + DAY_SECONDS) / 60) % 1440;
 }

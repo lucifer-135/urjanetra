@@ -14,3 +14,39 @@
     outline-offset: 2px;
   }
 }
+
+/* The day strip fills from midnight to now when Overview first loads, then the now line
+   appears (DESIGN.md section 13). The component leaves these classes out for reduced motion;
+   the media query is a second guard. */
+@keyframes day-strip-fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes day-strip-now {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.day-strip-fill {
+  animation: day-strip-fill 600ms ease-out both;
+}
+
+.day-strip-now-after-fill {
+  animation: day-strip-now 150ms ease-out 600ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .day-strip-fill,
+  .day-strip-now-after-fill {
+    animation: none;
+  }
+}

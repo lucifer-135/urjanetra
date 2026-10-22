@@ -1,0 +1,61 @@
+# Alert messages in English (ARCHITECTURE.md section 6.11, DESIGN.md section 11).
+# hi.yaml must have the same template keys and the same {placeholders}; a test checks this.
+# Values are formatted before rendering: names, situations, states and actions through the
+# tables below, rupees and numbers in Indian style.
+
+names:
+  PLANT: the plant
+  AIR: compressor
+  SAND: sand plant
+  FETT: fettling section
+  PUMP: cooling pumps
+  MISC: lighting
+  F1: furnace 1
+  F2: furnace 2
+  M-AIR: Compressor motor
+  M-SAND: Sand mixer motor
+  M-PUMP: Cooling pump motor
+
+situations:
+  break: during the break
+  non_working_day: on a non-working day
+
+states:
+  healthy: Healthy
+  watch: Watch
+  warning: Warning
+  alarm: Alarm
+
+actions:
+  A1: repair the compressed-air leaks
+  A2: switch off the compressor in breaks and on non-working days
+  A3: set a furnace holding-time target
+  A4: keep the furnace lid closed during holding
+  A5: charge full heats with clean, dry, sized scrap
+  A6: follow tomorrow's Time-of-Day melting plan
+  A7: switch off the sand plant and fettling motors after 10 idle minutes
+  A8: run the cooling pumps according to furnace state
+  A9: switch off the shed lighting in daylight hours
+  A10: repair the motor or pump in the next planned stop
+  A11: go back to the earlier setting
+
+templates:
+  basic_alarm_info: |-
+    For information: the {machine} is running {situation} (since {since}) and is using {kw} kW. UrjaNetra is still learning this plant's normal pattern, so no change is requested yet.
+  left_running: |-
+    The {machine} is running {situation} (since {since}). There is no production, but it is using {kw} kW. Please switch it off if it is not needed. If it keeps running like this, about {inr_per_day} is wasted per day.
+    Reply 1 if done, 2 if it must stay on, 3 if you need help.
+  recommendation_for_approval: |-
+    Recommendation for {machine}: {action}. Expected saving: about {kwh_per_day} kWh per day (about {inr_per_day} per day). All production limits were checked.
+    Reply 1 to approve, 2 to reject, 3 to decide later.
+  plan_for_approval: |-
+    Melting plan for {plan_date}: {peak_share_pct} of furnace energy in peak hours, instead of the usual {habit_peak_share_pct}. Expected saving: about {inr_per_day} for the day. All production limits were checked.
+    Reply 1 to approve, 2 to reject, 3 to decide later.
+  work_instruction: |-
+    Instruction approved by the supervisor for {machine}: {action}.
+    Reply 1 when done, 2 if you cannot do it now, 3 if you need help.
+  machine_health_warning: |-
+    {machine}: health score {score} ({state}). Vibration is {vib_mm_s} mm/s; the warning level is {warn_mm_s} mm/s. Please plan a check in the next scheduled shutdown.
+  guardrail_drift: |-
+    Quality check: the rejection rate has risen to {reject_rate_pct} over the last {days} working days (usual level {usual_reject_rate_pct}). Savings for these days will not be counted. UrjaNetra recommends: {action}.
+    Reply 1 to approve, 2 to reject, 3 to decide later.

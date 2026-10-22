@@ -1,0 +1,122 @@
+import re
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+import yaml
+from sqlalchemy import Connection, select
+
+from urjanetra.domain.time import day_start_ts
+from urjanetra.runtime.story import SeedReport
+from urjanetra.store.db import make_engine
+from urjanetra.store.tables import alert, channel, waste_event
+from urjanetra.workflow.alerts import TemplateError, create_alert, handle_reply, render
+from urjanetra.workflow.decisions import Actor, RecStatus, decide, status_as_of
+
+ALERTS_DIR = Path(__file__).parents[2] / "src/urjanetra/config/alerts"
+DAY_40 = day_start_ts(40)
+HOUR = 3600
+PLACEHOLDER = re.compile(r"{(\w+)}")
+
+
+def placeholders(path: Path) -> dict[str, set[str]]:
+    templates = yaml.safe_load(path.read_text(encoding="utf-8"))["templates"]
+    return {key: set(PLACEHOLDER.findall(text)) for key, text in templates.items()}
+
+
+def test_templates_match() -> None:
+    english, hindi = placeholders(ALERTS_DIR / "en.yaml"), placeholders(ALERTS_DIR / "hi.yaml")
+
+    assert set(english) == set(hindi)
+    for key in english:
+        assert english[key] == hindi[key], key
+
+
+def test_render_needs_every_placeholder() -> None:
+    with pytest.raises(TemplateError, match="kw"):
+        render("left_running", "en", {"machine": "AIR", "situation": "break", "since": "10:05"})
+
+
+def test_render_formats_numbers() -> None:
+    values = {
+        "machine": "AIR",
+        "situation": "break",
+        "since": "10:05",
+        "kw": 22.0,
+        "inr_per_day": 70.4,
+    }
+
+    text = render("left_running", "en", values)
+
+    assert "compressor" in text
+    assert "22 kW" in text
+    assert "₹70" in text
+
+
+def approval_alert(conn: Connection, propose: Callable[..., int]) -> tuple[int, int]:
+    rec_id = propose()
+    values = {"action": "A3", "machine": "PLANT", "kwh_per_day": 440.0, "inr_per_day": 3300.0}
+    alert_id = create_alert(
+        conn,
+        alert_type="recommendation_for_approval",
+        recipient_role="supervisor",
+        values=values,
+        ts=DAY_40,
+        recommendation_id=rec_id,
+    )
+    return rec_id, alert_id
+
+
+def test_reply_approve_uses_same_path(conn: Connection, propose: Callable[..., int]) -> None:
+    rec_id, alert_id = approval_alert(conn, propose)
+
+    outcome = handle_reply(conn, alert_id, "1", DAY_40 + HOUR)
+
+    assert outcome == "approved"
+    assert status_as_of(conn, rec_id, DAY_40 + HOUR) is RecStatus.APPROVED
+    row = conn.execute(select(alert).where(alert.c.id == alert_id)).mappings().one()
+    assert (row["reply_code"], row["reply_ts"]) == ("1", DAY_40 + HOUR)
+
+
+def test_reply_reject_needs_reason(conn: Connection, propose: Callable[..., int]) -> None:
+    rec_id, alert_id = approval_alert(conn, propose)
+
+    outcome = handle_reply(conn, alert_id, "2", DAY_40 + HOUR)
+
+    assert outcome == "reason_needed"
+    assert status_as_of(conn, rec_id, DAY_40 + HOUR) is RecStatus.PROPOSED
+
+
+def test_reply_after_decided(conn: Connection, propose: Callable[..., int]) -> None:
+    rec_id, alert_id = approval_alert(conn, propose)
+    decide(conn, rec_id, "approve", Actor("supervisor", "Supervisor"), DAY_40 + HOUR)
+
+    outcome = handle_reply(conn, alert_id, "2", DAY_40 + 2 * HOUR, reason="Too risky.")
+
+    assert outcome == "already_decided"
+    assert status_as_of(conn, rec_id, DAY_40 + 2 * HOUR) is RecStatus.APPROVED
+
+
+@pytest.mark.slow
+def test_left_running_alert_timing(full_seed: SeedReport) -> None:
+    six = day_start_ts(49) + 6 * HOUR
+    engine = make_engine(full_seed.story_path)
+    with engine.connect() as connection:
+        sent = connection.execute(
+            select(alert.c.sent_ts, alert.c.recipient_role, alert.c.language)
+            .join(waste_event, waste_event.c.id == alert.c.waste_event_id)
+            .join(channel, channel.c.id == waste_event.c.channel_id)
+            .where(
+                alert.c.type == "left_running",
+                channel.c.code == "SAND",
+                alert.c.sent_ts >= six,
+                alert.c.sent_ts < day_start_ts(50),
+            )
+        ).all()
+    engine.dispose()
+
+    assert len(sent) == 1
+    sent_ts, role, language = sent[0]
+    assert sent_ts <= six + 30 * 60
+    # Operators get their alerts in Hindi.
+    assert (role, language) == ("operator", "hi")

@@ -42,6 +42,7 @@ from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
 from urjanetra.sim.scenario import Scenario, load_scenario
 from urjanetra.store.tables import motor_health, waste_event
+from urjanetra.workflow.alerts import send_alerts
 from urjanetra.workflow.catalogue import ActionSpec, load_catalogue
 from urjanetra.workflow.constraints import constraint_context
 from urjanetra.workflow.decisions import active_actions
@@ -88,7 +89,7 @@ class Pipeline:
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
     return Pipeline(
-        window_steps=[detect_and_recommend],
+        window_steps=[detect_and_recommend, notify],
         daily_steps=[freeze_baseline, assess_machines],
     )
 
@@ -152,6 +153,11 @@ def detect_and_recommend(ctx: RuntimeContext, start_ts: int, end_ts: int) -> Non
     for found_ts, _, finding in sorted(found, key=lambda item: (item[0], item[1])):
         context = constraint_context(ctx.conn, ctx.plant, found_ts)
         recommend(ctx.conn, [finding], ctx.catalogue, context, found_ts)
+
+
+def notify(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
+    """Send the alerts for what happened up to the end of the window."""
+    send_alerts(ctx.conn, end_ts)
 
 
 def _waste_drafts(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[WasteEventDraft]:

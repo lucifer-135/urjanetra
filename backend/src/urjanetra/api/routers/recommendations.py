@@ -18,6 +18,7 @@ from urjanetra.api.schemas import (
 )
 from urjanetra.runtime.clock import SimClock
 from urjanetra.store.tables import event_log, recommendation
+from urjanetra.workflow.alerts import send_alerts
 from urjanetra.workflow.catalogue import ActionSpec, load_catalogue
 from urjanetra.workflow.decisions import (
     Actor,
@@ -94,6 +95,8 @@ def post_decision(rec_id: int, request: DecisionRequest, ctx: Context) -> Recomm
         raise ApiError(409, str(error)) from error
     except ReasonRequired as error:
         raise ApiError(422, str(error)) from error
+    # An approval sends the operator the instruction straight away.
+    send_alerts(ctx.conn, clock)
     return _info(ctx.conn, row, ctx.catalogue, clock)
 
 

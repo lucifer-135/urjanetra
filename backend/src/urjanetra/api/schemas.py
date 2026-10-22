@@ -275,3 +275,40 @@ class DecisionRequest(BaseModel):
 
 class DoneRequest(BaseModel):
     name: str = "Operator"
+
+
+class AlertInfo(BaseModel):
+    id: int
+    alert_type: str
+    recipient_role: str
+    # The language the message was sent in, and the language `body` is rendered in.
+    sent_language: Literal["en", "hi"]
+    language: Literal["en", "hi"]
+    body: str
+    sent_ts: int
+    recommendation_id: int | None
+    waste_event_id: int | None
+    # Which numbered replies the message takes.
+    reply_kind: Literal["approval", "operator", "none"]
+    reply_code: Literal["1", "2", "3"] | None
+    reply_ts: int | None
+
+
+class AlertReplyRequest(BaseModel):
+    code: Literal["1", "2", "3"]
+    # Needed with "2" on an approval message.
+    reason: str | None = None
+
+
+class AlertReplyResponse(BaseModel):
+    outcome: Literal[
+        "approved",
+        "rejected",
+        "deferred",
+        "done",
+        "cannot_do",
+        "help_requested",
+        "reason_needed",
+        "already_decided",
+    ]
+    message: str

@@ -362,10 +362,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Alerts
+         * @description Alerts sent by the sim clock (or `as_of`), newest first, in `lang` or as sent.
+         */
+        get: operations["list_alerts_api_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/alerts/{alert_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Reply
+         * @description A numbered reply, as if sent from the phone, at the sim clock (Live mode only).
+         */
+        post: operations["post_reply_api_alerts__alert_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AlertInfo */
+        AlertInfo: {
+            /** Id */
+            id: number;
+            /** Alert Type */
+            alert_type: string;
+            /** Recipient Role */
+            recipient_role: string;
+            /**
+             * Sent Language
+             * @enum {string}
+             */
+            sent_language: "en" | "hi";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "hi";
+            /** Body */
+            body: string;
+            /** Sent Ts */
+            sent_ts: number;
+            /** Recommendation Id */
+            recommendation_id: number | null;
+            /** Waste Event Id */
+            waste_event_id: number | null;
+            /**
+             * Reply Kind
+             * @enum {string}
+             */
+            reply_kind: "approval" | "operator" | "none";
+            /** Reply Code */
+            reply_code: ("1" | "2" | "3") | null;
+            /** Reply Ts */
+            reply_ts: number | null;
+        };
+        /** AlertReplyRequest */
+        AlertReplyRequest: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "1" | "2" | "3";
+            /** Reason */
+            reason?: string | null;
+        };
+        /** AlertReplyResponse */
+        AlertReplyResponse: {
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "approved" | "rejected" | "deferred" | "done" | "cannot_do" | "help_requested" | "reason_needed" | "already_decided";
+            /** Message */
+            message: string;
+        };
         /** AuditEvent */
         AuditEvent: {
             /** Id */
@@ -1886,6 +1982,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AuditEvent"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_alerts_api_alerts_get: {
+        parameters: {
+            query?: {
+                lang?: ("en" | "hi") | null;
+                role?: string | null;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    post_reply_api_alerts__alert_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                alert_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlertReplyRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertReplyResponse"];
                 };
             };
             /** @description Not Found */

@@ -66,3 +66,18 @@ def test_actions_change_behaviour(conn: Connection, propose: ProposeFn) -> None:
     assert active_actions(conn, done_at)["A1"]["effective_ts"] == done_at
     assert behaviour_at(ctx, done_at + 60).aux.leak_fraction == 0.10
     assert behaviour_at(ctx, done_at - 60).aux.leak_fraction == 0.30
+
+
+def test_created_event_keeps_first_estimate(
+    conn: Connection, propose: ProposeFn, hold_finding: Callable[..., Finding]
+) -> None:
+    rec_id = propose(hold_finding(kwh_per_day=400.0), ts=DAY_40)
+    propose(hold_finding(kwh_per_day=380.0), ts=DAY_40 + DAY)
+
+    created = conn.execute(
+        select(event_log.c.payload_json).where(
+            event_log.c.entity_id == rec_id, event_log.c.event_type == "created"
+        )
+    ).scalar_one()
+
+    assert json.loads(created)["expected_kwh_per_day"] == 400.0

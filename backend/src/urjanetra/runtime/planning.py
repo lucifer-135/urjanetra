@@ -6,6 +6,7 @@ the simulated plant starts each heat when the plan says.
 """
 
 import json
+import time
 from collections.abc import Mapping
 from dataclasses import asdict
 
@@ -140,8 +141,11 @@ def plan_day_ahead(
 ) -> int:
     """Plan `target_day`, store the plan and propose it (A6); return the plan's id."""
     req = schedule_request(conn, plant, tariff, seed, practice, target_day, ts, time_limit_s)
-    plan, habit = build_plan(req), habit_plan(req)
-    plan_id = _store_plan(conn, req, plan, habit, ts)
+    started = time.perf_counter()
+    plan = build_plan(req)
+    solve_seconds = time.perf_counter() - started
+    habit = habit_plan(req)
+    plan_id = _store_plan(conn, req, plan, habit, ts, solve_seconds)
     if plan.status == "infeasible":
         return plan_id
     finding = Finding(
@@ -198,7 +202,12 @@ def plan_heats_json(req: ScheduleRequest, plan: SchedulePlan) -> list[dict[str, 
 
 
 def _store_plan(
-    conn: Connection, req: ScheduleRequest, plan: SchedulePlan, habit: SchedulePlan, ts: int
+    conn: Connection,
+    req: ScheduleRequest,
+    plan: SchedulePlan,
+    habit: SchedulePlan,
+    ts: int,
+    solve_seconds: float,
 ) -> int:
     def shares(p: SchedulePlan) -> dict[str, float]:
         return {"peak": p.peak_share, "solar": p.solar_share, "normal": p.normal_share}
@@ -222,6 +231,8 @@ def _store_plan(
                     "shares": shares(plan),
                     "habit_shares": shares(habit),
                     "kw_by_slot": plan_kw_by_slot(req, plan) if plan.heats else [],
+                    # Wall time to build the plan, for target R4's 20-second limit.
+                    "solve_seconds": round(solve_seconds, 2),
                 }
             ),
         )

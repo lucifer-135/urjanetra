@@ -1,0 +1,118 @@
+{
+  "code_version": "0.1.0",
+  "scenario": "demo",
+  "seed": 42,
+  "targets": [
+    {
+      "description": "Baseline model accuracy",
+      "details": {
+        "cv_rmse_pct": 2.4168,
+        "held_out_days": 7.0,
+        "nmbe_pct": -0.7765,
+        "r2": 0.9932
+      },
+      "id": "R1",
+      "passed": true,
+      "target": "CV(RMSE) at most 10% and NMBE within ±2% on held-out days 22–28",
+      "unit": "% CV(RMSE)",
+      "value": 2.4168
+    },
+    {
+      "description": "Waste and fault detection",
+      "details": {
+        "L1_estimate_error_pct": -0.4269,
+        "L1_recommended": 1.0,
+        "L2_estimate_error_pct": -4.2215,
+        "L2_recommended": 1.0,
+        "L3_estimate_error_pct": 0.0005,
+        "L3_recommended": 1.0,
+        "L4_estimate_error_pct": 0.8874,
+        "L4_recommended": 1.0,
+        "L5_estimate_error_pct": -0.0091,
+        "L5_recommended": 1.0,
+        "e1_hours": 0.4167,
+        "e3_days": 9.0,
+        "e4_minutes": 10.0,
+        "false_alerts": 2.0
+      },
+      "id": "R2",
+      "passed": true,
+      "target": "L1–L5 recommended in the first 3 working days of week 5 with estimates within ±25%; E4 found within 30 minutes, E1 within one shift, E3 within 14 days; at most 1 false alert per week in weeks 5–16",
+      "unit": "false alerts per week",
+      "value": 0.1667
+    },
+    {
+      "description": "Early warning of motor faults",
+      "details": {
+        "alarm_day": 80.0,
+        "first_warning_day": 64.0,
+        "healthy_motor_days_below_watch": 0.0
+      },
+      "id": "R3",
+      "passed": true,
+      "target": "E2 warning at least 7 days before the unrepaired alarm; healthy motors never below Watch",
+      "unit": "days of warning before the alarm",
+      "value": 16.0
+    },
+    {
+      "description": "Melting plans",
+      "details": {
+        "days_above_12_pct": 3.0,
+        "demand_limit_kw": 1187.0,
+        "max_day_peak_share_pct": 13.8081,
+        "max_demand_kw": 1141.5025,
+        "max_solve_seconds": 3.01,
+        "planned_days": 69.0,
+        "plans_feasible": 1.0,
+        "smallest_plan_margin": 0.0
+      },
+      "id": "R4",
+      "passed": true,
+      "target": "every plan keeps every hard limit in replay; furnace energy in peak hours at most 12% over the planned days; each plan solved within 20 seconds",
+      "unit": "% of furnace energy in peak hours",
+      "value": 4.2848
+    },
+    {
+      "description": "Accuracy of verified savings",
+      "details": {
+        "counted_days": 77.0,
+        "true_avoided_kwh": 66933.3909,
+        "verified_kwh": 67007.2936
+      },
+      "id": "R5",
+      "passed": true,
+      "target": "verified avoided energy on counted days in weeks 5–16 within ±5% of the counterfactual's",
+      "unit": "% error",
+      "value": 0.1104
+    },
+    {
+      "description": "Guardrail",
+      "details": {
+        "drifts_days_counted": 0.0,
+        "first_drifts_day": 81.0,
+        "holds_again_day": 87.0,
+        "rejects_rise_day": 79.0,
+        "revert_day": 83.0
+      },
+      "id": "R6",
+      "passed": true,
+      "target": "E5 marked Drifts within 5 working days of rejects rising; no savings counted on Drifts days; Holds again after the revert",
+      "unit": "working days from rejects rising to Drifts",
+      "value": 3.0
+    },
+    {
+      "description": "Headline result (calibration check)",
+      "details": {
+        "baseline_reject_rate_pct": 3.8964,
+        "output_pct_of_plan": 100.0,
+        "reject_rate_pct": 3.9716,
+        "verified_days": 27.0
+      },
+      "id": "R7",
+      "passed": true,
+      "target": "plant SEC in weeks 13–16 at least 10% below the adjusted baseline, output at least 98% of plan, rejection rate within 0.5 points of baseline outside E5",
+      "unit": "% below the adjusted baseline",
+      "value": 11.2414
+    }
+  ]
+}

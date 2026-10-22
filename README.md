@@ -25,10 +25,11 @@ cd backend
 uv sync
 uv run pytest -m "not slow"
 uv run urjanetra seed
+uv run urjanetra eval
 uv run urjanetra serve
 ```
 
-`urjanetra seed` builds the simulated 16-week story in `backend/data/` (about four minutes, most of it the daily melting plans; add `--days 3` for a quick check). `urjanetra serve` starts the API on http://127.0.0.1:8000 (documentation at `/api/docs`).
+`urjanetra seed` builds the simulated 16-week story in `backend/data/` (about four minutes, most of it the daily melting plans; add `--days 3` for a quick check). `urjanetra eval` measures targets R1–R7 on that story and writes [`docs/results/`](docs/results/results.md). `urjanetra serve` starts the API on http://127.0.0.1:8000 (documentation at `/api/docs`).
 
 Frontend:
 

@@ -307,7 +307,13 @@ def _create(
         ts_sim=ts,
         actor_role=SYSTEM.role,
         actor_name=SYSTEM.name,
-        payload={"params": params, "evidence": finding.evidence},
+        # The first estimate stays in the audit trail after later evidence updates the row.
+        payload={
+            "params": params,
+            "evidence": finding.evidence,
+            "expected_kwh_per_day": finding.expected_kwh_per_day,
+            "expected_inr_per_day": finding.expected_inr_per_day,
+        },
         ts_wall=ts,
     )
     if not report.passed:

@@ -8,6 +8,8 @@ from pathlib import Path
 import uvicorn
 
 from urjanetra.api.app import create_app
+from urjanetra.eval.evaluate import evaluate
+from urjanetra.eval.report import write_report
 from urjanetra.runtime.story import seed_story
 
 
@@ -31,6 +33,14 @@ def main(argv: list[str] | None = None) -> int:
     openapi = commands.add_parser("openapi", help="write the OpenAPI schema as JSON")
     openapi.add_argument("--out", type=Path, required=True, help="file to write")
 
+    evaluation = commands.add_parser("eval", help="measure targets R1-R7 and write the report")
+    evaluation.add_argument(
+        "--data", type=Path, default=Path("data"), help="folder with the seeded story"
+    )
+    evaluation.add_argument(
+        "--out", type=Path, default=Path("../docs/results"), help="folder for the report"
+    )
+
     args = parser.parse_args(argv)
     if args.version:
         print(f"urjanetra {version('urjanetra')}")
@@ -51,6 +61,15 @@ def main(argv: list[str] | None = None) -> int:
         args.out.write_text(schema + "\n", encoding="utf-8", newline="\n")
         print(f"Wrote {args.out}")
         return 0
+
+    if args.command == "eval":
+        results = evaluate(args.data)
+        json_path, markdown_path = write_report(results, args.out)
+        for target in results.targets:
+            outcome = "met" if target.passed else "NOT MET"
+            print(f"{target.id} {outcome}: {target.value:.2f} {target.unit}")
+        print(f"Wrote {json_path} and {markdown_path}")
+        return 0 if all(target.passed for target in results.targets) else 1
 
     parser.print_help()
     return 0

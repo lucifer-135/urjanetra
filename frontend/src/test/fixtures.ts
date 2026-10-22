@@ -1,10 +1,12 @@
 import type {
+  ConstraintReportDto,
   HeatDto,
   KpiSummaryDto,
   MvDayDto,
   MvSummaryDto,
   PlannedHeatDto,
   PlantDto,
+  RecommendationDetailDto,
   RecommendationDto,
   SimStatusDto,
   TariffSegmentDto,
@@ -163,19 +165,86 @@ export function recommendation(id: number, title: string, inrPerDay: number): Re
   };
 }
 
-/** Answers fetch() from a table of path prefixes; anything else is a 404. */
-export function stubApi(routes: Record<string, unknown>) {
-  return (input: RequestInfo | URL): Promise<Response> => {
+export function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+type Handler = (init: RequestInit | undefined) => Promise<Response>;
+
+/**
+ * Answers fetch() from tables of path prefixes (the longest match wins): `routes` give JSON
+ * bodies, `handlers` get the request's init, so they can answer GET and POST differently.
+ * Anything else is a 404.
+ */
+export function stubApi(routes: Record<string, unknown>, handlers: Record<string, Handler> = {}) {
+  return (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const url = String(input);
-    const match = Object.keys(routes)
-      .filter((prefix) => url.startsWith(prefix))
-      .sort((a, b) => b.length - a.length)[0];
-    const body = match === undefined ? { message: "Not found." } : routes[match];
-    return Promise.resolve(
-      new Response(JSON.stringify(body), {
-        status: match === undefined ? 404 : 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
+    const longest = (prefixes: string[]) =>
+      prefixes.filter((prefix) => url.startsWith(prefix)).sort((a, b) => b.length - a.length)[0];
+    const handler = longest(Object.keys(handlers));
+    const route = longest(Object.keys(routes));
+    if (handler !== undefined && (route === undefined || handler.length >= route.length)) {
+      return handlers[handler](init);
+    }
+    if (route === undefined) return Promise.resolve(jsonResponse({ message: "Not found." }, 404));
+    return Promise.resolve(jsonResponse(routes[route]));
+  };
+}
+
+// Live mode on day 29 at 10:30, when the first improvements are proposed.
+export const SIM_LIVE_DAY_29: SimStatusDto = {
+  ...SIM_DAY_66,
+  mode: "live",
+  now_ts: DAY_START - 37 * 86_400 + 10.5 * 3600,
+  day: 29,
+  week: 5,
+  date: "2026-02-02",
+};
+
+export const ALL_CHECKS_PASS: ConstraintReportDto = {
+  passed: true,
+  results: [
+    {
+      name: "chemistry_and_tap_temperature",
+      passed: true,
+      message: "Chemistry and tapping temperature stay within specification.",
+    },
+    {
+      name: "due_dates_and_shift_plan",
+      passed: true,
+      message: "Every order still meets its due date.",
+    },
+  ],
+};
+
+export function recommendationDetail(
+  overrides: Partial<RecommendationDetailDto> = {},
+): RecommendationDetailDto {
+  return {
+    ...recommendation(3, "Set a furnace holding-time target", 3300),
+    action_code: "A3",
+    source_type: "waste_event",
+    source_id: 75,
+    expected_kwh_per_day: 440,
+    params: { hold_target_min: 15 },
+    evidence: { mean_hold_min: 31.2, target_min: 15, heats: 66, lowest_score: -0.2 },
+    constraint_report: ALL_CHECKS_PASS,
+    history: [
+      {
+        id: 1,
+        ts_sim: SIM_LIVE_DAY_29.now_ts - 3600,
+        ts_wall: SIM_LIVE_DAY_29.now_ts - 3600,
+        entity_type: "recommendation",
+        entity_id: 3,
+        event_type: "status_changed",
+        actor_role: "system",
+        actor_name: "UrjaNetra",
+        payload: { status: "proposed" },
+      },
+    ],
+    ...overrides,
   };
 }

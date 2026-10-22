@@ -155,7 +155,7 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
               {supervisor && (
                 <Link
                   to={`/approvals?id=${rec.id}`}
-                  className="shrink-0 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
+                  className="min-h-11 shrink-0 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
                 >
                   Review
                 </Link>

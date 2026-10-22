@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import { apiGet } from "./client";
-import type { SimStatusDto } from "./types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiGet, apiPost } from "./client";
+import type { DecisionRequestDto, SimStatusDto } from "./types";
 
 // In Live mode the server moves the clock, so the dashboard asks for it every 5 seconds.
 const LIVE_POLL_MS = 5_000;
@@ -35,4 +35,31 @@ export function usePlant() {
  */
 export function simQueryKey(sim: SimStatusDto | undefined, ...parts: readonly unknown[]) {
   return [...parts, { asOf: sim?.now_ts ?? null }] as const;
+}
+
+export type DecisionInput = {
+  recId: number;
+  decision: DecisionRequestDto["decision"];
+  reason?: string;
+  name: string;
+};
+
+// A decision changes statuses, alerts and, once in effect, the plant's KPIs.
+const CHANGED_BY_A_DECISION = ["recommendations", "recommendation", "kpis", "alerts"] as const;
+
+/** The supervisor's decision on a recommendation (Live mode only, server side). */
+export function useDecision() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ recId, decision, reason, name }: DecisionInput) =>
+      apiPost(
+        "/api/recommendations/{rec_id}/decision",
+        reason === undefined ? { decision, name } : { decision, reason, name },
+        { path: { rec_id: recId } },
+      ),
+    onSuccess: () =>
+      Promise.all(
+        CHANGED_BY_A_DECISION.map((key) => client.invalidateQueries({ queryKey: [key] })),
+      ),
+  });
 }

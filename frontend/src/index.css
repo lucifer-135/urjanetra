@@ -50,3 +50,23 @@
     animation: none;
   }
 }
+
+/* Approval feedback: the new status presses in once, like a stamp (DESIGN.md section 13). */
+@keyframes stamp-press {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.stamp-press {
+  animation: stamp-press 160ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-press {
+    animation: none;
+  }
+}

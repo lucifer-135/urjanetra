@@ -1,8 +1,14 @@
+import type { ReactElement } from "react";
 import type { RouteObject } from "react-router";
+import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { OverviewPage } from "../pages/OverviewPage";
 import { AppShell, SCREENS } from "./AppShell";
 
-// Each screen's page replaces its placeholder in Tasks 22-27; Overview is built (Task 22).
+// Each screen's page replaces its placeholder in Tasks 22-27.
+const PAGES: Record<string, ReactElement> = {
+  "/approvals": <ApprovalsPage />,
+};
+
 export const appRoutes: RouteObject[] = [
   {
     path: "/",
@@ -11,7 +17,10 @@ export const appRoutes: RouteObject[] = [
       ...SCREENS.map((screen) =>
         screen.path === "/"
           ? { index: true, element: <OverviewPage /> }
-          : { path: screen.path.slice(1), element: <ScreenPlaceholder title={screen.label} /> },
+          : {
+              path: screen.path.slice(1),
+              element: PAGES[screen.path] ?? <ScreenPlaceholder title={screen.label} />,
+            },
       ),
       { path: "*", element: <NotFound /> },
     ],

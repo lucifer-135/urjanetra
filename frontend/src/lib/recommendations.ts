@@ -1,0 +1,180 @@
+// Words for recommendations on the Approvals page: tabs, status words, categories, evidence
+// and the limits checked (DESIGN.md sections 8.4 and 11).
+import type { AuditEventDto, RecommendationDto } from "../api/types";
+import { formatInr, formatKwh, formatPct } from "./format";
+
+export type RecStatus = RecommendationDto["status"];
+export type ApprovalTab = "waiting" | "postponed" | "decided";
+
+// Kilograms of CO2 per kWh from the grid, as in PRD.md (CEA emission factor).
+const KG_CO2_PER_KWH = 0.727;
+
+export const TAB_NAMES: Record<ApprovalTab, string> = {
+  waiting: "Waiting",
+  postponed: "Postponed",
+  decided: "Decided",
+};
+
+export const STATUS_WORDS: Record<RecStatus, string> = {
+  new: "New",
+  proposed: "Waiting for approval",
+  informed: "Sent for information",
+  blocked: "Blocked by a limit",
+  approved: "Approved",
+  rejected: "Rejected",
+  deferred: "Postponed",
+  in_effect: "In effect",
+  verified: "Holds",
+  drifting: "Drifts",
+  reverted: "Reverted",
+};
+
+// What each action changes, shown beside its title in the list.
+const ACTION_CATEGORIES: Record<string, string> = {
+  A1: "Maintenance",
+  A2: "Auxiliary loads",
+  A3: "Furnace practice",
+  A4: "Furnace practice",
+  A5: "Furnace practice",
+  A6: "Schedule",
+  A7: "Auxiliary loads",
+  A8: "Auxiliary loads",
+  A9: "Auxiliary loads",
+  A10: "Maintenance",
+  A11: "Revert",
+};
+
+const CHECK_LABELS: Record<string, string> = {
+  chemistry_and_tap_temperature: "Chemistry and tapping temperature",
+  due_dates_and_shift_plan: "Due dates and shift plan",
+  demand_limit_and_capacity: "Demand limit and furnace capacity",
+  safety_interlocks: "Safety interlocks",
+};
+
+type Measure = { label: string; format: (value: number) => string };
+
+const minutes = (value: number) => `${Math.round(value)} minutes`;
+const kw = (value: number) => `${Math.round(value)} kW`;
+const tonnes = (value: number) => `${value.toFixed(2)} t`;
+const count = (value: number) => String(Math.round(value));
+
+// The evidence a rule or model attaches, in the order shown. Internal values (scores, slot
+// counts, timestamps) are left out.
+const EVIDENCE: Record<string, Measure> = {
+  mean_hold_min: { label: "Average holding time", format: minutes },
+  limit_min: { label: "Holding time counted as long", format: minutes },
+  share_above_limit: { label: "Heats above that limit", format: formatPct },
+  target_min: { label: "Suggested holding-time target", format: minutes },
+  mean_lid_open_min: { label: "Average lid-open time", format: minutes },
+  mean_charge_t: { label: "Average charge", format: tonnes },
+  share_partial: { label: "Heats with a partial charge", format: formatPct },
+  extra_heats: { label: "Extra heats from partial charges", format: count },
+  heats: { label: "Heats looked at", format: count },
+  peak_share: { label: "Furnace energy in peak hours", format: formatPct },
+  habit_peak_share: { label: "Peak-hour share in the usual pattern", format: formatPct },
+  solar_share: { label: "Furnace energy in solar hours", format: formatPct },
+  peak_kwh: { label: "Furnace energy in peak hours", format: formatKwh },
+  habit_cost_inr: { label: "Energy cost of the usual pattern", format: formatInr },
+  plan_cost_inr: { label: "Energy cost of the plan", format: formatInr },
+  leak_kw: { label: "Air leakage", format: kw },
+  leak_share: { label: "Share of compressed air lost to leaks", format: formatPct },
+  production_kw: { label: "Compressor load in production", format: kw },
+  extra_kw: { label: "Load above normal", format: kw },
+  expected_kw: { label: "Normal load", format: kw },
+  kw: { label: "Load while nothing was produced", format: kw },
+  kwh: { label: "Energy while nothing was produced", format: formatKwh },
+  minutes: { label: "Time running without production", format: minutes },
+  sand_kwh_per_day: { label: "Sand plant energy per day", format: formatKwh },
+  fett_kwh_per_day: { label: "Fettling energy per day", format: formatKwh },
+  full_power_kw: { label: "Cooling pump load", format: kw },
+  standby_minutes: { label: "Time with both furnaces off", format: minutes },
+  lighting_kw: { label: "Lighting load", format: kw },
+  daylight_kw: { label: "Lighting load in daylight", format: kw },
+  night_kw: { label: "Lighting load at night", format: kw },
+  health_score: { label: "Health score", format: count },
+  vib_median_mm_s: { label: "Vibration (median)", format: (value) => `${value.toFixed(1)} mm/s` },
+  days_to_alarm: { label: "Days to the alarm level", format: count },
+  reject_rate: { label: "Rejection rate", format: formatPct },
+  reject_reference: { label: "Usual rejection rate", format: formatPct },
+  output_ratio: { label: "Output against plan", format: formatPct },
+  window_days: { label: "Working days checked", format: count },
+  changed_on_day: { label: "Change made on day", format: count },
+};
+
+const SETTINGS: Record<string, Measure> = {
+  hold_target_min: { label: "Holding-time target", format: minutes },
+  pumps_running_min: { label: "Pumps that keep running", format: count },
+};
+
+export function tabOf(status: RecStatus): ApprovalTab {
+  if (status === "proposed" || status === "blocked") return "waiting";
+  if (status === "deferred") return "postponed";
+  return "decided";
+}
+
+/** The tab's recommendations, most valuable first. */
+export function byTab(recs: RecommendationDto[], tab: ApprovalTab): RecommendationDto[] {
+  return recs
+    .filter((rec) => tabOf(rec.status) === tab)
+    .sort((a, b) => b.expected_inr_per_day - a.expected_inr_per_day);
+}
+
+export function categoryOf(actionCode: string): string {
+  return ACTION_CATEGORIES[actionCode] ?? "Other";
+}
+
+export function checkLabel(name: string): string {
+  return CHECK_LABELS[name] ?? name.replaceAll("_", " ");
+}
+
+export function evidenceItems(evidence: Record<string, number>) {
+  return described(evidence, EVIDENCE);
+}
+
+export function settingItems(params: Record<string, number>) {
+  return described(params, SETTINGS);
+}
+
+function described(values: Record<string, number>, measures: Record<string, Measure>) {
+  return Object.entries(measures)
+    .filter(([key]) => key in values)
+    .map(([key, measure]) => ({ key, label: measure.label, value: measure.format(values[key]) }));
+}
+
+export function expectedEffect(rec: RecommendationDto): string {
+  if (rec.expected_kwh_per_day > 0) {
+    const co2 = Math.round(rec.expected_kwh_per_day * KG_CO2_PER_KWH);
+    return (
+      `Expected effect: about ${formatKwh(rec.expected_kwh_per_day)}, ` +
+      `${formatInr(rec.expected_inr_per_day)} and ${co2} kg CO₂ less per day.`
+    );
+  }
+  if (rec.expected_inr_per_day > 0) {
+    // Moving melting to cheaper hours saves money, not energy.
+    return `Expected effect: about ${formatInr(rec.expected_inr_per_day)} less energy cost per day.`;
+  }
+  return "No energy saving is expected from this change.";
+}
+
+export function whoDecides(level: RecommendationDto["approval_level"]): string {
+  if (level === "auto") {
+    return "Who decides: the supervisor approves once, and it then runs every time it is needed.";
+  }
+  if (level === "inform") return "For information: the operator is told what to do.";
+  return "Who decides: the supervisor approves.";
+}
+
+/** What an audit event did, in the status words of the interface. */
+export function eventDescription(event: AuditEventDto): string {
+  if (event.event_type === "created") return "Recommended";
+  if (event.event_type === "evidence_updated") return "Evidence updated";
+  const status = event.payload.status;
+  if (event.event_type === "status_changed" && typeof status === "string" && isRecStatus(status)) {
+    return STATUS_WORDS[status];
+  }
+  return event.event_type.replaceAll("_", " ");
+}
+
+export function isRecStatus(value: string): value is RecStatus {
+  return value in STATUS_WORDS;
+}

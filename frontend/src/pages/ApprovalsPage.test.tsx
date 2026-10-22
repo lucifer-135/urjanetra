@@ -1,0 +1,192 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { RecommendationDetailDto } from "../api/types";
+import { RoleProvider, type Role } from "../app/role";
+import {
+  jsonResponse,
+  recommendation,
+  recommendationDetail,
+  SIM_LIVE_DAY_29,
+  stubApi,
+} from "../test/fixtures";
+import { ApprovalsPage } from "./ApprovalsPage";
+
+const HOLDING = recommendation(3, "Set a furnace holding-time target", 3300);
+const LEAKS = recommendation(9, "Repair compressed-air leaks", 1900);
+
+type Answer = () => Promise<Response>;
+
+function renderApprovals({
+  detail = recommendationDetail(),
+  answerDecision = () => Promise.resolve(jsonResponse({ ...HOLDING, status: "approved" })),
+  role = "supervisor",
+}: { detail?: RecommendationDetailDto; answerDecision?: Answer; role?: Role } = {}) {
+  const posts: string[] = [];
+  const fetchMock = vi.fn(
+    stubApi(
+      {
+        "/api/sim": SIM_LIVE_DAY_29,
+        "/api/recommendations": [{ ...HOLDING, status: detail.status }, LEAKS],
+        "/api/recommendations/3": detail,
+      },
+      {
+        "/api/recommendations/3/decision": (init) => {
+          posts.push(String(init?.body));
+          return answerDecision();
+        },
+      },
+    ),
+  );
+  vi.stubGlobal("fetch", fetchMock);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <RoleProvider initialRole={role}>
+        <MemoryRouter initialEntries={["/approvals?id=3"]}>
+          <ApprovalsPage />
+        </MemoryRouter>
+      </RoleProvider>
+    </QueryClientProvider>,
+  );
+  return { posts };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("ApprovalsPage", () => {
+  it("sends one approval however often Approve is clicked", async () => {
+    const user = userEvent.setup();
+    const { posts } = renderApprovals({ answerDecision: () => new Promise<Response>(() => {}) });
+
+    const approve = await screen.findByRole("button", { name: "Approve" });
+    await user.click(approve);
+    await user.click(approve);
+
+    expect(approve).toBeDisabled();
+    expect(posts).toEqual([JSON.stringify({ decision: "approve", name: "Supervisor" })]);
+  });
+
+  it("confirms an approval with a toast", async () => {
+    const user = userEvent.setup();
+    renderApprovals();
+
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+
+    expect(
+      await screen.findByText("Approved. The operator has been sent the instruction."),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the approved recommendation open with its new status", async () => {
+    const user = userEvent.setup();
+    let approved = false;
+    const approvedDetail = recommendationDetail({
+      status: "approved",
+      history: [
+        ...recommendationDetail().history,
+        {
+          id: 2,
+          ts_sim: SIM_LIVE_DAY_29.now_ts,
+          ts_wall: SIM_LIVE_DAY_29.now_ts,
+          entity_type: "recommendation",
+          entity_id: 3,
+          event_type: "status_changed",
+          actor_role: "supervisor",
+          actor_name: "Supervisor",
+          payload: { status: "approved", params: { hold_target_min: 15 } },
+        },
+      ],
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        stubApi(
+          { "/api/sim": SIM_LIVE_DAY_29 },
+          {
+            "/api/recommendations": () =>
+              Promise.resolve(
+                jsonResponse([{ ...HOLDING, status: approved ? "approved" : "proposed" }, LEAKS]),
+              ),
+            "/api/recommendations/3": () =>
+              Promise.resolve(jsonResponse(approved ? approvedDetail : recommendationDetail())),
+            "/api/recommendations/3/decision": () => {
+              approved = true;
+              return Promise.resolve(jsonResponse({ ...HOLDING, status: "approved" }));
+            },
+          },
+        ),
+      ),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <RoleProvider>
+          <MemoryRouter initialEntries={["/approvals?id=3"]}>
+            <ApprovalsPage />
+          </MemoryRouter>
+        </RoleProvider>
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByText("Approved by the Supervisor at 10:30")).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Waiting (1)" })).toBeInTheDocument();
+  });
+
+  it("explains a decision someone else already made", async () => {
+    const user = userEvent.setup();
+    const message =
+      "This recommendation was already approved by the Supervisor at 14:36. No change was made.";
+    renderApprovals({ answerDecision: () => Promise.resolve(jsonResponse({ message }, 409)) });
+
+    await user.click(await screen.findByRole("button", { name: "Approve" }));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+  });
+
+  it("shows the owner the recommendation without decision buttons", async () => {
+    renderApprovals({ role: "owner" });
+
+    expect(await screen.findByText("Only the supervisor can approve changes.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Decide later" })).toBeNull();
+  });
+
+  it("shows the limit that blocks a recommendation, and no Approve button", async () => {
+    const limit = "The plan would need 1,240 kW in the 18:00 slot, above the 1,187 kW limit.";
+    renderApprovals({
+      detail: recommendationDetail({
+        status: "blocked",
+        constraint_report: {
+          passed: false,
+          results: [{ name: "demand_limit_and_capacity", passed: false, message: limit }],
+        },
+      }),
+    });
+
+    const checks = await screen.findByRole("list", { name: "Limits checked" });
+    const failed = within(checks).getByRole("listitem");
+    expect(failed).toHaveTextContent("Demand limit and furnace capacity");
+    expect(failed).toHaveTextContent(limit);
+    expect(within(failed).getByRole("img", { name: "Not met" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
+  });
+
+  it("lists waiting recommendations by rupees per day", async () => {
+    renderApprovals();
+
+    const waiting = await screen.findByRole("list", { name: "Waiting recommendations" });
+    expect(
+      within(waiting)
+        .getAllByRole("button")
+        .map((row) => within(row).getByText(/^Set a|^Repair/).textContent),
+    ).toEqual(["Set a furnace holding-time target", "Repair compressed-air leaks"]);
+  });
+});

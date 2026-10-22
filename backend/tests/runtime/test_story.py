@@ -9,7 +9,13 @@ from urjanetra.cli import main
 from urjanetra.domain.time import day_start_ts
 from urjanetra.runtime.clock import SimClock
 from urjanetra.runtime.pipeline import load_context
-from urjanetra.runtime.story import branch_at, reset_runtime, seed_story, step_live
+from urjanetra.runtime.story import (
+    SeedReport,
+    branch_at,
+    reset_runtime,
+    seed_story,
+    step_live,
+)
 from urjanetra.store.db import make_engine
 from urjanetra.store.tables import channel, reading_1min, shift_energy, shift_production
 
@@ -116,8 +122,8 @@ def test_cli_seed(tmp_path: Path) -> None:
 
 
 @pytest.mark.slow
-def test_full_seed(tmp_path: Path) -> None:
-    report = seed_story(tmp_path)
+def test_full_seed(full_seed: SeedReport) -> None:
+    report = full_seed
     engine = make_engine(report.story_path)
     with engine.connect() as conn:
         assert count(conn, reading_1min) == 112 * 1440 * 8

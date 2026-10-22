@@ -98,6 +98,7 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     # The waste rules' references are learned when day 28 ends too.
     if day_index(ts) <= LEARNING_DAYS:
         conn.execute(delete(sim_state).where(sim_state.c.key == RULE_REFERENCES_KEY))
+        ctx.anomaly_models = None
     clock = SimClock(conn)
     clock.set_now(ts)
     clock.set_mode("live")

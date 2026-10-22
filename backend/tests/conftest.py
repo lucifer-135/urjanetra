@@ -7,6 +7,7 @@ import pytest
 from sqlalchemy import Connection
 
 from urjanetra.domain.config import load_plant_config
+from urjanetra.runtime.story import SeedReport, seed_story
 from urjanetra.store.db import create_schema, load_reference_data, make_engine
 
 
@@ -30,3 +31,9 @@ def conn(tmp_path: Path) -> Iterator[Connection]:
         load_reference_data(connection, load_plant_config())
         yield connection
     engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def full_seed(tmp_path_factory: pytest.TempPathFactory) -> SeedReport:
+    """The whole 16-week story and its counterfactual, seeded once for every slow test."""
+    return seed_story(tmp_path_factory.mktemp("full-seed"))

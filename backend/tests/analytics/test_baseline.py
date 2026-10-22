@@ -18,7 +18,7 @@ from urjanetra.analytics.kpis import shift_kpis
 from urjanetra.domain.config import load_plant_config
 from urjanetra.domain.time import LEARNING_DAYS, SIM_DAY_1, day_start_ts
 from urjanetra.runtime.pipeline import make_context
-from urjanetra.runtime.story import branch_at, seed_story
+from urjanetra.runtime.story import branch_at
 from urjanetra.store.db import make_engine
 from urjanetra.store.tables import baseline_model
 
@@ -174,20 +174,19 @@ def test_models_frozen(demo_story: Path) -> None:
         ).all()
     engine.dispose()
 
-    # Seeded to day 50: the day-28 fit is the only one, and later days did not refit.
+    # Seeded to day 112: the day-28 fit is the only one, and later days did not refit.
     assert sorted(rows) == sorted((group, LEARNING_DAYS) for group in BASELINE_FEATURES)
 
 
 @pytest.mark.slow
-def test_counterfactual_unbiased(tmp_path: Path) -> None:
+def test_counterfactual_unbiased(demo_story: Path, counterfactual_story: Path) -> None:
     """The story's frozen models must match the plant that never changed after day 28."""
-    report = seed_story(tmp_path, days=112)
-    story = make_engine(report.story_path)
+    story = make_engine(demo_story)
     with story.connect() as connection:
         models = load_models(connection)
     story.dispose()
     # The counterfactual has no events or decisions, and its days 1-28 equal the story's.
-    counterfactual = make_engine(report.counterfactual_path)
+    counterfactual = make_engine(counterfactual_story)
     with counterfactual.connect() as connection:
         later = shift_kpis(connection, load_plant_config(), LEARNING_DAYS + 1, 111)
     counterfactual.dispose()

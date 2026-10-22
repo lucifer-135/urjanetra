@@ -6,6 +6,12 @@ from itertools import pairwise
 
 from sqlalchemy import Connection
 
+from urjanetra.analytics.anomaly import (
+    AnomalyModels,
+    anomaly_events,
+    features_15min,
+    train_anomaly,
+)
 from urjanetra.analytics.baseline import fit_baselines, store_models
 from urjanetra.analytics.kpis import shift_kpis
 from urjanetra.analytics.rules import (
@@ -33,6 +39,7 @@ from urjanetra.sim.scenario import Scenario, load_scenario
 SHIFT_END_HOURS = (6, 14, 22)
 PLANNING_HOUR = 18
 RULE_REFERENCES_KEY = "rule_references"
+ANOMALY_LOOKBACK_SECONDS = 2 * INTERVAL_SECONDS
 
 
 @dataclass
@@ -45,6 +52,8 @@ class RuntimeContext:
     simulator: PlantSimulator
     # The counterfactual run is the same plant with no scripted events and no decisions.
     counterfactual: bool = False
+    # Trained from days 1-28 when first needed; training again gives the same models.
+    anomaly_models: AnomalyModels | None = None
 
 
 WindowStep = Callable[[RuntimeContext, int, int], None]
@@ -61,7 +70,7 @@ class Pipeline:
 
 def default_pipeline() -> Pipeline:
     """Analysis steps run after each window, at 18:00 and at day end. Later tasks add theirs."""
-    return Pipeline(window_steps=[detect_waste], daily_steps=[freeze_baseline])
+    return Pipeline(window_steps=[detect_waste, detect_anomalies], daily_steps=[freeze_baseline])
 
 
 def freeze_baseline(ctx: RuntimeContext, day: int) -> None:
@@ -82,6 +91,20 @@ def detect_waste(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
         set_state(ctx.conn, RULE_REFERENCES_KEY, refs.to_json())
     drafts = evaluate_rules(ctx.conn, refs, ctx.plant, ctx.tariff, start_ts, end_ts)
     store_events(ctx.conn, drafts)
+
+
+def detect_anomalies(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
+    """Score the window's 15-minute slots once the learning phase has ended."""
+    if end_ts < day_start_ts(LEARNING_DAYS + 1):
+        return
+    if ctx.anomaly_models is None:
+        training = features_15min(ctx.conn, day_start_ts(1), day_start_ts(LEARNING_DAYS + 1))
+        ctx.anomaly_models = train_anomaly(training, ctx.seed)
+    # Two slots of look-back find a run that began, or ended, at the edge of the window.
+    features = features_15min(ctx.conn, start_ts - ANOMALY_LOOKBACK_SECONDS, end_ts)
+    drafts = anomaly_events(ctx.anomaly_models, features, ctx.tariff)
+    # A run that ended before this window was reported by an earlier one.
+    store_events(ctx.conn, [d for d in drafts if d.end_ts is None or d.end_ts >= start_ts])
 
 
 def make_context(

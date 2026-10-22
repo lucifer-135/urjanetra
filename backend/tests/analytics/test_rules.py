@@ -159,6 +159,7 @@ def test_e4_timing(story_conn: Connection) -> None:
             waste_event.c.rule_code == "W-IDLE",
             waste_event.c.channel_id == sand_id,
             waste_event.c.start_ts >= six,
+            waste_event.c.start_ts < day_start_ts(50),
         )
     ).scalar_one()
 

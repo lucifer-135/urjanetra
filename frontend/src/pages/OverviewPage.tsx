@@ -1,0 +1,246 @@
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { simQueryKey, useSim } from "../api/queries";
+import type { MvSummaryDto, RecommendationDto } from "../api/types";
+import { useRole, type Role } from "../app/role";
+import { ProvenanceChip } from "../components/ProvenanceChip";
+import { SecRuler } from "../components/SecRuler";
+import { SummarySentence } from "../components/SummarySentence";
+import { TodayStrip } from "../components/TodayStrip";
+import { formatInr, formatKwh } from "../lib/format";
+import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
+
+// The deck's projected plant SEC after the low-cost measures (928 to 830 kWh/t).
+const PLANT_SEC_TARGET = 830;
+const SHOWN_DECISIONS = 3;
+const STATE_WORDS: Record<GuardrailSummary["state"], string> = {
+  checking: "Checking",
+  holds: "Holds",
+  drifts: "Drifts",
+};
+const STRIP_FILLED_KEY = "urjanetra.dayStripFilled";
+
+// The day strip fills from midnight to now the first time Overview loads in a browser session
+// (DESIGN.md section 13). Read once per page load, so a remount does not play it again.
+let stripFillPending = takeFirstVisit();
+
+function takeFirstVisit(): boolean {
+  try {
+    if (sessionStorage.getItem(STRIP_FILLED_KEY) !== null) return false;
+    sessionStorage.setItem(STRIP_FILLED_KEY, "1");
+    return true;
+  } catch {
+    // Storage can be blocked (private windows); the strip then simply does not animate.
+    return false;
+  }
+}
+
+export function OverviewPage() {
+  const { role } = useRole();
+  const simQuery = useSim();
+  const sim = simQuery.data;
+  const asOf = sim?.now_ts;
+  const [animateStrip] = useState(() => stripFillPending);
+  useEffect(() => {
+    stripFillPending = false;
+  }, []);
+
+  const kpis = useQuery({
+    queryKey: simQueryKey(sim, "kpis", "week"),
+    enabled: sim !== undefined,
+    queryFn: () => apiGet("/api/kpis/summary", { query: { period: "week", as_of: asOf } }),
+  });
+  const mvDays = useQuery({
+    queryKey: simQueryKey(sim, "mv-days"),
+    enabled: sim !== undefined,
+    queryFn: () => apiGet("/api/mv/days", { query: { as_of: asOf } }),
+  });
+  const mvSummary = useQuery({
+    queryKey: simQueryKey(sim, "mv-summary"),
+    enabled: sim !== undefined,
+    queryFn: () => apiGet("/api/mv/summary", { query: { as_of: asOf } }),
+  });
+  const waiting = useQuery({
+    queryKey: simQueryKey(sim, "recommendations", "proposed"),
+    enabled: sim !== undefined,
+    queryFn: () => apiGet("/api/recommendations", { query: { status: "proposed", as_of: asOf } }),
+  });
+
+  const error = [simQuery, kpis, mvDays, mvSummary, waiting].find(
+    (query) => query.error !== null,
+  )?.error;
+  if (error !== undefined && error !== null) {
+    return (
+      <p
+        role="alert"
+        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
+      >
+        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
+      </p>
+    );
+  }
+  if (
+    sim === undefined ||
+    kpis.data === undefined ||
+    mvDays.data === undefined ||
+    mvSummary.data === undefined ||
+    waiting.data === undefined
+  ) {
+    return <LoadingOverview />;
+  }
+
+  const summary = weekSummary(sim, kpis.data, mvDays.data);
+  const values = [summary.sec, summary.baselineSec, PLANT_SEC_TARGET].filter(
+    (value): value is number => value !== null,
+  );
+  return (
+    <div className="space-y-10">
+      <section className="space-y-6">
+        <h1 className="sr-only">Overview</h1>
+        <SummarySentence text={summarySentence(summary)} />
+        {summary.sec !== null && (
+          <SecRuler
+            label="Energy per tonne (plant), kWh per tonne of liquid metal"
+            min={Math.min(600, Math.floor((Math.min(...values) - 50) / 100) * 100)}
+            max={Math.max(1000, Math.ceil((Math.max(...values) + 50) / 100) * 100)}
+            baseline={summary.baselineSec}
+            target={PLANT_SEC_TARGET}
+            current={summary.sec}
+          />
+        )}
+      </section>
+      <section>
+        <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">
+          Today: tariff hours and furnace heats
+        </h2>
+        <TodayStrip animate={animateStrip} />
+      </section>
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <DecisionsPanel role={role} waiting={waiting.data} />
+        <SavingPanel summary={mvSummary.data} guardrail={summary.guardrail} />
+      </div>
+    </div>
+  );
+}
+
+function DecisionsPanel({ role, waiting }: { role: Role; waiting: RecommendationDto[] }) {
+  const supervisor = role === "supervisor";
+  const title = supervisor ? "Waiting for your decision" : "Waiting for a decision";
+  const shown = [...waiting]
+    .sort((a, b) => b.expected_inr_per_day - a.expected_inr_per_day)
+    .slice(0, SHOWN_DECISIONS);
+
+  return (
+    <section aria-labelledby="waiting-title">
+      <h2 id="waiting-title" className="font-display text-[21px] leading-7 font-semibold">
+        {title}
+      </h2>
+      {waiting.length === 0 ? (
+        <p className="mt-3 max-w-[72ch] text-lichen">
+          No decisions are waiting. New recommendations appear after each shift.
+        </p>
+      ) : (
+        <ul aria-label={title} className="mt-3 border-b border-rule">
+          {shown.map((rec) => (
+            <li
+              key={rec.id}
+              className="flex items-start justify-between gap-4 border-t border-rule py-3"
+            >
+              <div className="min-w-0">
+                <h3 className="font-semibold">{rec.title}</h3>
+                <p className="text-sm text-lichen">{benefit(rec)}</p>
+              </div>
+              {supervisor && (
+                <Link
+                  to={`/approvals?id=${rec.id}`}
+                  className="shrink-0 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
+                >
+                  Review
+                </Link>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {waiting.length > SHOWN_DECISIONS && (
+        <Link
+          to="/approvals"
+          className="mt-3 inline-block font-medium underline underline-offset-2"
+        >
+          See all {waiting.length} waiting decisions
+        </Link>
+      )}
+      {!supervisor && waiting.length > 0 && (
+        <p className="mt-3 text-sm text-lichen">Only the supervisor can approve changes.</p>
+      )}
+    </section>
+  );
+}
+
+function SavingPanel({
+  summary,
+  guardrail,
+}: {
+  summary: MvSummaryDto;
+  guardrail: GuardrailSummary | null;
+}) {
+  const saving = summary.energy_saving_inr + summary.tod_saving_inr;
+  return (
+    <section
+      aria-labelledby="saving-title"
+      className="rounded-panel border border-rule bg-paper p-6"
+    >
+      <h2 id="saving-title" className="font-medium">
+        Verified saving so far
+      </h2>
+      {summary.counted_days === 0 ? (
+        <p className="mt-2 max-w-[72ch] text-lichen">
+          Savings are verified from week 5, once the baseline has been learned.
+        </p>
+      ) : (
+        <>
+          <p className="mt-1 font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
+            {formatInr(saving)}
+          </p>
+          <div className="mt-2">
+            <ProvenanceChip kind="verified" />
+          </div>
+          <p className="mt-3 text-sm text-lichen">
+            {summary.counted_days} days counted, {formatKwh(summary.avoided_kwh)} avoided.
+          </p>
+        </>
+      )}
+      {guardrail !== null && (
+        <p className="mt-2 text-sm font-medium">{`Guardrails: ${STATE_WORDS[guardrail.state]}`}</p>
+      )}
+    </section>
+  );
+}
+
+function benefit(rec: RecommendationDto): string {
+  if (rec.expected_inr_per_day > 0) {
+    return `Expected saving about ${formatInr(rec.expected_inr_per_day)} per day.`;
+  }
+  return rec.source_type === "health"
+    ? "Avoids a likely breakdown."
+    : "No energy saving is expected from this change.";
+}
+
+function LoadingOverview() {
+  return (
+    <div aria-busy="true" aria-label="Loading the overview" className="space-y-10">
+      <div className="space-y-3">
+        <div className="h-9 w-4/5 max-w-2xl animate-pulse rounded-chip bg-rule" />
+        <div className="h-9 w-3/5 max-w-xl animate-pulse rounded-chip bg-rule" />
+      </div>
+      <div className="h-24 animate-pulse rounded-chip bg-rule/70" />
+      <div className="h-40 animate-pulse bg-rule/60" />
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <div className="h-48 animate-pulse rounded-chip bg-rule/60" />
+        <div className="h-48 animate-pulse rounded-panel bg-rule/60" />
+      </div>
+    </div>
+  );
+}

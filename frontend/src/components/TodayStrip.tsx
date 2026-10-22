@@ -24,9 +24,11 @@ export function TodayStrip({ animate = false }: { animate?: boolean }) {
         query: { from: dayStart, to: dayStart + DAY_SECONDS, as_of: sim?.now_ts },
       }),
   });
+  // Melting plans start with the improvement phase, so learning days have none to ask for.
+  const planExpected = sim?.phase === "improving";
   const plan = useQuery({
     queryKey: simQueryKey(sim, "plan-heats", sim?.date),
-    enabled: sim !== undefined,
+    enabled: planExpected,
     queryFn: () => approvedPlanHeats(sim?.date ?? "", sim?.now_ts ?? 0),
   });
 
@@ -38,7 +40,12 @@ export function TodayStrip({ animate = false }: { animate?: boolean }) {
       </p>
     );
   }
-  if (sim === undefined || plant === undefined || heats.data === undefined || plan.isPending) {
+  if (
+    sim === undefined ||
+    plant === undefined ||
+    heats.data === undefined ||
+    (planExpected && plan.isPending)
+  ) {
     return <div aria-label="Loading the day strip" className="h-36 animate-pulse bg-rule/60" />;
   }
   return (

@@ -92,6 +92,11 @@ export function plantMidnight(isoDate: string): number {
   return Date.parse(`${isoDate}T00:00:00+05:30`) / 1000;
 }
 
+/** The plant's calendar date (YYYY-MM-DD) for a Unix timestamp in seconds. */
+export function plantIsoDate(ts: number): string {
+  return new Date((ts + PLANT_UTC_OFFSET_SECONDS) * 1000).toISOString().slice(0, 10);
+}
+
 /** Minutes since the plant's midnight for a Unix timestamp in seconds (0-1439). */
 export function plantMinuteOfDay(ts: number): number {
   return Math.floor((((ts + PLANT_UTC_OFFSET_SECONDS) % DAY_SECONDS) + DAY_SECONDS) / 60) % 1440;

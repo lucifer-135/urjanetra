@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
-import { ApiError, SERVER_UNREACHABLE } from "../api/client";
 import { usePlant, useSim } from "../api/queries";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
@@ -55,7 +54,6 @@ export function AppShell() {
             id="content"
             className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8"
           >
-            <ClockError />
             <Outlet />
           </main>
         </div>
@@ -146,20 +144,6 @@ function TopBar() {
       )}
       <RoleSwitcher />
     </header>
-  );
-}
-
-function ClockError() {
-  const sim = useSim();
-  if (sim.error === null) return null;
-  const message = sim.error instanceof ApiError ? sim.error.message : SERVER_UNREACHABLE;
-  return (
-    <p
-      role="alert"
-      className="mb-6 max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-    >
-      {message}
-    </p>
   );
 }
 

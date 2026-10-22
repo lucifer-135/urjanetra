@@ -1,4 +1,14 @@
-import type { HeatDto, PlannedHeatDto, TariffSegmentDto } from "../api/types";
+import type {
+  HeatDto,
+  KpiSummaryDto,
+  MvDayDto,
+  MvSummaryDto,
+  PlannedHeatDto,
+  PlantDto,
+  RecommendationDto,
+  SimStatusDto,
+  TariffSegmentDto,
+} from "../api/types";
 import { doneHeat, plannedHeat, type StripHeat } from "../lib/dayStrip";
 
 // Plant midnight on 11 March 2026 (day 66), and 14:35 that day.
@@ -67,3 +77,105 @@ export const STRIP_HEATS: StripHeat[] = [
   plannedHeat(planned(10, "F1", 1035)),
   plannedHeat(planned(11, "F2", 1140)),
 ];
+
+// Day 66 (Wednesday 11 March 2026) at 14:35, in week 10.
+export const SIM_DAY_66: SimStatusDto = {
+  mode: "story",
+  now_ts: NOW,
+  day: 66,
+  week: 10,
+  phase: "improving",
+  date: "2026-03-11",
+  total_days: 112,
+  landing_day: 66,
+  chapters: [],
+};
+
+export const PLANT: PlantDto = {
+  name: "Demo Foundry A",
+  timezone: "Asia/Kolkata",
+  demand_limit_kw: 1187,
+  channels: [],
+  motors: [],
+  tariff_segments: PLANT_SEGMENTS,
+  shifts: [],
+  breaks: [],
+};
+
+// This week so far: from Monday 9 March (day 64) to the clock.
+export const WEEK_KPIS: KpiSummaryDto = {
+  period: "week",
+  from_ts: DAY_START - 2 * 86_400,
+  to_ts: NOW,
+  liquid_t: 25,
+  kwh_total: 20_900,
+  sec_plant: 836,
+  sec_furnace: 655,
+  energy_per_good_t: 1340,
+  cost_inr: 150_000,
+  kg_co2: 15_200,
+  reject_rate: 0.039,
+  peak_share: 0.04,
+};
+
+export const MV_DAY: MvDayDto = {
+  date: "2026-03-10",
+  state: "holds",
+  reasons: [],
+  output_ratio: 1,
+  reject_rate: 0.039,
+  reject_reference: 0.039,
+  adjusted_baseline_kwh: 10_000,
+  actual_kwh: 9000,
+  avoided_kwh: 1000,
+  energy_saving_inr: 7500,
+  tod_saving_inr: 3000,
+  kg_co2_avoided: 727,
+  counted: true,
+};
+
+export const MV_SUMMARY: MvSummaryDto = {
+  first_date: "2026-02-02",
+  last_date: "2026-03-10",
+  verified_days: 37,
+  counted_days: 35,
+  avoided_kwh: 30_000,
+  energy_saving_inr: 225_000,
+  tod_saving_inr: 115_000,
+  kg_co2_avoided: 21_810,
+  guardrail: { date: "2026-03-10", state: "holds", reasons: [] },
+  model_quality: { r2: 0.99, cv_rmse: 0.024, nmbe: -0.008, days: 7 },
+};
+
+export function recommendation(id: number, title: string, inrPerDay: number): RecommendationDto {
+  return {
+    id,
+    action_code: "A10",
+    title,
+    target: null,
+    source_type: "health",
+    source_id: null,
+    approval_level: "approve",
+    expected_kwh_per_day: 0,
+    expected_inr_per_day: inrPerDay,
+    created_ts: DAY_START,
+    status: "proposed",
+  };
+}
+
+/** Answers fetch() from a table of path prefixes; anything else is a 404. */
+export function stubApi(routes: Record<string, unknown>) {
+  return (input: RequestInfo | URL): Promise<Response> => {
+    const url = String(input);
+    const match = Object.keys(routes)
+      .filter((prefix) => url.startsWith(prefix))
+      .sort((a, b) => b.length - a.length)[0];
+    const body = match === undefined ? { message: "Not found." } : routes[match];
+    return Promise.resolve(
+      new Response(JSON.stringify(body), {
+        status: match === undefined ? 404 : 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+  };
+}

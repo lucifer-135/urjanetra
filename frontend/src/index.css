@@ -1,1 +1,16 @@
 @import "tailwindcss";
+@import "./styles/tokens.css";
+
+@layer base {
+  body {
+    @apply bg-mist font-sans text-forest antialiased;
+    /* Sora (KPI values) has tabular figures. The DM Sans Variable build ignores them, so tables
+       also right-align numbers and use fixed decimals (DESIGN.md section 5). */
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 2px;
+  }
+}

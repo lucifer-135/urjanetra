@@ -1,0 +1,28 @@
+/* Design tokens from DESIGN.md section 4. Tailwind turns each into utilities (bg-forest, font-display). */
+@theme {
+  --color-forest: #0f3b2c;
+  --color-mist: #f6f8f4;
+  --color-field: #156038;
+  --color-molten: #f0a830;
+  --color-brick: #a8321e;
+  --color-lichen: #5c6f66;
+  --color-paper: #ffffff;
+  --color-rule: #d9e0db;
+  --color-sun-band: #f6e3a6;
+  --color-peak-band: #a8321e24;
+  --color-field-tint: #e3efe6;
+  --color-series-furnace: #f0a830;
+  --color-series-air: #56b4e9;
+  --color-series-sand: #cc79a7;
+  --color-series-pumps: #0072b2;
+  --color-series-misc: #8c9a93;
+
+  --font-display: "Sora Variable", "Sora", sans-serif;
+  --font-sans: "DM Sans Variable", "DM Sans", sans-serif;
+  --font-deva: "Noto Sans Devanagari", sans-serif;
+
+  --radius-chip: 4px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-device: 32px;
+}

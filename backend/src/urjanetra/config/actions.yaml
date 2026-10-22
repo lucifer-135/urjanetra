@@ -33,6 +33,8 @@ actions:
     level: approve
     touches: [schedule, furnace_power]
     checks: [due_dates_and_shift_plan, demand_limit_and_capacity]
+    # The approved plan is what the crew follows that day; no operator work is marked done.
+    effective_on_approval: true
   A7:
     title: Switch off sand plant and fettling motors after 10 idle minutes
     level: approve

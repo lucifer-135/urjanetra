@@ -13,6 +13,7 @@ from sqlalchemy import Connection, select
 
 from urjanetra.domain.time import shift_bounds, shift_of, to_plant_time
 from urjanetra.store.tables import event_log, recommendation
+from urjanetra.workflow.catalogue import default_catalogue
 from urjanetra.workflow.events import append_event
 
 ActionParams = dict[str, float]
@@ -119,8 +120,9 @@ def decide(
 ) -> RecStatus:
     """Approve, reject (with a reason) or postpone a proposed recommendation at `ts`.
 
-    Approving an automatic action puts it in effect at once; it was approved for every
-    future trigger. `params` lets the approver change the action's settings.
+    Approving an automatic action puts it in effect at once (it was approved for every future
+    trigger), and so does approving an action that takes effect on approval, such as a melting
+    plan. `params` lets the approver change the action's settings.
     """
     current = status_as_of(conn, rec_id, ts)
     allowed = (
@@ -133,10 +135,13 @@ def decide(
 
     details: dict[str, object] = {}
     if decision == "approve":
-        level = conn.execute(
-            select(recommendation.c.approval_level).where(recommendation.c.id == rec_id)
-        ).scalar_one()
-        new = RecStatus.IN_EFFECT if level == "auto" else RecStatus.APPROVED
+        level, code = conn.execute(
+            select(recommendation.c.approval_level, recommendation.c.action_code).where(
+                recommendation.c.id == rec_id
+            )
+        ).one()
+        at_once = level == "auto" or default_catalogue()[code].effective_on_approval
+        new = RecStatus.IN_EFFECT if at_once else RecStatus.APPROVED
         details["params"] = {**current_params(conn, rec_id), **(params or {})}
         if new is RecStatus.IN_EFFECT:
             details["effective_ts"] = ts

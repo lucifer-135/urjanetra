@@ -312,3 +312,47 @@ class AlertReplyResponse(BaseModel):
         "already_decided",
     ]
     message: str
+
+
+class PlannedHeatInfo(BaseModel):
+    heat_no: int
+    furnace: str
+    alloy: Literal["grey", "sg"]
+    charge_t: float
+    start_ts: int
+    start_slot: int
+    melt_slots: int
+    hold_slots: int
+
+
+class TariffShares(BaseModel):
+    peak: float
+    solar: float
+    normal: float
+
+
+class MarginInfo(BaseModel):
+    limit: str
+    value: float
+    smallest_margin: float
+    at_slot: int
+
+
+class SchedulePlanInfo(BaseModel):
+    plan_date: dt.date
+    day: int
+    status: Literal["optimal", "feasible", "infeasible"]
+    explanation: str | None
+    created_ts: int
+    plan_cost_inr: float
+    habit_cost_inr: float
+    heats: list[PlannedHeatInfo]
+    # The plant's usual pattern for the same heats, for comparison.
+    habit_heats: list[PlannedHeatInfo]
+    shares: TariffShares
+    habit_shares: TariffShares
+    margins: list[MarginInfo]
+    # Furnace power plus the auxiliary forecast in each 15-minute slot.
+    kw_by_slot: list[float]
+    recommendation_id: int | None
+    recommendation_status: RecStatusName | None

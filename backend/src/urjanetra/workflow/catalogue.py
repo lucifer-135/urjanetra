@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 from enum import StrEnum
+from functools import cache
 from importlib import resources
 from pathlib import Path
 from typing import Literal
@@ -45,6 +46,8 @@ class ActionSpec:
     touches: frozenset[Touch]
     checks: tuple[str, ...]
     default_params: dict[str, float] = field(default_factory=dict)
+    # Approval puts the action in effect at once (a melting plan for its day).
+    effective_on_approval: bool = False
 
 
 class _ActionEntry(BaseModel):
@@ -55,12 +58,19 @@ class _ActionEntry(BaseModel):
     touches: list[Touch]
     checks: list[str] = []
     default_params: dict[str, float] = {}
+    effective_on_approval: bool = False
 
 
 class _CatalogueFile(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     actions: dict[str, _ActionEntry]
+
+
+@cache
+def default_catalogue() -> dict[str, ActionSpec]:
+    """The packaged catalogue, loaded once."""
+    return load_catalogue()
 
 
 def load_catalogue(path: Path | None = None) -> dict[str, ActionSpec]:
@@ -90,5 +100,6 @@ def load_catalogue(path: Path | None = None) -> dict[str, ActionSpec]:
             touches=touches,
             checks=tuple(entry.checks),
             default_params=dict(entry.default_params),
+            effective_on_approval=entry.effective_on_approval,
         )
     return catalogue

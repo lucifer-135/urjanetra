@@ -20,6 +20,7 @@ from urjanetra.api.routers import (
     machines,
     plant,
     recommendations,
+    schedule,
     sim,
 )
 from urjanetra.api.schemas import HealthResponse
@@ -65,6 +66,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         recommendations,
         audit,
         alerts,
+        schedule,
     ):
         app.include_router(module.router)
     _serve_frontend(app, settings.frontend_dist or REPO_FRONTEND_DIST)

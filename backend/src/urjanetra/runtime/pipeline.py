@@ -37,6 +37,7 @@ from urjanetra.domain.time import (
 from urjanetra.ingest.rollup import INTERVAL_SECONDS, rollup_15min, rollup_shift
 from urjanetra.ingest.service import ingest
 from urjanetra.runtime.clock import get_state, set_state
+from urjanetra.runtime.planning import next_working_day, plan_day_ahead, planned_heats
 from urjanetra.sim.answer_key import write_labels
 from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
@@ -91,6 +92,7 @@ def default_pipeline() -> Pipeline:
     return Pipeline(
         window_steps=[detect_and_recommend, notify],
         daily_steps=[freeze_baseline, assess_machines],
+        planning_steps=[plan_melting],
     )
 
 
@@ -153,6 +155,24 @@ def detect_and_recommend(ctx: RuntimeContext, start_ts: int, end_ts: int) -> Non
     for found_ts, _, finding in sorted(found, key=lambda item: (item[0], item[1])):
         context = constraint_context(ctx.conn, ctx.plant, found_ts)
         recommend(ctx.conn, [finding], ctx.catalogue, context, found_ts)
+
+
+def plan_melting(ctx: RuntimeContext, day: int) -> None:
+    """At 18:00 on a working day of the improvement phase, plan the next working day."""
+    if day <= LEARNING_DAYS:
+        return
+    ts = day_start_ts(day) + PLANNING_HOUR * 3600
+    practice = behaviour_at(ctx, ts).practice
+    plan_day_ahead(
+        ctx.conn,
+        ctx.plant,
+        ctx.tariff,
+        ctx.seed,
+        practice,
+        ctx.catalogue,
+        next_working_day(day),
+        ts,
+    )
 
 
 def notify(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
@@ -232,7 +252,9 @@ def run_window(ctx: RuntimeContext, pipeline: Pipeline, start_ts: int, end_ts: i
         else {e.start_ts for e in ctx.scenario.events if start_ts < e.start_ts < end_ts}
     )
     for part_start, part_end in pairwise(sorted({start_ts, end_ts, *event_starts})):
-        window = ctx.simulator.simulate_window(part_start, part_end, behaviour_at(ctx, part_start))
+        behaviour = behaviour_at(ctx, part_start)
+        plan = None if ctx.counterfactual else planned_heats(ctx.conn, part_start)
+        window = ctx.simulator.simulate_window(part_start, part_end, behaviour, plan)
         ingest(ctx.conn, window.batch)
         write_labels(ctx.conn, window.labels)
 

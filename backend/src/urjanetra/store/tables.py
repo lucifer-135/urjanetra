@@ -185,6 +185,8 @@ schedule_plan = Table(
     metadata,
     Column("id", Integer, primary_key=True),
     Column("plan_date", String, nullable=False),
+    # When the plan was made, so a Live branch can forget later plans.
+    Column("created_ts", Integer, nullable=False),
     Column("solver_status", String, nullable=False),
     Column("habit_cost_inr", Float, nullable=False),
     Column("plan_cost_inr", Float, nullable=False),

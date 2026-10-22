@@ -19,18 +19,28 @@ from sqlalchemy import Connection, and_, insert, select, update
 from urjanetra.domain.format import format_inr, format_number_in
 from urjanetra.domain.time import (
     LEARNING_DAYS,
+    day_date,
     day_index,
     day_start_ts,
     is_working_day,
     to_plant_time,
 )
-from urjanetra.store.tables import alert, channel, event_log, motor, recommendation, waste_event
+from urjanetra.store.tables import (
+    alert,
+    channel,
+    event_log,
+    motor,
+    recommendation,
+    schedule_plan,
+    waste_event,
+)
 from urjanetra.workflow.decisions import (
     STATUS_EVENT,
     Actor,
     Decision,
     InvalidTransition,
     RecStatus,
+    current_params,
     decide,
     mark_done,
     status_as_of,
@@ -302,7 +312,9 @@ def _status_alert(
     machine = rec["target"] if rec["target"] in _language("en").names else "PLANT"
     values: dict[str, object] = {"action": rec["action_code"], "machine": machine}
     sent = 0
-    if status is RecStatus.PROPOSED:
+    if status is RecStatus.PROPOSED and rec["source_type"] == "schedule_plan":
+        sent += _plan_alert(conn, rec_id, ts, out)
+    elif status is RecStatus.PROPOSED:
         values |= {
             "kwh_per_day": rec["expected_kwh_per_day"],
             "inr_per_day": rec["expected_inr_per_day"],
@@ -315,6 +327,20 @@ def _status_alert(
     elif status is RecStatus.APPROVED:
         sent += _send_once(conn, "work_instruction", "operator", values, ts, rec_id, None, out)
     return sent
+
+
+def _plan_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | None) -> int:
+    """Tomorrow's melting plan for the supervisor's approval."""
+    plan_id = int(current_params(conn, rec_id)["plan_id"])
+    plan = conn.execute(select(schedule_plan).where(schedule_plan.c.id == plan_id)).mappings().one()
+    stored = json.loads(plan["plan_json"])
+    values = {
+        "plan_date": day_date(int(stored["day"])).strftime("%d.%m.%Y"),
+        "peak_share_pct": 100 * plan["peak_share"],
+        "habit_peak_share_pct": 100 * stored["habit_shares"]["peak"],
+        "inr_per_day": plan["habit_cost_inr"] - plan["plan_cost_inr"],
+    }
+    return _send_once(conn, "plan_for_approval", "supervisor", values, ts, rec_id, None, out)
 
 
 def _health_alert(

@@ -40,6 +40,7 @@ from urjanetra.store.tables import (
     motor_reading,
     reading_1min,
     recommendation,
+    schedule_plan,
     shift_energy,
     shift_production,
     sim_state,
@@ -101,6 +102,7 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     # A reply after the branch time has not been sent yet.
     conn.execute(update(alert).where(alert.c.reply_ts >= ts).values(reply_code=None, reply_ts=None))
     conn.execute(delete(recommendation).where(recommendation.c.created_ts >= ts))
+    conn.execute(delete(schedule_plan).where(schedule_plan.c.created_ts >= ts))
     conn.execute(delete(waste_event).where(waste_event.c.detected_ts >= ts))
     # An event that ended after the branch time was still open then.
     conn.execute(update(waste_event).where(waste_event.c.end_ts > ts).values(end_ts=None))

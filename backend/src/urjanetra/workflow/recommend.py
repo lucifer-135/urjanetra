@@ -19,11 +19,12 @@ from urjanetra.domain.config import PlantConfig
 from urjanetra.domain.time import LEARNING_DAYS, day_index
 from urjanetra.store.tables import recommendation
 from urjanetra.workflow.catalogue import ActionSpec, ApprovalLevel
-from urjanetra.workflow.constraints import ConstraintContext, check_action
+from urjanetra.workflow.constraints import ConstraintContext, ConstraintReport, check_action
 from urjanetra.workflow.decisions import (
     OPEN_STATUSES,
     Actor,
     RecStatus,
+    current_params,
     latest_status,
     record_status,
     status_as_of,
@@ -145,7 +146,7 @@ def recommend(
         level = finding.approval_level or spec.level
         open_id = _open_recommendation(conn, finding, level, ts)
         if open_id is not None:
-            _update_evidence(conn, open_id, finding, ts)
+            _update_evidence(conn, open_id, finding, spec, ctx, ts)
             ids.append(open_id)
             continue
         decided_id = _already_decided(conn, finding, ts)
@@ -208,20 +209,37 @@ def _already_decided(conn: Connection, finding: Finding, ts: int) -> int | None:
     return None
 
 
-def _update_evidence(conn: Connection, rec_id: int, finding: Finding, ts: int) -> None:
-    previous = conn.execute(
-        select(recommendation.c.expected_kwh_per_day).where(recommendation.c.id == rec_id)
-    ).scalar_one()
-    conn.execute(
-        update(recommendation)
-        .where(recommendation.c.id == rec_id)
-        .values(
-            expected_kwh_per_day=finding.expected_kwh_per_day,
-            expected_inr_per_day=finding.expected_inr_per_day,
+def _update_evidence(
+    conn: Connection,
+    rec_id: int,
+    finding: Finding,
+    spec: ActionSpec,
+    ctx: ConstraintContext,
+    ts: int,
+) -> None:
+    previous_kwh, previous_inr = conn.execute(
+        select(recommendation.c.expected_kwh_per_day, recommendation.c.expected_inr_per_day).where(
+            recommendation.c.id == rec_id
+        )
+    ).one()
+    params = {**current_params(conn, rec_id), **finding.params}
+    new_params = params != current_params(conn, rec_id)
+    values: dict[str, object] = {
+        "expected_kwh_per_day": finding.expected_kwh_per_day,
+        "expected_inr_per_day": finding.expected_inr_per_day,
+    }
+    if new_params:
+        # The finding brings new settings (a new melting plan, say), so they are checked again.
+        values["constraint_report_json"] = _report_json(check_action(spec, params, ctx))
+    conn.execute(update(recommendation).where(recommendation.c.id == rec_id).values(**values))
+    changed = any(
+        abs(new - old) > EVIDENCE_CHANGE_SHARE * max(abs(old), 1e-9)
+        for new, old in (
+            (finding.expected_kwh_per_day, previous_kwh),
+            (finding.expected_inr_per_day, previous_inr),
         )
     )
-    change = abs(finding.expected_kwh_per_day - previous)
-    if change <= EVIDENCE_CHANGE_SHARE * max(abs(previous), 1e-9):
+    if not (changed or new_params):
         return
     append_event(
         conn,
@@ -237,8 +255,20 @@ def _update_evidence(conn: Connection, rec_id: int, finding: Finding, ts: int) -
             "evidence": finding.evidence,
             "source_type": finding.source_type,
             "source_id": finding.source_id,
+            **({"params": params} if new_params else {}),
         },
         ts_wall=ts,
+    )
+
+
+def _report_json(report: ConstraintReport) -> str:
+    return json.dumps(
+        {
+            "passed": report.passed,
+            "results": [
+                {"name": r.name, "passed": r.passed, "message": r.message} for r in report.results
+            ],
+        }
     )
 
 
@@ -261,15 +291,7 @@ def _create(
             approval_level=level,
             expected_kwh_per_day=finding.expected_kwh_per_day,
             expected_inr_per_day=finding.expected_inr_per_day,
-            constraint_report_json=json.dumps(
-                {
-                    "passed": report.passed,
-                    "results": [
-                        {"name": r.name, "passed": r.passed, "message": r.message}
-                        for r in report.results
-                    ],
-                }
-            ),
+            constraint_report_json=_report_json(report),
             created_ts=ts,
         )
     )

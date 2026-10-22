@@ -1804,6 +1804,170 @@
           }
         }
       }
+    },
+    "/api/schedule/{plan_date}": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Get Plan",
+        "description": "The latest plan for `plan_date` made by the sim clock (or `as_of`).",
+        "operationId": "get_plan_api_schedule__plan_date__get",
+        "parameters": [
+          {
+            "name": "plan_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Plan Date"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePlanInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/schedule/{plan_date}/optimise": {
+      "post": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Optimise",
+        "description": "Plan a coming working day now, with the full 20 seconds (Live mode only).",
+        "operationId": "optimise_api_schedule__plan_date__optimise_post",
+        "parameters": [
+          {
+            "name": "plan_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Plan Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SchedulePlanInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2560,6 +2724,34 @@
         ],
         "title": "MachineSeries"
       },
+      "MarginInfo": {
+        "properties": {
+          "limit": {
+            "type": "string",
+            "title": "Limit"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "smallest_margin": {
+            "type": "number",
+            "title": "Smallest Margin"
+          },
+          "at_slot": {
+            "type": "integer",
+            "title": "At Slot"
+          }
+        },
+        "type": "object",
+        "required": [
+          "limit",
+          "value",
+          "smallest_margin",
+          "at_slot"
+        ],
+        "title": "MarginInfo"
+      },
       "ModeRequest": {
         "properties": {
           "mode": {
@@ -2671,6 +2863,58 @@
           "alarm_mm_s"
         ],
         "title": "MotorInfo"
+      },
+      "PlannedHeatInfo": {
+        "properties": {
+          "heat_no": {
+            "type": "integer",
+            "title": "Heat No"
+          },
+          "furnace": {
+            "type": "string",
+            "title": "Furnace"
+          },
+          "alloy": {
+            "type": "string",
+            "enum": [
+              "grey",
+              "sg"
+            ],
+            "title": "Alloy"
+          },
+          "charge_t": {
+            "type": "number",
+            "title": "Charge T"
+          },
+          "start_ts": {
+            "type": "integer",
+            "title": "Start Ts"
+          },
+          "start_slot": {
+            "type": "integer",
+            "title": "Start Slot"
+          },
+          "melt_slots": {
+            "type": "integer",
+            "title": "Melt Slots"
+          },
+          "hold_slots": {
+            "type": "integer",
+            "title": "Hold Slots"
+          }
+        },
+        "type": "object",
+        "required": [
+          "heat_no",
+          "furnace",
+          "alloy",
+          "charge_t",
+          "start_ts",
+          "start_slot",
+          "melt_slots",
+          "hold_slots"
+        ],
+        "title": "PlannedHeatInfo"
       },
       "PlantInfo": {
         "properties": {
@@ -2952,6 +3196,139 @@
           "status"
         ],
         "title": "RecommendationInfo"
+      },
+      "SchedulePlanInfo": {
+        "properties": {
+          "plan_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Plan Date"
+          },
+          "day": {
+            "type": "integer",
+            "title": "Day"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "optimal",
+              "feasible",
+              "infeasible"
+            ],
+            "title": "Status"
+          },
+          "explanation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation"
+          },
+          "created_ts": {
+            "type": "integer",
+            "title": "Created Ts"
+          },
+          "plan_cost_inr": {
+            "type": "number",
+            "title": "Plan Cost Inr"
+          },
+          "habit_cost_inr": {
+            "type": "number",
+            "title": "Habit Cost Inr"
+          },
+          "heats": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedHeatInfo"
+            },
+            "type": "array",
+            "title": "Heats"
+          },
+          "habit_heats": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedHeatInfo"
+            },
+            "type": "array",
+            "title": "Habit Heats"
+          },
+          "shares": {
+            "$ref": "#/components/schemas/TariffShares"
+          },
+          "habit_shares": {
+            "$ref": "#/components/schemas/TariffShares"
+          },
+          "margins": {
+            "items": {
+              "$ref": "#/components/schemas/MarginInfo"
+            },
+            "type": "array",
+            "title": "Margins"
+          },
+          "kw_by_slot": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Kw By Slot"
+          },
+          "recommendation_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Id"
+          },
+          "recommendation_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "proposed",
+                  "informed",
+                  "blocked",
+                  "approved",
+                  "rejected",
+                  "deferred",
+                  "in_effect",
+                  "verified",
+                  "drifting",
+                  "reverted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_date",
+          "day",
+          "status",
+          "explanation",
+          "created_ts",
+          "plan_cost_inr",
+          "habit_cost_inr",
+          "heats",
+          "habit_heats",
+          "shares",
+          "habit_shares",
+          "margins",
+          "kw_by_slot",
+          "recommendation_id",
+          "recommendation_status"
+        ],
+        "title": "SchedulePlanInfo"
       },
       "SeekRequest": {
         "properties": {
@@ -3277,6 +3654,29 @@
           "price_inr_per_kwh"
         ],
         "title": "TariffSegmentInfo"
+      },
+      "TariffShares": {
+        "properties": {
+          "peak": {
+            "type": "number",
+            "title": "Peak"
+          },
+          "solar": {
+            "type": "number",
+            "title": "Solar"
+          },
+          "normal": {
+            "type": "number",
+            "title": "Normal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "peak",
+          "solar",
+          "normal"
+        ],
+        "title": "TariffShares"
       },
       "WasteEventInfo": {
         "properties": {

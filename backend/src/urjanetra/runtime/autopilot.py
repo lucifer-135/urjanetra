@@ -7,7 +7,7 @@ its action and target that can take the step at that time.
 
 from sqlalchemy import Connection, select
 
-from urjanetra.domain.time import day_start_ts, minutes_since_midnight
+from urjanetra.domain.time import day_index, day_start_ts, is_working_day, minutes_since_midnight
 from urjanetra.runtime.pipeline import RuntimeContext
 from urjanetra.sim.scenario import ScriptedDecision
 from urjanetra.store.tables import recommendation
@@ -29,9 +29,10 @@ STEP_STATUSES = {
 
 def apply_scripted_decisions(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[str]:
     """Apply the steps due in [start_ts, end_ts); describe the ones with nothing to act on."""
+    steps = list(ctx.scenario.scripted_decisions) + _plan_approvals(ctx, start_ts, end_ts)
     due = sorted(
         (step_ts(step), index, step)
-        for index, step in enumerate(ctx.scenario.scripted_decisions)
+        for index, step in enumerate(steps)
         if start_ts <= step_ts(step) < end_ts
     )
     skipped = []
@@ -60,6 +61,17 @@ def apply_scripted_decisions(ctx: RuntimeContext, start_ts: int, end_ts: int) ->
                 ts_wall=ts,
             )
     return skipped
+
+
+def _plan_approvals(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[ScriptedDecision]:
+    """The supervisor approves each next-day melting plan (A6) from the scenario's first day."""
+    approval = ctx.scenario.daily_plan_approval
+    days = range(max(approval.from_day, day_index(start_ts)), day_index(end_ts - 1) + 1)
+    return [
+        ScriptedDecision(day=day, time=approval.time, step="approve", action="A6")
+        for day in days
+        if is_working_day(day)
+    ]
 
 
 def step_ts(step: ScriptedDecision) -> int:

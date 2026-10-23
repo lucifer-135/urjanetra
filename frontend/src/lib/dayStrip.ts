@@ -4,7 +4,14 @@ import type { HeatDto, PlannedHeatDto, TariffSegmentDto } from "../api/types";
 import { plantMinuteOfDay } from "./format";
 
 export type TariffSlot = TariffSegmentDto["slot"];
-export type Segment = { startMin: number; endMin: number; slot: TariffSlot; label: string };
+export type Segment = {
+  startMin: number;
+  endMin: number;
+  slot: TariffSlot;
+  /** Rupees per kWh in this segment. */
+  price: number;
+  label: string;
+};
 
 /** A heat on the strip: one that ran, or one the approved plan still has to run. */
 export type StripHeat = {
@@ -48,6 +55,7 @@ export function tariffSegments(slots: TariffSegmentDto[]): Segment[] {
       startMin: segment.start_minute,
       endMin: segment.end_minute,
       slot: segment.slot,
+      price: segment.price_inr_per_kwh,
       label: `${SLOT_NAMES[segment.slot]}, ₹${segment.price_inr_per_kwh.toFixed(2)} per kWh`,
     }));
 }
@@ -127,12 +135,20 @@ export function heatBlocks(heats: StripHeat[], dayStartTs: number): Block[] {
  * A heat counts in the tariff hours where the middle of its melting falls, since melting draws
  * most of its energy.
  */
-export function stripSummary(heats: StripHeat[], segments: Segment[], nowTs: number): string {
+export function stripSummary(
+  heats: StripHeat[],
+  segments: Segment[],
+  nowTs: number,
+  dayLabel = "Today",
+): string {
   const done = heats.filter((heat) => !heat.planned);
   const toCome = heats.filter((heat) => heat.planned && endTs(heat) > nowTs);
-  if (done.length === 0 && toCome.length === 0) return "Today: no heats yet.";
+  if (done.length === 0 && toCome.length === 0) return `${dayLabel}: no heats yet.`;
 
-  let text = done.length === 0 ? "Today: no heats done yet." : `Today: ${count(done.length)} done`;
+  let text =
+    done.length === 0
+      ? `${dayLabel}: no heats done yet.`
+      : `${dayLabel}: ${count(done.length)} done`;
   if (done.length > 0) {
     const bySlot = SUMMARY_SLOTS.map((slot) => ({
       slot,
@@ -158,8 +174,12 @@ export function heatDescription(heat: StripHeat): string {
 }
 
 export function slotOf(minute: number, segments: Segment[]): TariffSlot {
-  const segment = segments.find((s) => s.startMin <= minute && minute < s.endMin);
-  return segment === undefined ? "normal" : segment.slot;
+  return segmentAt(minute, segments)?.slot ?? "normal";
+}
+
+/** The tariff segment that holds a minute of the day. */
+export function segmentAt(minute: number, segments: Segment[]): Segment | undefined {
+  return segments.find((s) => s.startMin <= minute && minute < s.endMin);
 }
 
 function endTs(heat: StripHeat): number {

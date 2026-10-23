@@ -3,7 +3,7 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, usePlant, useSim } from "../api/queries";
 import type { PlannedHeatDto } from "../api/types";
 import { stripHeats, tariffSegments } from "../lib/dayStrip";
-import { plantMidnight } from "../lib/format";
+import { formatPlantDate, plantMidnight } from "../lib/format";
 import { DayStrip } from "./DayStrip";
 
 const DAY_SECONDS = 86_400;
@@ -11,13 +11,17 @@ const DAY_SECONDS = 86_400;
 const PLAN_IN_FORCE = new Set(["in_effect", "verified", "drifting"]);
 
 /** The day strip for the simulated day: the heats so far and the approved plan's heats to come. */
-export function TodayStrip({ animate = false }: { animate?: boolean }) {
+/**
+ * The day strip for the simulated day, or for an earlier `date` (YYYY-MM-DD) when one is given.
+ */
+export function TodayStrip({ animate = false, date }: { animate?: boolean; date?: string }) {
   const sim = useSim().data;
   const plant = usePlant().data;
-  const dayStart = sim === undefined ? 0 : plantMidnight(sim.date);
+  const day = date ?? sim?.date;
+  const dayStart = day === undefined ? 0 : plantMidnight(day);
 
   const heats = useQuery({
-    queryKey: simQueryKey(sim, "heats", sim?.date),
+    queryKey: simQueryKey(sim, "heats", day),
     enabled: sim !== undefined,
     queryFn: () =>
       apiGet("/api/heats", {
@@ -27,9 +31,9 @@ export function TodayStrip({ animate = false }: { animate?: boolean }) {
   // Melting plans start with the improvement phase, so learning days have none to ask for.
   const planExpected = sim?.phase === "improving";
   const plan = useQuery({
-    queryKey: simQueryKey(sim, "plan-heats", sim?.date),
+    queryKey: simQueryKey(sim, "plan-heats", day),
     enabled: planExpected,
-    queryFn: () => approvedPlanHeats(sim?.date ?? "", sim?.now_ts ?? 0),
+    queryFn: () => approvedPlanHeats(day ?? "", sim?.now_ts ?? 0),
   });
 
   const error = heats.error ?? plan.error;
@@ -55,6 +59,7 @@ export function TodayStrip({ animate = false }: { animate?: boolean }) {
       dayStartTs={dayStart}
       nowTs={sim.now_ts}
       animate={animate}
+      dayLabel={day === sim.date ? "Today" : formatPlantDate(dayStart)}
     />
   );
 }

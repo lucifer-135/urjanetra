@@ -1,11 +1,29 @@
-import type { ReactElement } from "react";
+import { lazy, Suspense, type ReactElement } from "react";
 import type { RouteObject } from "react-router";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { OverviewPage } from "../pages/OverviewPage";
 import { AppShell, SCREENS } from "./AppShell";
 
 // Each screen's page replaces its placeholder in Tasks 22-27.
+// The chart pages load on first visit, so ECharts is not in the first download.
+const EnergyPage = lazy(() =>
+  import("../pages/EnergyPage").then((module) => ({ default: module.EnergyPage })),
+);
+const FurnacePage = lazy(() =>
+  import("../pages/FurnacePage").then((module) => ({ default: module.FurnacePage })),
+);
+
 const PAGES: Record<string, ReactElement> = {
+  "/energy": (
+    <Suspense fallback={<PageLoading />}>
+      <EnergyPage />
+    </Suspense>
+  ),
+  "/furnace": (
+    <Suspense fallback={<PageLoading />}>
+      <FurnacePage />
+    </Suspense>
+  ),
   "/approvals": <ApprovalsPage />,
 };
 
@@ -35,6 +53,16 @@ function ScreenPlaceholder({ title }: { title: string }) {
       </h1>
       <p className="mt-2 max-w-[72ch] text-lichen">This screen is not built yet.</p>
     </section>
+  );
+}
+
+function PageLoading() {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading"
+      className="h-80 animate-pulse rounded-panel bg-rule/60"
+    />
   );
 }
 

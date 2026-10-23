@@ -2,6 +2,8 @@ import type {
   ConstraintReportDto,
   HeatDto,
   KpiSummaryDto,
+  MachineHealthDto,
+  MotorHealthDayDto,
   MvDayDto,
   MvSummaryDto,
   PlannedHeatDto,
@@ -297,5 +299,28 @@ export function schedulePlan(overrides: Partial<SchedulePlanDto> = {}): Schedule
     recommendation_id: 50,
     recommendation_status: "proposed",
     ...overrides,
+  };
+}
+
+export function machine(
+  state: MotorHealthDayDto["state"],
+  overrides: Partial<MotorHealthDayDto> = {},
+): MachineHealthDto {
+  const latest: MotorHealthDayDto = {
+    date: "2026-03-10",
+    score: state === "learning" ? null : state === "healthy" ? 92 : 48,
+    state,
+    days_to_alarm: state === "warning" ? 9.4 : null,
+    vib_median_mm_s: state === "warning" ? 3.1 : 1.8,
+    ...overrides,
+  };
+  return {
+    motor_id: "M-SAND",
+    name: "Sand mixer motor",
+    channel: "SAND",
+    warn_mm_s: 2.8,
+    alarm_mm_s: 4.5,
+    latest,
+    history: [latest],
   };
 }

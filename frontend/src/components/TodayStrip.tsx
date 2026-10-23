@@ -10,9 +10,9 @@ const DAY_SECONDS = 86_400;
 // The plant follows a melting plan only once the supervisor has approved it.
 const PLAN_IN_FORCE = new Set(["in_effect", "verified", "drifting"]);
 
-/** The day strip for the simulated day: the heats so far and the approved plan's heats to come. */
 /**
- * The day strip for the simulated day, or for an earlier `date` (YYYY-MM-DD) when one is given.
+ * The day strip for the simulated day, or for an earlier `date` (YYYY-MM-DD): the heats so far
+ * and the approved plan's heats to come.
  */
 export function TodayStrip({ animate = false, date }: { animate?: boolean; date?: string }) {
   const sim = useSim().data;

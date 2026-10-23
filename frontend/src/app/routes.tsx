@@ -13,6 +13,12 @@ const EnergyPage = lazy(() =>
 const FurnacePage = lazy(() =>
   import("../pages/FurnacePage").then((module) => ({ default: module.FurnacePage })),
 );
+const MachinesPage = lazy(() =>
+  import("../pages/MachinesPage").then((module) => ({ default: module.MachinesPage })),
+);
+const SavingsPage = lazy(() =>
+  import("../pages/SavingsPage").then((module) => ({ default: module.SavingsPage })),
+);
 
 const PAGES: Record<string, ReactElement> = {
   "/energy": (
@@ -27,6 +33,16 @@ const PAGES: Record<string, ReactElement> = {
   ),
   "/approvals": <ApprovalsPage />,
   "/melting-plan": <MeltingPlanPage />,
+  "/machines": (
+    <Suspense fallback={<PageLoading />}>
+      <MachinesPage />
+    </Suspense>
+  ),
+  "/savings": (
+    <Suspense fallback={<PageLoading />}>
+      <SavingsPage />
+    </Suspense>
+  ),
 };
 
 export const appRoutes: RouteObject[] = [

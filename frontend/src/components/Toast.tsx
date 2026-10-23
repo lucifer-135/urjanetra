@@ -10,11 +10,12 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
     return () => window.clearTimeout(timer);
   }, [message, onDone]);
 
+  // Above the demo dock, and on phones above the tab bar and the dock's button.
   return (
     <div
       role="status"
       aria-live="polite"
-      className="pointer-events-none fixed inset-x-4 bottom-20 z-50 flex justify-center md:bottom-6"
+      className="pointer-events-none fixed inset-x-4 bottom-32 z-50 flex justify-center md:bottom-20"
     >
       {message !== null && (
         <p className="pointer-events-auto max-w-[72ch] rounded-panel bg-forest px-4 py-3 text-paper shadow-lg">

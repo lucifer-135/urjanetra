@@ -1,5 +1,5 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 
 type DecisionDialogProps = {
   open: boolean;
@@ -9,6 +9,7 @@ type DecisionDialogProps = {
   /** When set, the dialog asks for a reason and cannot be confirmed without one. */
   reasonLabel?: string;
   confirmLabel: string;
+  cancelLabel?: string;
   pending: boolean;
   onConfirm: (reason: string | null) => void;
 };
@@ -21,11 +22,13 @@ export function DecisionDialog({
   description,
   reasonLabel,
   confirmLabel,
+  cancelLabel = "Cancel",
   pending,
   onConfirm,
 }: DecisionDialogProps) {
   const [reason, setReason] = useState("");
   const reasonId = useId();
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const needsReason = reasonLabel !== undefined;
   const ready = !pending && (!needsReason || reason.trim() !== "");
 
@@ -38,10 +41,16 @@ export function DecisionDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-forest/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40" />
         <Dialog.Content
           aria-describedby={undefined}
-          className="fixed top-1/2 left-1/2 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg"
+          onOpenAutoFocus={(event) => {
+            // Without a reason to type, focus starts on the safe choice, so Enter does not reset.
+            if (needsReason) return;
+            event.preventDefault();
+            cancelRef.current?.focus();
+          }}
+          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg"
         >
           <Dialog.Title className="font-display text-[21px] leading-7 font-semibold">
             {title}
@@ -76,8 +85,11 @@ export function DecisionDialog({
               >
                 {confirmLabel}
               </button>
-              <Dialog.Close className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest">
-                Cancel
+              <Dialog.Close
+                ref={cancelRef}
+                className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
+              >
+                {cancelLabel}
               </Dialog.Close>
             </div>
           </form>

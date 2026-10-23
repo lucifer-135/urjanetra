@@ -14,6 +14,7 @@ import {
 import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { usePlant, useSim } from "../api/queries";
+import { DemoDock } from "../components/DemoDock";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
 import { TariffRibbon } from "../components/TariffRibbon";
@@ -52,13 +53,14 @@ export function AppShell() {
           <SimulatedNotice />
           <main
             id="content"
-            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-24 md:px-8 md:pb-8"
+            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-36 md:px-8 md:pb-24"
           >
             <Outlet />
           </main>
         </div>
       </div>
       <PhoneTabBar />
+      <DemoDock />
     </Tooltip.Provider>
   );
 }

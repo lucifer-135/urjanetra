@@ -1,0 +1,128 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { SimStatusDto } from "../api/types";
+import { CHAPTERS, jsonResponse, SIM_DAY_66, stubApi } from "../test/fixtures";
+import { DemoDock } from "./DemoDock";
+
+const STORY: SimStatusDto = { ...SIM_DAY_66, chapters: CHAPTERS };
+const LIVE: SimStatusDto = { ...STORY, mode: "live" };
+
+function renderDock(sim: SimStatusDto = STORY) {
+  const posts: { path: string; body: string }[] = [];
+  const answer = (path: string) => (init: RequestInit | undefined) => {
+    posts.push({ path, body: String(init?.body) });
+    return Promise.resolve(jsonResponse(sim));
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      stubApi(
+        { "/api/sim": sim },
+        Object.fromEntries(
+          ["/api/sim/seek", "/api/sim/step", "/api/sim/mode", "/api/sim/reset"].map((path) => [
+            path,
+            answer(path),
+          ]),
+        ),
+      ),
+    ),
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <DemoDock />
+    </QueryClientProvider>,
+  );
+  return { posts };
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+describe("DemoDock", () => {
+  it("lists the nine chapters and moves the story to the one chosen", async () => {
+    const user = userEvent.setup();
+    const { posts } = renderDock();
+
+    await user.click(await screen.findByRole("button", { name: "Chapters" }));
+    const menu = screen.getByRole("list", { name: "Chapters" });
+    expect(
+      within(menu)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual([
+      "Day 1: The kit is installed and baseline learning starts.",
+      "Day 7: The compressor was left on all Sunday.",
+      "Day 29: Improvement starts.",
+      "Day 32: The first Time-of-Day melting plan.",
+      "Day 38: A new air leak is found.",
+      "Day 49: The sand plant was left on and is switched off.",
+      "Day 66: A bearing warning on the sand mixer motor.",
+      "Day 82: The guardrail catches a rise in rejects.",
+      "Day 112: The verified-savings report.",
+    ]);
+    await user.click(
+      within(menu).getByRole("button", { name: "Day 38: A new air leak is found." }),
+    );
+
+    expect(posts).toEqual([{ path: "/api/sim/seek", body: '{"day":38}' }]);
+  });
+
+  it("shows the day as Day 66 of 112", async () => {
+    renderDock();
+
+    expect(await screen.findByText("Day 66 of 112")).toBeInTheDocument();
+  });
+
+  it("asks before resetting the demo", async () => {
+    const user = userEvent.setup();
+    const { posts } = renderDock();
+
+    await user.click(await screen.findByRole("button", { name: "Reset demo" }));
+    let dialog = screen.getByRole("dialog");
+    expect(within(dialog).getByRole("button", { name: "Reset demo" })).toBeInTheDocument();
+    // Focus starts on the safe choice, so pressing Enter does not reset the demo.
+    expect(within(dialog).getByRole("button", { name: "Keep current state" })).toHaveFocus();
+    await user.click(within(dialog).getByRole("button", { name: "Keep current state" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(posts).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Reset demo" }));
+    dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Reset demo" }));
+    expect(posts).toEqual([{ path: "/api/sim/reset", body: "undefined" }]);
+  });
+
+  it("steps the clock forward in Live mode only", async () => {
+    const user = userEvent.setup();
+    const { posts } = renderDock(LIVE);
+
+    await user.click(await screen.findByRole("button", { name: "+1 hour" }));
+    await user.click(screen.getByRole("button", { name: "+1 day" }));
+
+    expect(posts).toEqual([
+      { path: "/api/sim/step", body: '{"minutes":60}' },
+      { path: "/api/sim/step", body: '{"minutes":1440}' },
+    ]);
+  });
+
+  it("has no step buttons in Story mode", async () => {
+    renderDock();
+
+    await screen.findByRole("button", { name: "Chapters" });
+    expect(screen.queryByRole("button", { name: "+1 hour" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "+1 day" })).not.toBeInTheDocument();
+  });
+
+  it("switches the story to Live mode", async () => {
+    const user = userEvent.setup();
+    const { posts } = renderDock();
+
+    await user.click(await screen.findByRole("radio", { name: "Live" }));
+
+    expect(posts).toEqual([{ path: "/api/sim/mode", body: '{"mode":"live"}' }]);
+  });
+});

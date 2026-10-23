@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactElement } from "react";
 import type { RouteObject } from "react-router";
+import { AlertsPage } from "../pages/AlertsPage";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { MeltingPlanPage } from "../pages/MeltingPlanPage";
 import { OverviewPage } from "../pages/OverviewPage";
@@ -43,6 +44,7 @@ const PAGES: Record<string, ReactElement> = {
       <SavingsPage />
     </Suspense>
   ),
+  "/alerts": <AlertsPage />,
 };
 
 export const appRoutes: RouteObject[] = [

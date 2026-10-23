@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "./client";
-import type { DecisionRequestDto, SimStatusDto } from "./types";
+import type { AlertReplyRequestDto, DecisionRequestDto, SimStatusDto } from "./types";
 
 // In Live mode the server moves the clock, so the dashboard asks for it every 5 seconds.
 const LIVE_POLL_MS = 5_000;
@@ -67,5 +67,66 @@ export function useDecision() {
       Promise.all(
         CHANGED_BY_A_DECISION.map((key) => client.invalidateQueries({ queryKey: [key] })),
       ),
+  });
+}
+
+export type ReplyInput = {
+  alertId: number;
+  code: AlertReplyRequestDto["code"];
+  reason?: string;
+};
+
+/**
+ * A numbered reply to an alert, as if sent from the phone (Live mode only, server side). The
+ * server applies it through the decision path, so it changes what a decision changes.
+ */
+export function useAlertReply() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ alertId, code, reason }: ReplyInput) =>
+      apiPost("/api/alerts/{alert_id}/reply", reason === undefined ? { code } : { code, reason }, {
+        path: { alert_id: alertId },
+      }),
+    onSuccess: () =>
+      Promise.all(
+        CHANGED_BY_A_DECISION.map((key) => client.invalidateQueries({ queryKey: [key] })),
+      ),
+  });
+}
+
+export type SimMove =
+  | { kind: "seek"; day: number }
+  | { kind: "step"; minutes: number }
+  | { kind: "live" }
+  | { kind: "reset" };
+
+function moveSim(move: SimMove) {
+  switch (move.kind) {
+    case "seek":
+      return apiPost("/api/sim/seek", { day: move.day });
+    case "step":
+      return apiPost("/api/sim/step", { minutes: move.minutes });
+    case "live":
+      return apiPost("/api/sim/mode", { mode: "live" });
+    case "reset":
+      return apiPost("/api/sim/reset", undefined);
+  }
+}
+
+/** Moves the simulation clock from the demo dock. Every data query follows the new clock. */
+export function useSimControl() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: moveSim,
+    onSuccess: async (status, move) => {
+      client.setQueryData(["sim"], status);
+      // A reset replaces the Live-mode history, possibly at the same clock time, so the clock in
+      // the query keys alone would keep the old data on screen.
+      if (move.kind === "reset") {
+        await client.invalidateQueries({
+          predicate: (query) => query.queryKey[0] !== "sim" && query.queryKey[0] !== "plant",
+        });
+      }
+    },
   });
 }

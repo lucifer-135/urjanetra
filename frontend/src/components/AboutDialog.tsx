@@ -7,8 +7,8 @@ export function AboutDialog() {
         About this demo
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 bg-forest/40" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg">
           <Dialog.Title className="font-display text-[21px] leading-7 font-semibold">
             About this demo
           </Dialog.Title>

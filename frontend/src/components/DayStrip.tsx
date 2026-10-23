@@ -28,6 +28,8 @@ type DayStripProps = {
   animate?: boolean;
   /** How the summary names the day: "Today", or the date of a past day. */
   dayLabel?: string;
+  /** A summary to use instead of the heats done and planned, such as a plan's. */
+  summary?: string;
 };
 
 /** One plant day: tariff bands, a lane per furnace with its heats, and the now line. */
@@ -38,12 +40,13 @@ export function DayStrip({
   nowTs,
   animate = false,
   dayLabel = "Today",
+  summary: summaryText,
 }: DayStripProps) {
   const reduceMotion = usePrefersReducedMotion();
   const fill = animate && !reduceMotion;
   const blocks = heatBlocks(heats, dayStartTs);
   const lanes = Math.max(MIN_LANES, ...blocks.map((block) => block.lane + 1));
-  const summary = stripSummary(heats, segments, nowTs, dayLabel);
+  const summary = summaryText ?? stripSummary(heats, segments, nowTs, dayLabel);
   const nowMin = (nowTs - dayStartTs) / 60;
   const showNow = nowMin >= 0 && nowMin <= DAY_MINUTES;
   const scroller = useCentredOn(showNow ? nowMin / DAY_MINUTES : null);

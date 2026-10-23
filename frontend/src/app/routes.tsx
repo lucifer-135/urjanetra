@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactElement } from "react";
 import type { RouteObject } from "react-router";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
+import { MeltingPlanPage } from "../pages/MeltingPlanPage";
 import { OverviewPage } from "../pages/OverviewPage";
 import { AppShell, SCREENS } from "./AppShell";
 
@@ -25,6 +26,7 @@ const PAGES: Record<string, ReactElement> = {
     </Suspense>
   ),
   "/approvals": <ApprovalsPage />,
+  "/melting-plan": <MeltingPlanPage />,
 };
 
 export const appRoutes: RouteObject[] = [

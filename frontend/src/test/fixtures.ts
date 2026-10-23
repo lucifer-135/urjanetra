@@ -8,6 +8,7 @@ import type {
   PlantDto,
   RecommendationDetailDto,
   RecommendationDto,
+  SchedulePlanDto,
   SimStatusDto,
   TariffSegmentDto,
 } from "../api/types";
@@ -245,6 +246,56 @@ export function recommendationDetail(
         payload: { status: "proposed" },
       },
     ],
+    ...overrides,
+  };
+}
+
+// Live mode on Wednesday 4 February (day 31) at 19:00, after Thursday's plan was made.
+export const SIM_LIVE_DAY_31_EVENING: SimStatusDto = {
+  ...SIM_DAY_66,
+  mode: "live",
+  now_ts: DAY_START - 35 * 86_400 + 19 * 3600,
+  day: 31,
+  week: 5,
+  date: "2026-02-04",
+};
+
+const THURSDAY = DAY_START - 34 * 86_400;
+
+function plannedAt(no: number, furnace: string, startMinute: number): PlannedHeatDto {
+  return {
+    heat_no: no,
+    furnace,
+    alloy: "grey",
+    charge_t: 1,
+    start_ts: THURSDAY + startMinute * 60,
+    start_slot: startMinute / 15,
+    melt_slots: 4,
+    hold_slots: 1,
+  };
+}
+
+export function schedulePlan(overrides: Partial<SchedulePlanDto> = {}): SchedulePlanDto {
+  return {
+    plan_date: "2026-02-05",
+    day: 32,
+    status: "optimal",
+    explanation: null,
+    created_ts: SIM_LIVE_DAY_31_EVENING.now_ts - 3600,
+    plan_cost_inr: 45_595.1,
+    habit_cost_inr: 50_265.9,
+    heats: [plannedAt(1, "F1", 540), plannedAt(2, "F2", 600), plannedAt(3, "F1", 660)],
+    habit_heats: [plannedAt(1, "F1", 390), plannedAt(2, "F2", 720), plannedAt(3, "F1", 1110)],
+    shares: { peak: 0.04, solar: 0.62, normal: 0.34 },
+    habit_shares: { peak: 0.277, solar: 0.35, normal: 0.373 },
+    margins: [
+      { limit: "demand_limit_kw", value: 1187, smallest_margin: 163.7, at_slot: 43 },
+      { limit: "mould_store_t", value: 3, smallest_margin: 0.42, at_slot: 40 },
+      { limit: "crew_shift_A", value: 5, smallest_margin: 0, at_slot: 24 },
+    ],
+    kw_by_slot: [],
+    recommendation_id: 50,
+    recommendation_status: "proposed",
     ...overrides,
   };
 }

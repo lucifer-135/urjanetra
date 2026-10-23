@@ -44,8 +44,14 @@ export type DecisionInput = {
   name: string;
 };
 
-// A decision changes statuses, alerts and, once in effect, the plant's KPIs.
-const CHANGED_BY_A_DECISION = ["recommendations", "recommendation", "kpis", "alerts"] as const;
+// A decision changes statuses, alerts, a melting plan's status and, once in effect, the KPIs.
+const CHANGED_BY_A_DECISION = [
+  "recommendations",
+  "recommendation",
+  "kpis",
+  "alerts",
+  "schedule",
+] as const;
 
 /** The supervisor's decision on a recommendation (Live mode only, server side). */
 export function useDecision() {

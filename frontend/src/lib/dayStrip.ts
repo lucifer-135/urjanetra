@@ -149,16 +149,26 @@ export function stripSummary(
     done.length === 0
       ? `${dayLabel}: no heats done yet.`
       : `${dayLabel}: ${count(done.length)} done`;
-  if (done.length > 0) {
-    const bySlot = SUMMARY_SLOTS.map((slot) => ({
-      slot,
-      heats: done.filter((heat) => slotOf(meltMiddleMinute(heat), segments) === slot).length,
-    })).filter(({ heats }) => heats > 0);
-    const parts = bySlot.map(({ slot, heats }) => `${heats} in ${slot} hours`);
-    text += parts.length > 0 ? ` (${parts.join(", ")}).` : ".";
-  }
+  if (done.length > 0) text += `${bySlotText(done, segments)}.`;
   if (toCome.length > 0) text += ` ${count(toCome.length)} planned.`;
   return text;
+}
+
+/** "Proposed plan: 11 heats (1 in peak hours, 9 in solar hours, 1 in normal hours)." */
+export function planSummary(label: string, heats: StripHeat[], segments: Segment[]): string {
+  if (heats.length === 0) return `${label}: no heats.`;
+  return `${label}: ${count(heats.length)}${bySlotText(heats, segments)}.`;
+}
+
+/** " (2 in peak hours, 4 in solar hours)", by where the middle of each heat's melting falls. */
+function bySlotText(heats: StripHeat[], segments: Segment[]): string {
+  const parts = SUMMARY_SLOTS.map((slot) => ({
+    slot,
+    heats: heats.filter((heat) => slotOf(meltMiddleMinute(heat), segments) === slot).length,
+  }))
+    .filter(({ heats: inSlot }) => inSlot > 0)
+    .map(({ slot, heats: inSlot }) => `${inSlot} in ${slot} hours`);
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
 }
 
 /** "Heat 3 on furnace 1. SG iron, 0.98 t. Melting 52 minutes, holding 15 minutes. ..." */

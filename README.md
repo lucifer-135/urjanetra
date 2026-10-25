@@ -13,6 +13,7 @@ This repository holds the Phase 2 prototype for the Schneider Electric Yuva Yodh
 | `backend/` | Python 3.12 package `urjanetra` (managed with uv) |
 | `frontend/` | React, TypeScript and Vite dashboard |
 | `deploy/` | Container for the hosted demo, Hugging Face Space card, and the Docker Compose edge demo |
+| `render.yaml` | Render Blueprint that runs the hosted demo |
 | `docs/` | Evaluation results and submission guides |
 | `.github/workflows/ci.yml` | Lint, type checks, tests and build on every push |
 
@@ -46,7 +47,7 @@ Copy `.env.example` to `.env` when a task needs one of its settings. Never commi
 
 ## Hosted demo
 
-The hosted demo is one container. FastAPI serves the API and the built dashboard on port 7860, and the story is seeded while the image is built (about five minutes), so the container starts in seconds. Build and run it from the repository root:
+The hosted demo is one container. FastAPI serves the API and the built dashboard on port 7860 (or the port in `PORT`), and the story is seeded while the image is built (about five minutes), so the container starts in seconds. Build and run it from the repository root:
 
 ```bash
 docker build -f deploy/Dockerfile -t urjanetra .
@@ -58,7 +59,9 @@ docker run --rm -p 7860:7860 urjanetra
 
 Then open http://localhost:7860. Everyone who opens the demo shares one state; "Reset demo" brings back the seeded story at day 66.
 
-The Hugging Face Space (Docker SDK) builds the same image. The Space repository holds `deploy/hf-space/README.md` as its `README.md` (the Space settings), `deploy/Dockerfile` as its `Dockerfile`, `.dockerignore`, `backend/` and `frontend/`.
+The public demo runs on Render's free web service, set up by [`render.yaml`](render.yaml). Render builds `deploy/Dockerfile` for each commit on `main` once CI has passed on it; a deploy takes about eight minutes, most of it seeding. A free service sleeps after 15 minutes without visitors. The next visit wakes it in about a minute, and the dashboard says so while it waits. Waking starts the story again at day 66, so decisions made in Live mode do not outlast a sleep.
+
+`deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
 
 ## Edge demo
 

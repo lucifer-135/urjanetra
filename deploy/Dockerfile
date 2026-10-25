@@ -40,4 +40,5 @@ USER demo
 RUN /opt/venv/bin/urjanetra seed --out /app/data
 
 EXPOSE 7860
-CMD ["/opt/venv/bin/urjanetra", "serve", "--host", "0.0.0.0", "--port", "7860"]
+# Hosts such as Render name the port in PORT; without it the demo listens on 7860.
+CMD ["sh", "-c", "exec /opt/venv/bin/urjanetra serve --host 0.0.0.0 --port \"${PORT:-7860}\""]

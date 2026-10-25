@@ -1,0 +1,15 @@
+# Render Blueprint for the hosted demo (README.md, "Hosted demo"). Render builds
+# deploy/Dockerfile from the repository root and runs it on the free web service plan.
+services:
+  - type: web
+    name: urjanetra
+    runtime: docker
+    plan: free
+    # The Render region closest to the team and the judges in India.
+    region: singapore
+    branch: main
+    dockerfilePath: ./deploy/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    # A new commit on main is deployed only after CI has passed on it.
+    autoDeployTrigger: checksPass

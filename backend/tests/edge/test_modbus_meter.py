@@ -1,5 +1,4 @@
 import asyncio
-import socket
 import threading
 import time
 from collections.abc import Iterator, Sequence
@@ -8,6 +7,7 @@ from contextlib import contextmanager
 import pytest
 
 from urjanetra.domain.config import load_meter_map, load_plant_config
+from urjanetra.domain.time import day_start_ts
 from urjanetra.edge.modbus_meter import (
     EmulatedMeter,
     MeterReadError,
@@ -19,13 +19,8 @@ from urjanetra.edge.modbus_meter import (
 from urjanetra.edge.registers import decode_float32
 
 POWER_ADDRESS = 3059
-
-
-def free_port() -> int:
-    with socket.socket() as probe:
-        probe.bind(("127.0.0.1", 0))
-        port: int = probe.getsockname()[1]
-        return port
+CLOCK_ADDRESS = 1836
+MINUTE_TS = day_start_ts(113) + 10 * 3600
 
 
 @contextmanager
@@ -65,24 +60,30 @@ def read_kw(reader: ModbusTcpMeter) -> float:
             time.sleep(0.05)
 
 
-def test_gateway_reads_an_emulated_meter_over_modbus_tcp() -> None:
-    port = free_port()
-    meter = EmulatedMeter("AIR", port=port, power_address=POWER_ADDRESS)
+def test_gateway_reads_an_emulated_meter_over_modbus_tcp(free_port: int) -> None:
+    meter = EmulatedMeter("AIR", free_port, POWER_ADDRESS, CLOCK_ADDRESS)
     meter.set_kw(31.4)
+    meter.set_clock(MINUTE_TS)
 
     with serving([meter]):
-        reader = ModbusTcpMeter("AIR", "127.0.0.1", port, power_address=POWER_ADDRESS)
+        reader = ModbusTcpMeter("AIR", "127.0.0.1", free_port, POWER_ADDRESS, CLOCK_ADDRESS)
         first = read_kw(reader)
+        first_clock = reader.read_clock()
         meter.set_kw(12.5)
+        meter.set_clock(MINUTE_TS + 60)
         second = read_kw(reader)
+        second_clock = reader.read_clock()
         reader.close()
 
     assert first == pytest.approx(31.4, abs=1e-5)
     assert second == pytest.approx(12.5, abs=1e-5)
+    assert (first_clock, second_clock) == (MINUTE_TS, MINUTE_TS + 60)
 
 
-def test_reader_reports_a_meter_that_does_not_answer() -> None:
-    reader = ModbusTcpMeter("AIR", "127.0.0.1", free_port(), POWER_ADDRESS, timeout_s=0.2)
+def test_reader_reports_a_meter_that_does_not_answer(free_port: int) -> None:
+    reader = ModbusTcpMeter(
+        "AIR", "127.0.0.1", free_port, POWER_ADDRESS, CLOCK_ADDRESS, timeout_s=0.2
+    )
 
     with pytest.raises(MeterReadError, match="AIR"):
         reader.read_power_registers()

@@ -10,6 +10,12 @@ unit_id: 1
 # high word first.
 active_power_kw_address: 3059
 
+# Zero-based holding register address of the meter clock: the Unix seconds of the minute the
+# power value belongs to, uint32, high word first. The emulated plant runs faster than real time,
+# so the gateway takes the time from the meters. A real meter's date and time registers use
+# another format.
+clock_address: 1836
+
 # One meter per metered channel in plant.yaml. MISC has no meter: ingestion derives it.
 meters:
   - {channel: INC, port: 5020}

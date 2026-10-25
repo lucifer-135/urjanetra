@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,3 +13,6 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     # Built frontend to serve at "/"; defaults to frontend/dist in the repository.
     frontend_dist: Path | None = None
+    # The MQTT broker that edge gateways publish to (mqtt://host:port). When it is set, the
+    # backend ingests their batches. The variable is MQTT_URL, without the URJANETRA_ prefix.
+    mqtt_url: str | None = Field(default=None, validation_alias="MQTT_URL")

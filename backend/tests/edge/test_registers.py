@@ -1,7 +1,12 @@
 import pytest
 from pymodbus.client import ModbusTcpClient
 
-from urjanetra.edge.registers import decode_float32, encode_float32
+from urjanetra.edge.registers import (
+    decode_float32,
+    decode_uint32,
+    encode_float32,
+    encode_uint32,
+)
 
 
 def test_float32_roundtrip() -> None:
@@ -23,3 +28,9 @@ def test_float32_matches_pymodbus() -> None:
 def test_decode_float32_needs_two_registers() -> None:
     with pytest.raises(ValueError, match="2 registers"):
         decode_float32([0x3F80])
+
+
+def test_uint32_roundtrip_puts_the_high_word_first() -> None:
+    # A Unix timestamp, as the emulated meters show the minute their values belong to.
+    assert encode_uint32(1_777_257_000) == (0x69EE, 0xCA28)
+    assert decode_uint32(encode_uint32(1_777_257_000)) == 1_777_257_000

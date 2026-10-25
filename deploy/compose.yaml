@@ -1,0 +1,97 @@
+# The local edge demo (ARCHITECTURE.md sections 6.2 and 11, PRD.md F15):
+#   plant      the plant simulator, live, behind emulated Modbus TCP meters
+#   edge       the edge gateway: polls the meters, keeps an outbox, raises local alarms
+#   mosquitto  the MQTT broker
+#   app        the backend, which ingests the gateway's batches (API on 127.0.0.1:8001)
+#
+#   docker compose -f deploy/compose.yaml up -d
+#
+# The Python services run this repository's backend source in the uv image; the image for the
+# hosted demo is built separately. Ports are published on 127.0.0.1 only. The gateway reaches
+# the meters over the "field" network and the broker over "uplink", so the uplink can be cut on
+# its own: docs/submission/edge-demo.md walks through the offline demo.
+
+name: urjanetra-edge
+
+x-backend: &backend
+  image: ghcr.io/astral-sh/uv:0.13.0-python3.12-trixie-slim
+  working_dir: /repo/backend
+  environment: &backend-environment
+    # Each service keeps its own environment in a volume; the host's .venv is left alone.
+    UV_PROJECT_ENVIRONMENT: /venv
+    UV_CACHE_DIR: /uv-cache
+    UV_LINK_MODE: copy
+    PYTHONUNBUFFERED: "1"
+    PYTHONDONTWRITEBYTECODE: "1"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2.0.22
+    volumes:
+      - ./mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto-data:/mosquitto/data
+    ports:
+      - "127.0.0.1:1883:1883"
+    networks: [uplink]
+
+  app:
+    <<: *backend
+    environment:
+      <<: *backend-environment
+      URJANETRA_DATA_DIR: /data
+      MQTT_URL: mqtt://mosquitto:1883
+    # The story is seeded once, on the first start, into the data volume.
+    command: >-
+      sh -c "uv sync --locked --no-dev
+      && (test -f /data/story.sqlite || uv run --no-sync urjanetra seed --out /data)
+      && exec uv run --no-sync urjanetra serve --host 0.0.0.0 --port 8000"
+    volumes:
+      - ../backend:/repo/backend:ro
+      - app-venv:/venv
+      - uv-cache:/uv-cache
+      - app-data:/data
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on: [mosquitto]
+    networks: [uplink]
+
+  plant:
+    <<: *backend
+    command: >-
+      sh -c "exec uv run --locked --no-dev urjanetra plant --host 0.0.0.0
+      --day ${PLANT_DAY:-113} --time ${PLANT_TIME:-09:50}
+      --minute-seconds ${PLANT_MINUTE_SECONDS:-2}"
+    volumes:
+      - ../backend:/repo/backend:ro
+      - plant-venv:/venv
+      - uv-cache:/uv-cache
+    # The meters, for inspection with any Modbus TCP tool.
+    ports:
+      - "127.0.0.1:5020-5026:5020-5026"
+    networks: [field]
+
+  edge:
+    <<: *backend
+    command: >-
+      sh -c "exec uv run --locked --no-dev urjanetra edge --meters-host plant
+      --mqtt-url mqtt://mosquitto:1883 --outbox /outbox/outbox.sqlite"
+    volumes:
+      - ../backend:/repo/backend:ro
+      - edge-venv:/venv
+      - uv-cache:/uv-cache
+      - edge-outbox:/outbox
+    depends_on: [plant, mosquitto]
+    networks: [field, uplink]
+
+networks:
+  field:
+  uplink:
+
+volumes:
+  mosquitto-data:
+  app-data:
+  app-venv:
+  plant-venv:
+  edge-venv:
+  edge-outbox:
+  uv-cache:

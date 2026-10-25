@@ -156,6 +156,8 @@ class MeterMapConfig(_Config):
     unit_id: int = Field(ge=1, le=247)
     # Zero-based holding register address of total active power (float32, kW, 2 registers).
     active_power_kw_address: int = Field(ge=0, le=65534)
+    # Zero-based holding register address of the meter clock (uint32 Unix seconds, 2 registers).
+    clock_address: int = Field(ge=0, le=65534)
     meters: tuple[MeterConfig, ...]
 
     @model_validator(mode="after")

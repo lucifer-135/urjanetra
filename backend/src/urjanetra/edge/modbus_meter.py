@@ -1,7 +1,7 @@
 """Emulated Modbus TCP power meters, and the gateway's reader for a meter (ARCHITECTURE.md 6.2).
 
-Each emulated meter serves its total active power on its own TCP port, at the address in
-`config/meter_map.yaml`. The plant process writes a new value every simulated minute.
+Each emulated meter serves its total active power and its clock on its own TCP port, at the
+addresses in `config/meter_map.yaml`. The plant process writes new values every simulated minute.
 """
 
 import asyncio
@@ -14,7 +14,7 @@ from pymodbus.server import ModbusTcpServer
 from pymodbus.simulator import DataType, SimData, SimDevice
 
 from urjanetra.domain.config import MeterMapConfig
-from urjanetra.edge.registers import encode_float32
+from urjanetra.edge.registers import decode_uint32, encode_float32, encode_uint32
 
 
 class MeterReadError(Exception):
@@ -22,36 +22,50 @@ class MeterReadError(Exception):
 
 
 class EmulatedMeter:
-    def __init__(self, channel: str, port: int, power_address: int, unit_id: int = 1) -> None:
+    def __init__(
+        self, channel: str, port: int, power_address: int, clock_address: int, unit_id: int = 1
+    ) -> None:
         self.channel = channel
         self.port = port
         self._power_address = power_address
+        self._clock_address = clock_address
         self._unit_id = unit_id
         self._power = list(encode_float32(0.0))
+        self._clock = list(encode_uint32(0))
 
     def set_kw(self, kw: float) -> None:
         self._power = list(encode_float32(kw))
+
+    def set_clock(self, ts: int) -> None:
+        """Show the Unix time of the minute that the power value belongs to."""
+        self._clock = list(encode_uint32(ts))
 
     def read_power_registers(self) -> list[int]:
         """The registers a Modbus client would read, for a gateway in the same process."""
         return list(self._power)
 
+    def read_clock(self) -> int:
+        return decode_uint32(self._clock)
+
     def device(self) -> SimDevice:
-        """The meter as a pymodbus device: one read-only float32, refreshed on every request."""
+        """The meter as a pymodbus device: read-only values, refreshed on every request."""
         return SimDevice(
             id=self._unit_id,
             simdata=[
+                SimData(
+                    address=self._clock_address, values=0, datatype=DataType.UINT32, readonly=True
+                ),
                 SimData(
                     address=self._power_address,
                     values=0.0,
                     datatype=DataType.FLOAT32,
                     readonly=True,
-                )
+                ),
             ],
-            action=self._serve_power,
+            action=self._serve_values,
         )
 
-    async def _serve_power(
+    async def _serve_values(
         self,
         function_code: int,
         start_address: int,
@@ -60,16 +74,24 @@ class EmulatedMeter:
         current_registers: list[int],
         set_values: list[int] | list[bool] | None,
     ) -> ExcCodes | None:
-        # pymodbus keeps its own copy of the registers; each request is given the latest value.
-        offset = self._power_address - start_address
-        current_registers[offset : offset + 2] = self._power
+        # pymodbus keeps its own copy of the registers; each request is given the latest values.
+        for value_address, value in (
+            (self._clock_address, self._clock),
+            (self._power_address, self._power),
+        ):
+            offset = value_address - start_address
+            current_registers[offset : offset + 2] = value
         return None
 
 
 def emulated_meters(meter_map: MeterMapConfig) -> list[EmulatedMeter]:
     return [
         EmulatedMeter(
-            meter.channel, meter.port, meter_map.active_power_kw_address, meter_map.unit_id
+            meter.channel,
+            meter.port,
+            meter_map.active_power_kw_address,
+            meter_map.clock_address,
+            meter_map.unit_id,
         )
         for meter in meter_map.meters
     ]
@@ -86,7 +108,7 @@ async def serve_meters(meters: Sequence[EmulatedMeter], host: str) -> None:
 
 
 class ModbusTcpMeter:
-    """Reads one meter's total active power over Modbus TCP, as the gateway does in the plant."""
+    """Reads one meter over Modbus TCP, as the gateway does in the plant."""
 
     def __init__(
         self,
@@ -94,19 +116,30 @@ class ModbusTcpMeter:
         host: str,
         port: int,
         power_address: int,
+        clock_address: int,
         unit_id: int = 1,
         timeout_s: float = 2.0,
     ) -> None:
         self.channel = channel
         self._power_address = power_address
+        self._clock_address = clock_address
         self._unit_id = unit_id
         # No retries within a poll: a meter that misses a minute is left out of that minute.
         self._client = ModbusTcpClient(host, port=port, timeout=timeout_s, retries=0)
 
     def read_power_registers(self) -> list[int]:
+        return self._read_two(self._power_address)
+
+    def read_clock(self) -> int:
+        return decode_uint32(self._read_two(self._clock_address))
+
+    def close(self) -> None:
+        self._client.close()
+
+    def _read_two(self, address: int) -> list[int]:
         try:
             response = self._client.read_holding_registers(
-                self._power_address, count=2, device_id=self._unit_id
+                address, count=2, device_id=self._unit_id
             )
         except ModbusException as error:
             raise MeterReadError(f"The {self.channel} meter did not answer: {error}") from error
@@ -114,14 +147,16 @@ class ModbusTcpMeter:
             raise MeterReadError(f"The {self.channel} meter answered with an error: {response}")
         return list(response.registers)
 
-    def close(self) -> None:
-        self._client.close()
-
 
 def tcp_meters(meter_map: MeterMapConfig, host: str) -> list[ModbusTcpMeter]:
     return [
         ModbusTcpMeter(
-            meter.channel, host, meter.port, meter_map.active_power_kw_address, meter_map.unit_id
+            meter.channel,
+            host,
+            meter.port,
+            meter_map.active_power_kw_address,
+            meter_map.clock_address,
+            meter_map.unit_id,
         )
         for meter in meter_map.meters
     ]

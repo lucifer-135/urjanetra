@@ -8,7 +8,8 @@ but never drops them, and local alarms keep working while the link is down.
 
 import logging
 import math
-from collections.abc import Sequence
+import threading
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Protocol
 
@@ -165,3 +166,32 @@ def _read(meter: Meter, ts: int) -> PowerReading | None:
         logger.warning("Ignored %s reading %r kW at %d", meter.channel, kw, ts)
         return None
     return PowerReading(meter.channel, ts, kw)
+
+
+def run_gateway(
+    gateway: Gateway, clock: Callable[[], int], stop: threading.Event, idle_s: float = 0.05
+) -> None:
+    """Poll once for each new minute on the plant's clock, then flush; until `stop` is set.
+
+    The emulated plant runs faster than real time, so the gateway follows the meters' clock
+    rather than its own. It polls as soon as a new minute shows, long before the next one.
+    """
+    last_ts: int | None = None
+    while not stop.is_set():
+        try:
+            ts = clock()
+        except MeterReadError as error:
+            logger.warning("Cannot read the plant clock: %s", error)
+            stop.wait(1.0)
+            continue
+        if ts == last_ts:
+            stop.wait(idle_s)
+            continue
+        if last_ts is not None and ts > last_ts + MINUTE:
+            logger.warning("Missed %d minutes before %d", (ts - last_ts) // MINUTE - 1, ts)
+        gateway.poll_once(ts)
+        sent = gateway.flush()
+        # One batch a minute is the normal flow; more means a backlog went out after a break.
+        if sent > 1:
+            logger.info("Sent %d batches that waited in the outbox", sent)
+        last_ts = ts

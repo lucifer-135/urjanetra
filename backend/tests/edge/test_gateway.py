@@ -1,3 +1,4 @@
+import threading
 from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -7,12 +8,13 @@ import pytest
 from urjanetra.domain.batch import decode_batch
 from urjanetra.domain.config import load_plant_config
 from urjanetra.domain.time import day_start_ts
-from urjanetra.edge.gateway import Gateway, LocalAlarms, Meter
+from urjanetra.edge.gateway import Gateway, LocalAlarms, Meter, run_gateway
 from urjanetra.edge.modbus_meter import EmulatedMeter, MeterReadError
 from urjanetra.edge.outbox import Outbox
 
 MINUTE = 60
 POWER_ADDRESS = 3059
+CLOCK_ADDRESS = 1836
 # Day 2 (Tuesday 6 January 2026) is a working day; its morning break runs 10:00-10:30.
 BREAK_START = day_start_ts(2) + 10 * 3600
 AFTER_BREAK = day_start_ts(2) + 11 * 3600
@@ -54,8 +56,8 @@ class Rig:
 
 @pytest.fixture
 def rig(tmp_path: Path) -> Iterator[Rig]:
-    air = EmulatedMeter("AIR", port=5023, power_address=POWER_ADDRESS)
-    sand = EmulatedMeter("SAND", port=5024, power_address=POWER_ADDRESS)
+    air = EmulatedMeter("AIR", 5023, POWER_ADDRESS, CLOCK_ADDRESS)
+    sand = EmulatedMeter("SAND", 5024, POWER_ADDRESS, CLOCK_ADDRESS)
     air.set_kw(22.0)
     sand.set_kw(15.0)
     outbox = Outbox(tmp_path / "outbox.sqlite")
@@ -143,3 +145,22 @@ def test_meter_that_does_not_answer_is_left_out(rig: Rig) -> None:
 def test_poll_needs_a_whole_minute(rig: Rig) -> None:
     with pytest.raises(ValueError, match="whole minute"):
         rig.gateway.poll_once(AFTER_BREAK + 30)
+
+
+def test_run_polls_each_new_minute_once(rig: Rig) -> None:
+    shown = iter([AFTER_BREAK, AFTER_BREAK, AFTER_BREAK + MINUTE, AFTER_BREAK + 2 * MINUTE])
+    stop = threading.Event()
+
+    def plant_clock() -> int:
+        # The plant's clock, read again and again; the run stops once the list is used up.
+        try:
+            return next(shown)
+        except StopIteration:
+            stop.set()
+            return AFTER_BREAK + 2 * MINUTE
+
+    run_gateway(rig.gateway, plant_clock, stop, idle_s=0)
+
+    sent_minutes = [decode_batch(payload).readings[0].ts for payload in rig.broker.received]
+    assert sent_minutes == [AFTER_BREAK + m * MINUTE for m in range(3)]
+    assert rig.outbox.oldest(10) == []

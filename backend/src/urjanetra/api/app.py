@@ -25,6 +25,7 @@ from urjanetra.api.routers import (
     sim,
 )
 from urjanetra.api.schemas import HealthResponse
+from urjanetra.ingest.mqtt_subscriber import MqttSubscriber
 from urjanetra.settings import Settings
 
 # backend/src/urjanetra/api/app.py -> repository root -> frontend/dist
@@ -37,7 +38,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         open_database(app)
+        subscriber = None
+        if settings.mqtt_url is not None:
+            subscriber = MqttSubscriber(settings.mqtt_url, lambda: app.state.engine)
+            subscriber.start()
         yield
+        if subscriber is not None:
+            subscriber.stop()
         close_database(app)
 
     app = FastAPI(

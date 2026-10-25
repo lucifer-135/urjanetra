@@ -198,8 +198,15 @@ function SelectedDetail({ sim, recId, ...decisionProps }: SelectedDetailProps) {
       />
     );
   }
+  // Beside the list, the detail stays in view while the list scrolls. It is no taller than the
+  // window above the demo dock, so a long detail scrolls on its own; it takes focus for that.
   return (
-    <div className="rounded-panel border border-rule bg-paper p-6">
+    <div
+      tabIndex={0}
+      role="region"
+      aria-label="Selected recommendation"
+      className="rounded-panel border border-rule bg-paper p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto"
+    >
       <RecommendationDetail detail={detail.data} role={role} mode={sim.mode} {...decisionProps} />
     </div>
   );

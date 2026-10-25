@@ -159,6 +159,17 @@ describe("ApprovalsPage", () => {
     expect(screen.queryByRole("button", { name: "Decide later" })).toBeNull();
   });
 
+  it("lets the keyboard reach the detail, which scrolls on its own beside a long list", async () => {
+    renderApprovals();
+
+    const detail = await screen.findByRole("region", { name: "Selected recommendation" });
+
+    expect(detail).toHaveAttribute("tabindex", "0");
+    expect(
+      within(detail).getByRole("heading", { name: "Set a furnace holding-time target" }),
+    ).toBeInTheDocument();
+  });
+
   it("shows the limit that blocks a recommendation, and no Approve button", async () => {
     const limit = "The plan would need 1,240 kW in the 18:00 slot, above the 1,187 kW limit.";
     renderApprovals({

@@ -26,6 +26,7 @@ from urjanetra.api.routers import (
 )
 from urjanetra.api.schemas import HealthResponse
 from urjanetra.ingest.mqtt_subscriber import MqttSubscriber
+from urjanetra.runtime.story import STORY_FILE, restore_runtime
 from urjanetra.settings import Settings
 
 # backend/src/urjanetra/api/app.py -> repository root -> frontend/dist
@@ -37,6 +38,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        # Every start opens the seeded story at its landing day, so a restarted hosted demo
+        # does not keep the last visitor's decisions (ARCHITECTURE.md section 11).
+        if (settings.data_dir / STORY_FILE).exists():
+            restore_runtime(settings.data_dir)
         open_database(app)
         subscriber = None
         if settings.mqtt_url is not None:

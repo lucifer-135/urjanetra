@@ -3,6 +3,9 @@
 name: demo
 days: 112
 landing_day: 66
+# The demo opens before the supervisor's scripted approval of the bearing repair at 11:00, so one
+# decision is waiting (PRD.md F14).
+landing_time: "10:30"
 
 # Scripted plant events. An event with `ends_with` stops once that action takes effect
 # after the event started (for a targeted action the key is "<action>:<target>").

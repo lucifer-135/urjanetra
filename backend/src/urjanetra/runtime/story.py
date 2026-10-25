@@ -16,6 +16,7 @@ from urjanetra.domain.time import (
     day_date,
     day_index,
     day_start_ts,
+    minutes_since_midnight,
     shift_bounds,
 )
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
@@ -26,6 +27,7 @@ from urjanetra.runtime.pipeline import (
     Pipeline,
     RuntimeContext,
     default_pipeline,
+    load_context,
     make_context,
     run_window,
 )
@@ -161,6 +163,28 @@ def reset_runtime(data_dir: Path) -> Path:
     runtime = data_dir / RUNTIME_FILE
     _remove_database(runtime)
     shutil.copyfile(story, runtime)
+    return runtime
+
+
+def restore_runtime(data_dir: Path) -> Path:
+    """A fresh copy of the seeded story, with the clock at the scenario's landing time.
+
+    The hosted demo starts here and Reset demo comes back here (PRD.md F14). A story seeded with
+    fewer days than the landing day keeps its own end.
+    """
+    runtime = reset_runtime(data_dir)
+    engine = make_engine(runtime)
+    try:
+        with engine.begin() as conn:
+            clock = SimClock(conn)
+            scenario = load_context(conn).scenario
+            landing = day_start_ts(scenario.landing_day) + 60 * minutes_since_midnight(
+                scenario.landing_time
+            )
+            clock.set_now(min(clock.now(), landing))
+    finally:
+        # Pooled connections hold the file open, which blocks replacing it again on Windows.
+        engine.dispose()
     return runtime
 
 

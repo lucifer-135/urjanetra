@@ -70,6 +70,7 @@ class Scenario(_ScenarioModel):
     name: str
     days: int
     landing_day: int
+    landing_time: dt.time
     events: tuple[ScenarioEvent, ...]
     scripted_decisions: tuple[ScriptedDecision, ...]
     daily_plan_approval: DailyPlanApproval

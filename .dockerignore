@@ -1,0 +1,16 @@
+# The image needs only the backend and frontend sources (deploy/Dockerfile). Everything else,
+# including local documents and secrets, stays out of the build context.
+*
+!backend/
+!frontend/
+
+**/node_modules
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+backend/data
+backend/tests
+frontend/dist
+frontend/coverage

@@ -16,7 +16,7 @@ from urjanetra.domain.time import (
 )
 from urjanetra.runtime.clock import SimClock
 from urjanetra.runtime.pipeline import RuntimeContext, load_context
-from urjanetra.runtime.story import branch_at, reset_runtime, step_live
+from urjanetra.runtime.story import branch_at, restore_runtime, step_live
 from urjanetra.settings import Settings
 
 router = APIRouter(prefix="/api/sim", tags=["sim"], responses=ERROR_RESPONSES)
@@ -62,11 +62,11 @@ def step(request: StepRequest, ctx: Context) -> SimStatus:
 
 @router.post("/reset", response_model=SimStatus)
 def reset(request: Request) -> SimStatus:
-    """Replace the runtime database with the seeded story, for everyone viewing the demo."""
+    """Restore the seeded story at its landing day, for everyone viewing the demo."""
     settings: Settings = request.app.state.settings
     close_database(request.app)
     try:
-        reset_runtime(settings.data_dir)
+        restore_runtime(settings.data_dir)
     except FileNotFoundError as error:
         raise ApiError(503, NOT_SEEDED) from error
     finally:

@@ -1,0 +1,21 @@
+# Register map of the emulated power meters (ARCHITECTURE.md section 6.2).
+# It is modelled on a PowerLogic PM5000-class meter. Check every address against the vendor's
+# register list before claiming compatibility with a real meter.
+
+# Each meter answers as Modbus unit 1 on its own TCP port, as meters with their own
+# Ethernet port do.
+unit_id: 1
+
+# Zero-based holding register address of total active power: float32 in kW, two registers,
+# high word first.
+active_power_kw_address: 3059
+
+# One meter per metered channel in plant.yaml. MISC has no meter: ingestion derives it.
+meters:
+  - {channel: INC, port: 5020}
+  - {channel: F1, port: 5021}
+  - {channel: F2, port: 5022}
+  - {channel: AIR, port: 5023}
+  - {channel: SAND, port: 5024}
+  - {channel: FETT, port: 5025}
+  - {channel: PUMP, port: 5026}

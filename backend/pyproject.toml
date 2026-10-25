@@ -10,10 +10,12 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.157.0",
     "numpy>=2.5.4",
+    "paho-mqtt>=2.1.0",
     "pandas>=3.0.6",
     "pulp>=3.0,<4",
     "pydantic>=2.14.1",
     "pydantic-settings>=2.16.1",
+    "pymodbus>=3.16.1",
     "pyyaml>=6.0.3",
     "scikit-learn>=1.9.1",
     "sqlalchemy>=2.1.5",
@@ -44,6 +46,9 @@ target-version = "py312"
 [tool.mypy]
 python_version = "3.12"
 strict = true
+# pymodbus is typed, but a few of its methods (server shutdown, client close) have no
+# annotations; calls to them are not reported as untyped calls.
+untyped_calls_exclude = ["pymodbus"]
 
 # scikit-learn and PuLP ship without type information (DECISIONS.md D22).
 [[tool.mypy.overrides]]

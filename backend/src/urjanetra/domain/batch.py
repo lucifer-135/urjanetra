@@ -4,6 +4,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
+from pydantic import TypeAdapter
+
 from urjanetra.domain.config import Alloy, ShiftName
 
 
@@ -57,6 +59,20 @@ class IngestBatch:
     motor_readings: tuple[MotorReading, ...] = ()
     heats: tuple[HeatRecord, ...] = ()
     shift_production: tuple[ShiftProductionRecord, ...] = ()
+
+
+# The JSON form of a batch: the edge gateway keeps it in its outbox and publishes it over MQTT,
+# and the backend's subscriber reads it back.
+_BATCH_JSON: TypeAdapter[IngestBatch] = TypeAdapter(IngestBatch)
+
+
+def encode_batch(batch: IngestBatch) -> bytes:
+    return _BATCH_JSON.dump_json(batch)
+
+
+def decode_batch(payload: bytes) -> IngestBatch:
+    """Parse and validate a batch's JSON form; raises `pydantic.ValidationError` if it is invalid."""
+    return _BATCH_JSON.validate_json(payload)
 
 
 @dataclass(frozen=True)

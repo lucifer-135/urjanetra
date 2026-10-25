@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Literal, Self, get_args
 
 import yaml
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ShiftName = Literal["A", "B", "C"]
 Alloy = Literal["grey", "sg"]
@@ -145,6 +145,28 @@ class TariffConfig(_Config):
         return self
 
 
+class MeterConfig(_Config):
+    channel: str
+    port: int = Field(ge=1, le=65535)
+
+
+class MeterMapConfig(_Config):
+    """Where the emulated meters listen and which registers hold their readings."""
+
+    unit_id: int = Field(ge=1, le=247)
+    # Zero-based holding register address of total active power (float32, kW, 2 registers).
+    active_power_kw_address: int = Field(ge=0, le=65534)
+    meters: tuple[MeterConfig, ...]
+
+    @model_validator(mode="after")
+    def check_unique_meters(self) -> Self:
+        channels = [meter.channel for meter in self.meters]
+        ports = [meter.port for meter in self.meters]
+        if len(set(channels)) != len(channels) or len(set(ports)) != len(ports):
+            raise ValueError("each meter needs its own channel and its own port")
+        return self
+
+
 def load_plant_config(path: Path | None = None) -> PlantConfig:
     """Load the plant configuration; by default the packaged `config/plant.yaml`."""
     return PlantConfig.model_validate(_load_yaml(path, "plant.yaml"))
@@ -153,6 +175,11 @@ def load_plant_config(path: Path | None = None) -> PlantConfig:
 def load_tariff_config(path: Path | None = None) -> TariffConfig:
     """Load the tariff configuration; by default the packaged `config/tariff.yaml`."""
     return TariffConfig.model_validate(_load_yaml(path, "tariff.yaml"))
+
+
+def load_meter_map(path: Path | None = None) -> MeterMapConfig:
+    """Load the emulated meters' register map; by default the packaged `config/meter_map.yaml`."""
+    return MeterMapConfig.model_validate(_load_yaml(path, "meter_map.yaml"))
 
 
 def _load_yaml(path: Path | None, packaged_name: str) -> object:

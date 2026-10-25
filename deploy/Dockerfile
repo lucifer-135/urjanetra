@@ -16,7 +16,7 @@ RUN npm run build
 
 FROM ghcr.io/astral-sh/uv:0.13.0-python3.12-trixie-slim
 
-# Hugging Face Spaces runs the container as user 1000.
+# A non-root user with uid 1000, which Hugging Face Spaces also requires.
 RUN useradd --create-home --uid 1000 demo
 
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \

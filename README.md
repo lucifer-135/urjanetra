@@ -6,6 +6,8 @@ This repository holds the Phase 2 prototype for the Schneider Electric Yuva Yodh
 
 **All plant data in this prototype is simulated.** No data from a real factory is used.
 
+**Live demo:** https://urjanetra.onrender.com (on a free host: the first visit after 15 quiet minutes takes about a minute to wake the server).
+
 ## Repository layout
 
 | Path | Contents |
@@ -59,7 +61,9 @@ docker run --rm -p 7860:7860 urjanetra
 
 Then open http://localhost:7860. Everyone who opens the demo shares one state; "Reset demo" brings back the seeded story at day 66.
 
-The public demo runs on Render's free web service, set up by [`render.yaml`](render.yaml). Render builds `deploy/Dockerfile` for each commit on `main` once CI has passed on it; a deploy takes about eight minutes, most of it seeding. A free service sleeps after 15 minutes without visitors. The next visit wakes it in about a minute, and the dashboard says so while it waits. Waking starts the story again at day 66, so decisions made in Live mode do not outlast a sleep.
+The public demo at https://urjanetra.onrender.com runs on Render's free web service, set up by [`render.yaml`](render.yaml). Render builds `deploy/Dockerfile` for each commit on `main` once CI has passed on it; a deploy takes about eight minutes, most of it seeding. A free service sleeps after 15 minutes without visitors. The next visit wakes it in about a minute, and the dashboard says so while it waits. Waking starts the story again at day 66, so decisions made in Live mode do not outlast a sleep.
+
+The hosted story is seeded on Render's build machine, and a few figures differ slightly from the team's local seed and [`docs/results/`](docs/results/results.md): for example 66,993 kWh avoided over the story against 67,007. The likely reason is that the melting planner stops at any plan within 0.5% of the best one. Take screenshots and quoted figures from one source.
 
 `deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
 

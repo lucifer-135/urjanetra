@@ -100,7 +100,7 @@ export interface paths {
         put?: never;
         /**
          * Reset
-         * @description Replace the runtime database with the seeded story, for everyone viewing the demo.
+         * @description Restore the seeded story at its landing day, for everyone viewing the demo.
          */
         post: operations["reset_api_sim_reset_post"];
         delete?: never;

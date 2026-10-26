@@ -46,7 +46,7 @@ export function DayStrip({
   const fill = animate && !reduceMotion;
   const blocks = heatBlocks(heats, dayStartTs);
   const lanes = Math.max(MIN_LANES, ...blocks.map((block) => block.lane + 1));
-  const summary = summaryText ?? stripSummary(heats, segments, nowTs, dayLabel);
+  const summary = summaryText ?? stripSummary(heats, segments, nowTs, dayStartTs, dayLabel);
   const nowMin = (nowTs - dayStartTs) / 60;
   const showNow = nowMin >= 0 && nowMin <= DAY_MINUTES;
   const scroller = useCentredOn(showNow ? nowMin / DAY_MINUTES : null);

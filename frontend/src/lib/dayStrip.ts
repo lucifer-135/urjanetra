@@ -92,6 +92,16 @@ export function plannedHeat(heat: PlannedHeatDto): StripHeat {
 }
 
 /**
+ * The heats that ran during the day, including one that started the evening before or tapped
+ * after midnight. The heats API lists heats by when they tapped, so ask it for a longer span.
+ */
+export function heatsOnDay(heats: HeatDto[], dayStartTs: number): HeatDto[] {
+  return heats.filter(
+    (heat) => heat.start_ts < dayStartTs + DAY_MINUTES * 60 && heat.tap_ts > dayStartTs,
+  );
+}
+
+/**
  * The day's heats: those that ran, then the approved plan's heats that have not run and are not
  * over yet (one running now has no tap record until it ends, so it shows as planned).
  */
@@ -116,13 +126,14 @@ export function stripHeats(
 
 export function heatBlocks(heats: StripHeat[], dayStartTs: number): Block[] {
   return heats.map((heat) => {
-    const x0Min = (heat.startTs - dayStartTs) / 60;
-    const meltEndMin = x0Min + heat.meltMin;
+    // A heat across midnight is cut at the edge of the day; the other day shows the rest.
+    const startMin = (heat.startTs - dayStartTs) / 60;
+    const clip = (minute: number) => Math.min(Math.max(minute, 0), DAY_MINUTES);
     return {
       lane: laneOf(heat.furnace),
-      x0Min,
-      meltEndMin,
-      x1Min: meltEndMin + heat.holdMin,
+      x0Min: clip(startMin),
+      meltEndMin: clip(startMin + heat.meltMin),
+      x1Min: clip(startMin + heat.meltMin + heat.holdMin),
       planned: heat.planned,
       label: heat.label,
       heat,
@@ -133,16 +144,21 @@ export function heatBlocks(heats: StripHeat[], dayStartTs: number): Block[] {
 /**
  * "Today: 7 heats done (2 in peak hours, 4 in solar hours, 1 in normal hours). 4 heats planned."
  * A heat counts in the tariff hours where the middle of its melting falls, since melting draws
- * most of its energy.
+ * most of its energy, and on that day only, so a heat across midnight is counted once.
  */
 export function stripSummary(
   heats: StripHeat[],
   segments: Segment[],
   nowTs: number,
+  dayStartTs: number,
   dayLabel = "Today",
 ): string {
-  const done = heats.filter((heat) => !heat.planned);
-  const toCome = heats.filter((heat) => heat.planned && endTs(heat) > nowTs);
+  const counted = heats.filter((heat) => {
+    const middleTs = meltMiddleTs(heat);
+    return middleTs >= dayStartTs && middleTs < dayStartTs + DAY_MINUTES * 60;
+  });
+  const done = counted.filter((heat) => !heat.planned);
+  const toCome = counted.filter((heat) => heat.planned && endTs(heat) > nowTs);
   if (done.length === 0 && toCome.length === 0) return `${dayLabel}: no heats yet.`;
 
   let text =
@@ -196,8 +212,12 @@ function endTs(heat: StripHeat): number {
   return heat.startTs + (heat.meltMin + heat.holdMin) * 60;
 }
 
+function meltMiddleTs(heat: StripHeat): number {
+  return heat.startTs + (heat.meltMin * 60) / 2;
+}
+
 function meltMiddleMinute(heat: StripHeat): number {
-  return plantMinuteOfDay(heat.startTs + (heat.meltMin * 60) / 2);
+  return plantMinuteOfDay(meltMiddleTs(heat));
 }
 
 function count(heats: number): string {

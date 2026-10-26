@@ -39,7 +39,7 @@ describe("DayStrip", () => {
     prefersReducedMotion(false);
     renderStrip(false);
 
-    const summary = stripSummary(STRIP_HEATS, SEGMENTS, NOW);
+    const summary = stripSummary(STRIP_HEATS, SEGMENTS, NOW, DAY_START);
     expect(screen.getByRole("figure", { name: summary })).toBeInTheDocument();
   });
 

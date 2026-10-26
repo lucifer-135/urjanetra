@@ -2,11 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, usePlant, useSim } from "../api/queries";
 import type { PlannedHeatDto } from "../api/types";
-import { stripHeats, tariffSegments } from "../lib/dayStrip";
+import { heatsOnDay, stripHeats, tariffSegments } from "../lib/dayStrip";
 import { formatPlantDate, plantMidnight } from "../lib/format";
 import { DayStrip } from "./DayStrip";
 
 const DAY_SECONDS = 86_400;
+// A heat that starts before midnight taps well within this time after it.
+const HEAT_SPILL_SECONDS = 4 * 3600;
 // The plant follows a melting plan only once the supervisor has approved it.
 const PLAN_IN_FORCE = new Set(["in_effect", "verified", "drifting"]);
 
@@ -25,7 +27,12 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
     enabled: sim !== undefined,
     queryFn: () =>
       apiGet("/api/heats", {
-        query: { from: dayStart, to: dayStart + DAY_SECONDS, as_of: sim?.now_ts },
+        // Also the heat that started before midnight and tapped after it.
+        query: {
+          from: dayStart,
+          to: dayStart + DAY_SECONDS + HEAT_SPILL_SECONDS,
+          as_of: sim?.now_ts,
+        },
       }),
   });
   // Melting plans start with the improvement phase, so learning days have none to ask for.
@@ -54,7 +61,7 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
   }
   return (
     <DayStrip
-      heats={stripHeats(heats.data, plan.data ?? null, sim.now_ts)}
+      heats={stripHeats(heatsOnDay(heats.data, dayStart), plan.data ?? null, sim.now_ts)}
       segments={tariffSegments(plant.tariff_segments)}
       dayStartTs={dayStart}
       nowTs={sim.now_ts}

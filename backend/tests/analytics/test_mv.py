@@ -277,5 +277,5 @@ def test_drift_alert(full_seed: SeedReport) -> None:
         ).all()
     engine.dispose()
 
-    assert [role for role, _ in bodies] == ["supervisor"]
+    assert [role for role, _ in bodies] == ["supervisor", "owner"]
     assert "rejection rate" in bodies[0][1]

@@ -9,15 +9,17 @@ from sqlalchemy import Connection, select
 from urjanetra.domain.time import day_start_ts
 from urjanetra.runtime.story import SeedReport
 from urjanetra.store.db import make_engine
-from urjanetra.store.tables import alert, channel, waste_event
+from urjanetra.store.tables import alert, channel, event_log, waste_event
 from urjanetra.workflow.alerts import (
     TemplateError,
     create_alert,
     handle_reply,
     parse_reply_text,
     render,
+    send_alerts,
 )
 from urjanetra.workflow.decisions import Actor, RecStatus, decide, status_as_of
+from urjanetra.workflow.recommend import Finding
 
 ALERTS_DIR = Path(__file__).parents[2] / "src/urjanetra/config/alerts"
 DAY_40 = day_start_ts(40)
@@ -59,13 +61,15 @@ def test_render_formats_numbers() -> None:
     assert "₹70" in text
 
 
-def approval_alert(conn: Connection, propose: Callable[..., int]) -> tuple[int, int]:
+def approval_alert(
+    conn: Connection, propose: Callable[..., int], role: str = "supervisor"
+) -> tuple[int, int]:
     rec_id = propose()
     values = {"action": "A3", "machine": "PLANT", "kwh_per_day": 440.0, "inr_per_day": 3300.0}
     alert_id = create_alert(
         conn,
         alert_type="recommendation_for_approval",
-        recipient_role="supervisor",
+        recipient_role=role,
         values=values,
         ts=DAY_40,
         recommendation_id=rec_id,
@@ -82,6 +86,50 @@ def test_reply_approve_uses_same_path(conn: Connection, propose: Callable[..., i
     assert status_as_of(conn, rec_id, DAY_40 + HOUR) is RecStatus.APPROVED
     row = conn.execute(select(alert).where(alert.c.id == alert_id)).mappings().one()
     assert (row["reply_code"], row["reply_ts"]) == ("1", DAY_40 + HOUR)
+
+
+def test_a_reply_is_recorded_as_the_person_who_sent_it(
+    conn: Connection, propose: Callable[..., int]
+) -> None:
+    # The owner also receives the guardrail's request to revert a change and may answer it.
+    rec_id, alert_id = approval_alert(conn, propose, role="owner")
+
+    handle_reply(conn, alert_id, "1", DAY_40 + HOUR)
+
+    decided_by = conn.execute(
+        select(event_log.c.actor_role, event_log.c.actor_name)
+        .where(
+            event_log.c.entity_type == "recommendation",
+            event_log.c.entity_id == rec_id,
+            event_log.c.event_type == "status_changed",
+        )
+        .order_by(event_log.c.id.desc())
+        .limit(1)
+    ).one()
+    assert tuple(decided_by) == ("owner", "Owner (reply by message)")
+
+
+def test_guardrail_drift_goes_to_the_supervisor_and_the_owner(
+    conn: Connection, propose: Callable[..., int]
+) -> None:
+    revert = Finding(
+        action_code="A11",
+        target=None,
+        source_type="guardrail",
+        source_id=1,
+        params={},
+        expected_kwh_per_day=0.0,
+        expected_inr_per_day=0.0,
+        evidence={"reject_rate": 0.056, "reject_reference": 0.040, "window_days": 5.0},
+    )
+    propose(revert)
+
+    send_alerts(conn, DAY_40 + HOUR)
+
+    roles = conn.execute(
+        select(alert.c.recipient_role).where(alert.c.type == "guardrail_drift").order_by(alert.c.id)
+    ).scalars()
+    assert list(roles) == ["supervisor", "owner"]
 
 
 def test_reply_reject_needs_reason(conn: Connection, propose: Callable[..., int]) -> None:

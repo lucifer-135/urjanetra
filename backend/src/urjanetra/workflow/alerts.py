@@ -78,6 +78,11 @@ REPLY_KINDS: dict[str, Literal["approval", "operator"]] = {
     "work_instruction": "operator",
 }
 APPROVAL_DECISIONS: dict[ReplyCode, Decision] = {"1": "approve", "2": "reject", "3": "later"}
+# Who a reply to an approval message is recorded as, by the role the message went to.
+APPROVERS: dict[str, Actor] = {
+    "supervisor": Actor(role="supervisor", name="Supervisor (reply by message)"),
+    "owner": Actor(role="owner", name="Owner (reply by message)"),
+}
 APPROVAL_OUTCOMES: dict[Decision, ReplyOutcome] = {
     "approve": "approved",
     "reject": "rejected",
@@ -232,11 +237,13 @@ def handle_reply(
     if kind is None or rec_id is None:
         raise ValueError("This alert is for information and does not take replies.")
 
-    outcome = (
-        _approval_reply(conn, rec_id, code, ts, reason)
-        if kind == "approval"
-        else _operator_reply(conn, rec_id, code, ts)
-    )
+    if kind == "approval":
+        approver = APPROVERS.get(row["recipient_role"])
+        if approver is None:
+            raise ValueError("Only the supervisor or the owner can answer this message.")
+        outcome = _approval_reply(conn, rec_id, code, ts, reason, approver)
+    else:
+        outcome = _operator_reply(conn, rec_id, code, ts)
     if outcome == "reason_needed":
         return outcome
     conn.execute(update(alert).where(alert.c.id == alert_id).values(reply_code=code, reply_ts=ts))
@@ -404,7 +411,11 @@ def _drift_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | Non
         "days": evidence["window_days"],
         "action": "A11",
     }
-    return _send_once(conn, "guardrail_drift", "supervisor", values, ts, rec_id, None, out)
+    # The owner is told about a quality problem too, and may answer it (DESIGN.md section 11).
+    return sum(
+        _send_once(conn, "guardrail_drift", role, values, ts, rec_id, None, out)
+        for role in ("supervisor", "owner")
+    )
 
 
 def _created_evidence(conn: Connection, rec_id: int) -> dict[str, float]:
@@ -462,17 +473,21 @@ def _send_once(
 
 
 def _approval_reply(
-    conn: Connection, rec_id: int, code: ReplyCode, ts: int, reason: str | None
+    conn: Connection,
+    rec_id: int,
+    code: ReplyCode,
+    ts: int,
+    reason: str | None,
+    approver: Actor,
 ) -> ReplyOutcome:
     allowed = {RecStatus.PROPOSED, RecStatus.INFORMED} if code == "2" else {RecStatus.PROPOSED}
     if status_as_of(conn, rec_id, ts) not in allowed:
         return "already_decided"
     if code == "2" and not (reason and reason.strip()):
         return "reason_needed"
-    supervisor = Actor(role="supervisor", name="Supervisor (reply by message)")
     decision = APPROVAL_DECISIONS[code]
     try:
-        decide(conn, rec_id, decision, supervisor, ts, reason)
+        decide(conn, rec_id, decision, approver, ts, reason)
     except InvalidTransition:
         return "already_decided"
     return APPROVAL_OUTCOMES[decision]

@@ -13,7 +13,11 @@ type ChartPanelProps = {
   controls?: ReactNode;
 };
 
-/** A chart with its title outside the canvas and a "Show as table" switch (DESIGN.md section 10). */
+/**
+ * A chart with its title outside the canvas and a switch between the chart and its table
+ * (DESIGN.md section 10). The switch names the view it shows next, so it is not also a pressed
+ * toggle: screen readers would then read "Show as chart, pressed".
+ */
 export function ChartPanel({ title, summary, options, table, controls }: ChartPanelProps) {
   const [asTable, setAsTable] = useState(false);
   return (
@@ -22,11 +26,10 @@ export function ChartPanel({ title, summary, options, table, controls }: ChartPa
         <h2 className="font-medium">{title}</h2>
         <button
           type="button"
-          aria-pressed={asTable}
           onClick={() => setAsTable((shown) => !shown)}
           className="min-h-11 rounded-control border border-rule bg-paper px-3 py-1 text-sm font-medium text-forest"
         >
-          Show as table
+          {asTable ? "Show as chart" : "Show as table"}
         </button>
       </div>
       <p className="mt-1 max-w-[72ch] text-sm text-lichen">{summary}</p>

@@ -29,7 +29,7 @@ export function SavingsTotals({ summary }: { summary: SavingsTotalsValues }) {
         {totals.map((total) => (
           <div key={total.label}>
             <dt className="text-sm text-lichen">{total.label}</dt>
-            <dd className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-10">
+            <dd className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-10 print:text-[24px] print:leading-8">
               {total.value}
             </dd>
           </div>

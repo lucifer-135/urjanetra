@@ -117,7 +117,7 @@ function TopBar() {
   const now = sim.data;
 
   return (
-    <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8">
+    <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8 print:hidden">
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-base font-semibold">
           {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip bg-rule" />}

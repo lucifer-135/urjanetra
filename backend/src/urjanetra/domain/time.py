@@ -24,6 +24,7 @@ _SHIFT_B_START = dt.time(14, 0)
 _SHIFT_C_START = dt.time(22, 0)
 _SHIFT_SECONDS = 8 * 3600
 _DAY_SECONDS = 24 * 3600
+_DAY_MINUTES = 24 * 60
 _SUNDAY = 6
 
 
@@ -99,7 +100,7 @@ def shift_bounds(shift: ShiftKey) -> tuple[int, int]:
 def is_break(ts: int, plant: PlantConfig) -> bool:
     minute = minute_of_day(ts)
     for brk in plant.breaks:
-        start = minutes_since_midnight(brk.start)
-        if start <= minute < start + brk.minutes:
+        # Counting from the break's start around the clock also covers a break past midnight.
+        if (minute - minutes_since_midnight(brk.start)) % _DAY_MINUTES < brk.minutes:
             return True
     return False

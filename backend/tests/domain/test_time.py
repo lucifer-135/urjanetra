@@ -1,10 +1,10 @@
 from collections.abc import Callable
-from datetime import date
+from datetime import date, time
 
 import numpy as np
 import pytest
 
-from urjanetra.domain.config import load_plant_config
+from urjanetra.domain.config import BreakConfig, load_plant_config
 from urjanetra.domain.time import (
     ShiftKey,
     day_index,
@@ -70,6 +70,20 @@ def test_breaks(plant_ts: PlantTs, hour: int, minute: int, expected: bool) -> No
     plant = load_plant_config()
 
     assert is_break(plant_ts(2026, 1, 5, hour, minute), plant) is expected
+
+
+@pytest.mark.parametrize(
+    ("day", "hour", "minute", "expected"),
+    [(5, 23, 40, False), (5, 23, 50, True), (6, 0, 10, True), (6, 0, 15, False)],
+)
+def test_a_break_across_midnight(
+    plant_ts: PlantTs, day: int, hour: int, minute: int, expected: bool
+) -> None:
+    # No configured break crosses midnight yet, but a plant could have one at 23:45.
+    late_break = BreakConfig(start=time(23, 45), minutes=30)
+    plant = load_plant_config().model_copy(update={"breaks": (late_break,)})
+
+    assert is_break(plant_ts(2026, 1, day, hour, minute), plant) is expected
 
 
 def test_array_helpers_match_scalar_ones(plant_ts: PlantTs) -> None:

@@ -25,6 +25,7 @@ from urjanetra.api.routers import (
     sim,
     webhooks,
 )
+from urjanetra.api.routers.webhooks import SeenMessages
 from urjanetra.api.schemas import HealthResponse
 from urjanetra.ingest.mqtt_subscriber import MqttSubscriber
 from urjanetra.runtime.story import STORY_FILE, restore_runtime
@@ -63,8 +64,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
-    # Built once here, so a Twilio setting that is missing stops the server at start-up.
+    # Built once here, so a WhatsApp setting that is missing stops the server at start-up.
     app.state.alert_channel = alert_channel(settings)
+    app.state.whatsapp_messages = SeenMessages()
     app.state.engine = None
     install_error_handlers(app)
 

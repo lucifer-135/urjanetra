@@ -314,6 +314,11 @@ class AlertReplyResponse(BaseModel):
     message: str
 
 
+class WebhookReceipt(BaseModel):
+    # Replies from test phones that were applied; other messages and repeats count as zero.
+    replies: int
+
+
 class PlannedHeatInfo(BaseModel):
     heat_no: int
     furnace: str

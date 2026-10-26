@@ -69,22 +69,26 @@ The hosted story is seeded on Render's build machine, and a few figures differ s
 
 ## WhatsApp alerts (optional)
 
-By default every alert stays in the in-app preview. With the Twilio WhatsApp Sandbox, alerts also reach the team's test phones, and a reply of 1, 2 or 3 from a phone works like the reply buttons in the preview. Messages go out only in Live mode, when the plant runs forward or a reply is applied; seeding and Story mode never send any.
+By default every alert stays in the in-app preview. With Meta's WhatsApp Cloud API, alerts also reach the team's test phones, and a reply of 1, 2 or 3 from a phone works like the reply buttons in the preview. Messages go out only in Live mode, when the plant runs forward or a reply is applied; seeding and Story mode never send any. Meta's free tier covers the demo: 1,000 service messages per number each month.
 
-1. In the Twilio console, open the WhatsApp Sandbox and send its "join" message from each test phone. A phone stays joined for 72 hours after its last message.
-2. In the sandbox settings, set "When a message comes in" to `https://urjanetra.onrender.com/api/webhooks/twilio`, method POST.
-3. On Render, add these environment variables to the `urjanetra` service:
+1. In the Meta for Developers dashboard, create an app with the WhatsApp product. Its API Setup page gives a test phone number and that number's Phone number ID. Add each team phone there as a recipient; Meta sends it a code to confirm.
+2. Create a permanent access token: in Meta Business settings, add a system user with the `whatsapp_business_messaging` permission and generate a token for the app. The temporary token on the API Setup page expires within a day.
+3. Copy the App secret from the app's Basic settings, and choose a verify token (any long random text).
+4. On Render, add these environment variables to the `urjanetra` service:
 
    | Variable | Value |
    |---|---|
-   | `URJANETRA_ALERT_CHANNEL` | `twilio` |
-   | `TWILIO_ACCOUNT_SID` | The account SID from the Twilio console |
-   | `TWILIO_AUTH_TOKEN` | The auth token from the Twilio console |
-   | `TWILIO_WHATSAPP_FROM` | The sandbox number, such as `whatsapp:+14155238886` |
+   | `URJANETRA_ALERT_CHANNEL` | `whatsapp` |
+   | `WHATSAPP_ACCESS_TOKEN` | The permanent access token |
+   | `WHATSAPP_PHONE_NUMBER_ID` | The Phone number ID from API Setup |
+   | `WHATSAPP_APP_SECRET` | The App secret |
+   | `WHATSAPP_VERIFY_TOKEN` | The verify token you chose |
    | `ALERT_TEST_RECIPIENTS` | One number per role, such as `supervisor=+919800000001,operator=+919800000002` |
-   | `URJANETRA_PUBLIC_URL` | `https://urjanetra.onrender.com` |
 
-Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and replies from any other number are ignored. A reply answers the newest message waiting for that phone's role; to reject, send `2` followed by the reason. Twilio's signature is checked on every webhook call.
+5. Once the deploy is live, set the app's WhatsApp webhook to callback URL `https://urjanetra.onrender.com/api/webhooks/whatsapp` with the same verify token, and subscribe to the `messages` field.
+6. Before a demo, send any message from each test phone to the test number. WhatsApp delivers alerts as free-form messages only within 24 hours of a phone's last message; outside that window Meta refuses them, and the server log says so.
+
+Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from any other number are ignored. A reply answers the newest message waiting for that phone's role, and the outcome comes back as a message; to reject, send `2` followed by the reason. Every webhook call must carry Meta's signature, made with the App secret.
 
 ## Edge demo
 

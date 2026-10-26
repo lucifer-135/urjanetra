@@ -15,19 +15,27 @@ class Settings(BaseSettings):
     data_dir: Path = Path("data")
     # Built frontend to serve at "/"; defaults to frontend/dist in the repository.
     frontend_dist: Path | None = None
-    # The address visitors use, such as https://urjanetra.onrender.com. Twilio signs its webhook
-    # calls with this address, which a proxy in front of the server hides from the request.
-    public_url: str | None = None
     # The MQTT broker that edge gateways publish to (mqtt://host:port). When it is set, the
     # backend ingests their batches. The variable is MQTT_URL, without the URJANETRA_ prefix.
     mqtt_url: str | None = Field(default=None, validation_alias="MQTT_URL")
 
-    # "twilio" also sends alerts to the team's test phones through the WhatsApp sandbox (F16);
-    # the in-app preview works either way. The Twilio variables have no URJANETRA_ prefix.
-    alert_channel: Literal["mock", "twilio"] = "mock"
-    twilio_account_sid: str | None = Field(default=None, validation_alias="TWILIO_ACCOUNT_SID")
-    twilio_auth_token: SecretStr | None = Field(default=None, validation_alias="TWILIO_AUTH_TOKEN")
-    # The sandbox's sender, such as whatsapp:+14155238886.
-    twilio_whatsapp_from: str | None = Field(default=None, validation_alias="TWILIO_WHATSAPP_FROM")
+    # "whatsapp" also sends alerts to the team's test phones through Meta's WhatsApp Cloud API
+    # (F16); the in-app preview works either way. The WhatsApp variables have no URJANETRA_ prefix.
+    alert_channel: Literal["mock", "whatsapp"] = "mock"
+    whatsapp_access_token: SecretStr | None = Field(
+        default=None, validation_alias="WHATSAPP_ACCESS_TOKEN"
+    )
+    # The sending number's id from the app's WhatsApp API Setup page, not the number itself.
+    whatsapp_phone_number_id: str | None = Field(
+        default=None, validation_alias="WHATSAPP_PHONE_NUMBER_ID"
+    )
+    # Meta signs each webhook call with the app secret.
+    whatsapp_app_secret: SecretStr | None = Field(
+        default=None, validation_alias="WHATSAPP_APP_SECRET"
+    )
+    # Chosen by the team and entered in the app's webhook settings; Meta sends it back once.
+    whatsapp_verify_token: SecretStr | None = Field(
+        default=None, validation_alias="WHATSAPP_VERIFY_TOKEN"
+    )
     # Who gets real messages, by role: "supervisor=+919800000001,operator=+919800000002".
     alert_test_recipients: str = Field(default="", validation_alias="ALERT_TEST_RECIPIENTS")

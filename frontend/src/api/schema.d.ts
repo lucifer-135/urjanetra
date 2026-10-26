@@ -482,20 +482,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/webhooks/twilio": {
+    "/api/webhooks/whatsapp": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Verify Subscription
+         * @description Meta's check when the webhook is set up: echo the challenge if the token matches.
+         */
+        get: operations["verify_subscription_api_webhooks_whatsapp_get"];
         put?: never;
         /**
-         * Twilio Reply
-         * @description An incoming WhatsApp message, answered with TwiML that Twilio sends back to the phone.
+         * Receive Messages
+         * @description Incoming WhatsApp messages; each reply's outcome is sent back to its phone.
          */
-        post: operations["twilio_reply_api_webhooks_twilio_post"];
+        post: operations["receive_messages_api_webhooks_whatsapp_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1223,6 +1227,11 @@ export interface components {
             evidence: {
                 [key: string]: number;
             };
+        };
+        /** WebhookReceipt */
+        WebhookReceipt: {
+            /** Replies */
+            replies: number;
         };
     };
     responses: never;
@@ -2645,7 +2654,67 @@ export interface operations {
             };
         };
     };
-    twilio_reply_api_webhooks_twilio_post: {
+    verify_subscription_api_webhooks_whatsapp_get: {
+        parameters: {
+            query?: {
+                "hub.mode"?: string;
+                "hub.verify_token"?: string;
+                "hub.challenge"?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": string;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/plain": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    receive_messages_api_webhooks_whatsapp_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -2654,13 +2723,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description TwiML reply */
+            /** @description Successful Response */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/xml": unknown;
+                    "application/json": components["schemas"]["WebhookReceipt"];
                 };
             };
             /** @description Not Found */

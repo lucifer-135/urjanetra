@@ -1,5 +1,7 @@
 import type {
   AlertDto,
+  AuditChainDto,
+  CarbonReportDto,
   ChapterDto,
   ConstraintReportDto,
   HeatDto,
@@ -153,6 +155,26 @@ export const MV_SUMMARY: MvSummaryDto = {
   guardrail: { date: "2026-03-10", state: "holds", reasons: [] },
   model_quality: { r2: 0.99, cv_rmse: 0.024, nmbe: -0.008, days: 7 },
 };
+
+export const CARBON_REPORT: CarbonReportDto = {
+  from_date: "2026-03-01",
+  to_date: "2026-03-31",
+  kwh: 210_000,
+  liquid_t: 231.4,
+  diesel_litres: 0,
+  scope1_kg: 0,
+  scope2_kg: 152_670,
+  kg_per_t: 659.8,
+  emission_kg_per_kwh: 0.727,
+  diesel_kg_per_litre: 2.68,
+  weeks: [
+    { week: 1, from_date: "2026-01-05", kg_per_t: 678.4 },
+    { week: 2, from_date: "2026-01-12", kg_per_t: 676.1 },
+    { week: 10, from_date: "2026-03-09", kg_per_t: 612.5 },
+  ],
+};
+
+export const AUDIT_CHAIN: AuditChainDto = { events: 1234, intact: true };
 
 export function recommendation(id: number, title: string, inrPerDay: number): RecommendationDto {
   return {

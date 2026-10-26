@@ -62,7 +62,22 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+// An element that the print: variant hides, or one inside it.
+const PRINT_HIDDEN = '[class~="print:hidden"]';
+
 describe("AppShell", () => {
+  it("leaves the navigation and the demo dock out of print, but not the simulated notice", async () => {
+    renderShell();
+
+    expect(screen.getByRole("navigation", { name: "Screens" })).toHaveClass("print:hidden");
+    expect(screen.getByRole("navigation", { name: "Screens on a phone" })).toHaveClass(
+      "print:hidden",
+    );
+    const dock = await screen.findByRole("region", { name: "Demo controls" });
+    expect(dock.closest(PRINT_HIDDEN)).not.toBeNull();
+    expect(screen.getByText("Simulated data.").closest(PRINT_HIDDEN)).toBeNull();
+  });
+
   it("lists the screens in order", () => {
     renderShell();
 

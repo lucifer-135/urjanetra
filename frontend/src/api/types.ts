@@ -49,3 +49,7 @@ export type MvDayDto = Schemas["MvDayInfo"];
 export type MvSummaryDto = Schemas["MvSummary"];
 export type GuardrailDto = Schemas["GuardrailInfo"];
 export type ModelQualityDto = Schemas["ModelQuality"];
+
+export type CarbonReportDto = Schemas["CarbonReport"];
+export type CarbonWeekDto = Schemas["CarbonWeekInfo"];
+export type AuditChainDto = Schemas["AuditChain"];

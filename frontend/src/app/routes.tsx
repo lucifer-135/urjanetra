@@ -20,6 +20,12 @@ const MachinesPage = lazy(() =>
 const SavingsPage = lazy(() =>
   import("../pages/SavingsPage").then((module) => ({ default: module.SavingsPage })),
 );
+const SavingsReportPage = lazy(() =>
+  import("../pages/SavingsReportPage").then((module) => ({ default: module.SavingsReportPage })),
+);
+const CarbonReportPage = lazy(() =>
+  import("../pages/CarbonReportPage").then((module) => ({ default: module.CarbonReportPage })),
+);
 
 const PAGES: Record<string, ReactElement> = {
   "/energy": (
@@ -60,6 +66,23 @@ export const appRoutes: RouteObject[] = [
               element: PAGES[screen.path] ?? <ScreenPlaceholder title={screen.label} />,
             },
       ),
+      // The printable reports are reached from the Savings screen, not the navigation.
+      {
+        path: "reports/savings",
+        element: (
+          <Suspense fallback={<PageLoading />}>
+            <SavingsReportPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "reports/carbon",
+        element: (
+          <Suspense fallback={<PageLoading />}>
+            <CarbonReportPage />
+          </Suspense>
+        ),
+      },
       { path: "*", element: <NotFound /> },
     ],
   },

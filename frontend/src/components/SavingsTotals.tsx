@@ -2,8 +2,18 @@ import type { MvSummaryDto } from "../api/types";
 import { formatInrCompact, formatKwh } from "../lib/format";
 import { ProvenanceChip } from "./ProvenanceChip";
 
+export type SavingsTotalsValues = Pick<
+  MvSummaryDto,
+  | "avoided_kwh"
+  | "energy_saving_inr"
+  | "tod_saving_inr"
+  | "kg_co2_avoided"
+  | "counted_days"
+  | "verified_days"
+>;
+
 /** Avoided energy, energy and Time-of-Day savings and CO2 over the counted days. */
-export function SavingsTotals({ summary }: { summary: MvSummaryDto }) {
+export function SavingsTotals({ summary }: { summary: SavingsTotalsValues }) {
   const totals = [
     { label: "Avoided energy", value: formatKwh(summary.avoided_kwh) },
     { label: "Energy saving", value: formatInrCompact(summary.energy_saving_inr) },

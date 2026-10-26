@@ -42,7 +42,7 @@ export function AppShell() {
     <Tooltip.Provider delayDuration={300}>
       <a
         href="#content"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-paper focus:p-2"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-paper focus:p-2 print:hidden"
       >
         Skip to content
       </a>
@@ -53,14 +53,17 @@ export function AppShell() {
           <SimulatedNotice />
           <main
             id="content"
-            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-36 md:px-8 md:pb-24"
+            className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-6 pb-36 md:px-8 md:pb-24 print:max-w-none print:p-0"
           >
             <Outlet />
           </main>
         </div>
       </div>
       <PhoneTabBar />
-      <DemoDock />
+      {/* Printed reports leave out the navigation and the demo controls (DECISIONS.md D26). */}
+      <div className="print:hidden">
+        <DemoDock />
+      </div>
     </Tooltip.Provider>
   );
 }
@@ -69,7 +72,7 @@ function ScreenRail() {
   return (
     <nav
       aria-label="Screens"
-      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col bg-forest text-paper md:flex xl:w-[232px]"
+      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col bg-forest text-paper md:flex xl:w-[232px] print:hidden"
     >
       <p className="flex h-16 items-center justify-center font-display text-base font-semibold xl:justify-start xl:px-6 xl:text-[21px]">
         UrjaNetra
@@ -137,14 +140,16 @@ function TopBar() {
       </div>
       {now !== undefined && plant.data !== undefined && (
         // On phones the ribbon takes its own row under the plant name.
-        <div className="order-last basis-full md:order-none md:basis-auto">
+        <div className="order-last basis-full md:order-none md:basis-auto print:hidden">
           <TariffRibbon
             segments={tariffSegments(plant.data.tariff_segments)}
             nowMin={(now.now_ts - plantMidnight(now.date)) / 60}
           />
         </div>
       )}
-      <RoleSwitcher />
+      <div className="print:hidden">
+        <RoleSwitcher />
+      </div>
     </header>
   );
 }
@@ -157,7 +162,7 @@ function PhoneTabBar() {
   return (
     <nav
       aria-label="Screens on a phone"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper md:hidden print:hidden"
     >
       {moreOpen && (
         <ul id="more-screens" className="border-b border-rule px-2 py-2">

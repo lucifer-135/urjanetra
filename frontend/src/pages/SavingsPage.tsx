@@ -1,13 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
+import { Link } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
-import type { ModelQualityDto, MvDayDto } from "../api/types";
+import type { MvDayDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { mvOptions } from "../charts/options/mv";
 import { GuardrailTimeline } from "../components/GuardrailTimeline";
+import { ModelQuality } from "../components/ModelQuality";
 import { SavingsTotals } from "../components/SavingsTotals";
-import { formatKwh, formatPct, formatPlantDate, plantMidnight } from "../lib/format";
+import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 
 const FIRST_IMPROVEMENT_WEEK = 5;
 
@@ -53,9 +55,22 @@ export function SavingsPage() {
       : `week ${FIRST_IMPROVEMENT_WEEK}`;
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        Verified savings, {weeks}
-      </h1>
+      <div>
+        <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+          Verified savings, {weeks}
+        </h1>
+        <p className="mt-2 text-lichen">
+          Monthly reports to print or save as PDF:{" "}
+          <Link to="/reports/savings" className="font-medium text-field underline">
+            verified savings
+          </Link>{" "}
+          and{" "}
+          <Link to="/reports/carbon" className="font-medium text-field underline">
+            carbon
+          </Link>
+          .
+        </p>
+      </div>
       {days.data.length === 0 ? (
         <p className="max-w-[72ch] text-lichen">
           Savings are verified from week 5, once the baseline has been learned. Each day is verified
@@ -116,20 +131,5 @@ function DailyChart({ days }: { days: MvDayDto[] }) {
         </table>
       }
     />
-  );
-}
-
-function ModelQuality({ quality }: { quality: ModelQualityDto }) {
-  return (
-    <section>
-      <h2 className="mb-2 font-display text-[21px] leading-7 font-semibold">
-        How accurate is the baseline?
-      </h2>
-      <p className="max-w-[72ch]">
-        On days it had not seen, the model predicted daily plant energy within{" "}
-        {formatPct(quality.cv_rmse)} (CV(RMSE) {formatPct(quality.cv_rmse)}, NMBE{" "}
-        {formatPct(quality.nmbe)}, R² {quality.r2.toFixed(2)}).
-      </p>
-    </section>
   );
 }

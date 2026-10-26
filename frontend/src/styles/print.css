@@ -1,0 +1,24 @@
+/* Printed reports (DECISIONS.md D26): the browser's "Save as PDF" makes the report file. The
+   screen chrome is hidden with Tailwind's print: variant in the components; this sets the page. */
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm;
+  }
+
+  html,
+  body {
+    background: #fff;
+  }
+
+  /* Keep the bars, chips and the simulated-data notice in colour. */
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  tr,
+  dl > div {
+    break-inside: avoid;
+  }
+}

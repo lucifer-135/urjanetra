@@ -16,10 +16,10 @@ Measured by `urjanetra eval` on the simulated story (scenario demo, seed 42, cod
 | R1 | Baseline model accuracy | 2.42 % CV(RMSE) | CV(RMSE) at most 10% and NMBE within ±2% on held-out days 22–28 | Met |
 | R2 | Waste and fault detection | 0.17 false alerts per week | L1–L5 recommended in the first 3 working days of week 5 with estimates within ±25%; E4 found within 30 minutes, E1 within one shift, E3 within 14 days; at most 1 false alert per week in weeks 5–16 | Met |
 | R3 | Early warning of motor faults | 16.00 days of warning before the alarm | E2 warning at least 7 days before the unrepaired alarm; healthy motors never below Watch | Met |
-| R4 | Melting plans | 4.28 % of furnace energy in peak hours | every plan keeps every hard limit in replay; furnace energy in peak hours at most 12% over the planned days; each plan solved within 20 seconds | Met |
-| R5 | Accuracy of verified savings | 0.11 % error | verified avoided energy on counted days in weeks 5–16 within ±5% of the counterfactual's | Met |
+| R4 | Melting plans | 4.35 % of furnace energy in peak hours | every plan keeps every hard limit in replay; furnace energy in peak hours at most 12% over the planned days; each plan solved within 20 seconds | Met |
+| R5 | Accuracy of verified savings | -0.24 % error | verified avoided energy on counted days in weeks 5–16 within ±5% of the counterfactual's | Met |
 | R6 | Guardrail | 3.00 working days from rejects rising to Drifts | E5 marked Drifts within 5 working days of rejects rising; no savings counted on Drifts days; Holds again after the revert | Met |
-| R7 | Headline result (calibration check) | 11.24 % below the adjusted baseline | plant SEC in weeks 13–16 at least 10% below the adjusted baseline, output at least 98% of plan, rejection rate within 0.5 points of baseline outside E5 | Met |
+| R7 | Headline result (calibration check) | 11.12 % below the adjusted baseline | plant SEC in weeks 13–16 at least 10% below the adjusted baseline, output at least 98% of plan, rejection rate within 0.5 points of baseline outside E5 | Met |
 
 ## Details
 
@@ -58,8 +58,8 @@ Measured by `urjanetra eval` on the simulated story (scenario demo, seed 42, cod
 - days_above_12_pct: 3.00
 - demand_limit_kw: 1187.00
 - max_day_peak_share_pct: 13.81
-- max_demand_kw: 1141.50
-- max_solve_seconds: 3.01
+- max_demand_kw: 1151.06
+- max_solve_seconds: 6.96
 - planned_days: 69.00
 - plans_feasible: 1.00
 - smallest_plan_margin: 0.00
@@ -67,8 +67,8 @@ Measured by `urjanetra eval` on the simulated story (scenario demo, seed 42, cod
 **R5 Accuracy of verified savings**
 
 - counted_days: 77.00
-- true_avoided_kwh: 66933.39
-- verified_kwh: 67007.29
+- true_avoided_kwh: 66920.05
+- verified_kwh: 66757.55
 
 **R6 Guardrail**
 

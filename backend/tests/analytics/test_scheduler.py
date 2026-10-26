@@ -4,6 +4,7 @@ from itertools import pairwise
 from pathlib import Path
 
 import pytest
+from pydantic import TypeAdapter
 from sqlalchemy import select
 
 from urjanetra.analytics.scheduler import (
@@ -19,7 +20,7 @@ from urjanetra.analytics.scheduler import (
 from urjanetra.domain.config import load_plant_config, load_tariff_config
 from urjanetra.domain.tariff import day_segments, price_inr_per_kwh
 from urjanetra.domain.time import day_start_ts
-from urjanetra.runtime.planning import TARIFF_KINDS
+from urjanetra.runtime.planning import DAILY_MAX_NODES, DAILY_TIME_LIMIT_S, TARIFF_KINDS
 from urjanetra.sim.heats import BASELINE_PRACTICE, HeatSpec, split_into_heats
 from urjanetra.sim.production import plan_day
 from urjanetra.sim.rng import Stream, rng_for
@@ -28,6 +29,8 @@ from urjanetra.store.tables import channel, interval_15min
 
 SEED = 42
 PLAN_DAY = 32
+# The story's real request for day 34, as the pipeline built it on day 33 at 18:00.
+STORY_REQUEST = Path(__file__).parent / "data" / "plan_request_day34.json"
 # The furnace practice once holding, lid and full-heat fixes are in effect.
 IMPROVED = replace(
     BASELINE_PRACTICE,
@@ -142,6 +145,24 @@ def test_typical_day(typical: tuple[ScheduleRequest, SchedulePlan]) -> None:
     assert plan.cost_inr < habit.cost_inr
     # The usual pattern puts about 30% of furnace energy in peak hours.
     assert habit.peak_share == pytest.approx(0.30, abs=0.05)
+
+
+def test_daily_plan_stops_after_a_fixed_search() -> None:
+    # The daily planner used to stop CBC after 2 seconds, so its plans depended on how fast the
+    # machine was, and seeding the story twice gave different results (PRD.md F13).
+    req = replace(
+        TypeAdapter(ScheduleRequest).validate_json(STORY_REQUEST.read_bytes()),
+        time_limit_s=DAILY_TIME_LIMIT_S,
+        max_nodes=DAILY_MAX_NODES,
+    )
+
+    plans = [build_plan(req), build_plan(req), build_plan(replace(req, time_limit_s=120))]
+
+    assert len({tuple((h.heat_no, h.furnace, h.start_slot) for h in p.heats) for p in plans}) == 1
+    assert plans[0].explanation == (
+        "This is the best plan found in a limited search. It meets every limit but may not be "
+        "the cheapest possible."
+    )
 
 
 def test_infeasible_named() -> None:

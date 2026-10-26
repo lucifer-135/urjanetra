@@ -34,7 +34,7 @@ uv run urjanetra eval
 uv run urjanetra serve
 ```
 
-`urjanetra seed` builds the simulated 16-week story in `backend/data/` (about four minutes, most of it the daily melting plans; add `--days 3` for a quick check). `urjanetra eval` measures targets R1–R7 on that story and writes [`docs/results/`](docs/results/results.md). `urjanetra serve` starts the API on http://127.0.0.1:8000 (documentation at `/api/docs`). Each start opens a fresh copy of the story at day 66, so decisions made in Live mode do not survive a restart.
+`urjanetra seed` builds the simulated 16-week story in `backend/data/` (about four minutes, most of it the daily melting plans; add `--days 3` for a quick check). `urjanetra eval` measures targets R1–R7 on that story and writes [`docs/results/`](docs/results/results.md); the committed report comes from the hosted demo's image (see [Hosted demo](#hosted-demo)). `urjanetra serve` starts the API on http://127.0.0.1:8000 (documentation at `/api/docs`). Each start opens a fresh copy of the story at day 66, so decisions made in Live mode do not survive a restart.
 
 Frontend:
 
@@ -63,7 +63,11 @@ Then open http://localhost:7860. Everyone who opens the demo shares one state; "
 
 The public demo at https://urjanetra.onrender.com runs on Render's free web service, set up by [`render.yaml`](render.yaml). Render builds `deploy/Dockerfile` for each commit on `main` once CI has passed on it; a deploy takes about eight minutes, most of it seeding. A free service sleeps after 15 minutes without visitors. The next visit wakes it in about a minute, and the dashboard says so while it waits. Waking starts the story again at day 66, so decisions made in Live mode do not outlast a sleep.
 
-The hosted story is seeded on Render's build machine, and a few figures differ slightly from the team's local seed and [`docs/results/`](docs/results/results.md): for example 66,993 kWh avoided over the story against 67,007. The likely reason is that the melting planner stops at any plan within 0.5% of the best one. Take screenshots and quoted figures from one source.
+The same seed always gives the same story on the same platform; only the measured solve time changes between runs. [`docs/results/`](docs/results/results.md) comes from the story seeded in this image, the same one Render builds, so the hosted demo shows the same figures. A seed on Windows gives slightly different melting plans, because the Windows and Linux builds of the CBC solver search in a different order, and so slightly different R4, R5 and R7 (for example 11.20% against 11.12% for R7). Take screenshots and quoted figures from the hosted demo or this image. To measure the image's story:
+
+```bash
+docker run --rm -v "$PWD/docs/results:/out" urjanetra /opt/venv/bin/urjanetra eval --data /app/data --out /out
+```
 
 `deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
 

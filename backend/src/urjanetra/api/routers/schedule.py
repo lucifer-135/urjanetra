@@ -61,6 +61,7 @@ def optimise(plan_date: dt.date, ctx: Context) -> SchedulePlanInfo:
         day,
         now,
         OPTIMISE_TIME_LIMIT_S,
+        max_nodes=None,
     )
     return _plan_info(ctx.conn, plan_id, now)
 

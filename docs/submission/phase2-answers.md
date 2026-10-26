@@ -71,14 +71,14 @@ We measured seven targets with one command (`urjanetra eval`) on the 16-week sim
 - The baseline model's error on held-out days was 2.42% CV(RMSE), against a target of at most 10%.
 - The system recommended all five everyday losses in the first days of week 5, with estimates within ±5% of the true values, and raised 0.17 false alerts per week.
 - The motor-health score warned 16 days before the worn bearing would have reached its alarm level.
-- On the planned days, 4.28% of furnace energy fell in peak hours, against a target of at most 12%, and every plan kept every hard limit.
-- The verified saving was within 0.11% of the true saving in the simulator's answer key.
+- On the planned days, 4.35% of furnace energy fell in peak hours, against a target of at most 12%, and every plan kept every hard limit.
+- The verified saving was within 0.24% of the true saving in the simulator's answer key.
 - The quality guardrail marked the designed quality problem as Drifts within 3 working days, and no savings were counted on those days.
-- In weeks 13–16, plant energy per tonne was 11.24% below the adjusted baseline, with output at 100% of plan and the rejection rate at 3.97% against a baseline of 3.90%.
+- In weeks 13–16, plant energy per tonne was 11.12% below the adjusted baseline, with output at 100% of plan and the rejection rate at 3.97% against a baseline of 3.90%.
 
 ## Key success metric and improvement
 
-Our key metric is plant energy per tonne of liquid metal, compared with an adjusted baseline, with output and quality held. In the simulation's last four weeks it was 11.24% below the adjusted baseline, while output stayed on plan and the rejection rate held. This is a simulation result that follows from our calibration; a pilot plant will measure the real value.
+Our key metric is plant energy per tonne of liquid metal, compared with an adjusted baseline, with output and quality held. In the simulation's last four weeks it was 11.12% below the adjusted baseline, while output stayed on plan and the rejection rate held. This is a simulation result that follows from our calibration; a pilot plant will measure the real value.
 
 ## Cost to build and cost to scale
 

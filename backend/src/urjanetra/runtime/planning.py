@@ -33,10 +33,13 @@ from urjanetra.workflow.constraints import constraint_context
 from urjanetra.workflow.decisions import active_actions
 from urjanetra.workflow.recommend import Finding, recommend
 
-# With its one-melting cut the scheduler usually finds a plan close to its 20-second result in
-# a second or two, and the story makes about 70 plans, so the daily planner allows 2 seconds.
-# The dashboard's "optimise" uses the full 20 seconds.
-DAILY_TIME_LIMIT_S = 2
+# Daily plans stop after a fixed search, counted in branch-and-bound nodes rather than seconds,
+# so seeding the story gives the same plans on any machine (PRD.md F13). With its one-melting
+# cut the scheduler finds a plan close to its 20-second result within 200 nodes, which take one
+# to four seconds; the story makes about 70 plans. The time limit only guards a slow machine.
+# The dashboard's "optimise" uses the full 20 seconds with no node limit.
+DAILY_MAX_NODES = 200
+DAILY_TIME_LIMIT_S = 20
 # Lid openings, holding times and the auxiliary loads vary around what the plan assumes, so
 # plans keep this much below the demand limit (replayed plans otherwise overshot by up to 26 kW).
 DEMAND_HEADROOM_KW = 75.0
@@ -65,6 +68,7 @@ def schedule_request(
     day: int,
     ts: int,
     time_limit_s: int,
+    max_nodes: int | None,
 ) -> ScheduleRequest:
     """Plan `day` as known at `ts`: its heats, prices, the auxiliary forecast and the limits."""
     production = plan_day(day, plant, seed)
@@ -96,6 +100,7 @@ def schedule_request(
         },
         slot_tariff=kinds,
         time_limit_s=time_limit_s,
+        max_nodes=max_nodes,
         demand_headroom_kw=DEMAND_HEADROOM_KW,
     )
 
@@ -138,9 +143,12 @@ def plan_day_ahead(
     target_day: int,
     ts: int,
     time_limit_s: int = DAILY_TIME_LIMIT_S,
+    max_nodes: int | None = DAILY_MAX_NODES,
 ) -> int:
     """Plan `target_day`, store the plan and propose it (A6); return the plan's id."""
-    req = schedule_request(conn, plant, tariff, seed, practice, target_day, ts, time_limit_s)
+    req = schedule_request(
+        conn, plant, tariff, seed, practice, target_day, ts, time_limit_s, max_nodes
+    )
     started = time.perf_counter()
     plan = build_plan(req)
     solve_seconds = time.perf_counter() - started

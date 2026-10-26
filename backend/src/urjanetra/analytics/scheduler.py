@@ -65,6 +65,9 @@ class ScheduleRequest:
     # The tariff slot of each 15-minute slot, for the peak, solar and normal shares.
     slot_tariff: list[TariffKind] = field(default_factory=list)
     time_limit_s: int = 20
+    # Stop after this many branch-and-bound nodes. Unlike a time limit, this gives the same plan
+    # on any machine.
+    max_nodes: int | None = None
     # Power kept free below the demand limit for what the plan cannot know exactly.
     demand_headroom_kw: float = 0.0
 
@@ -132,10 +135,13 @@ def build_plan(req: ScheduleRequest) -> SchedulePlan:
     starts, status = solved
     plan = _evaluate(req, shapes, starts, status)
     if status == "feasible":
+        searched = (
+            f"in {req.time_limit_s} seconds" if req.max_nodes is None else "in a limited search"
+        )
         return replace(
             plan,
-            explanation=f"This is the best plan found in {req.time_limit_s} seconds. It meets "
-            "every limit but may not be the cheapest possible.",
+            explanation=f"This is the best plan found {searched}. It meets every limit but may "
+            "not be the cheapest possible.",
         )
     return plan
 
@@ -272,7 +278,11 @@ def _solve(
                 f"crew_{shift}",
             )
 
-    problem.solve(pulp.PULP_CBC_CMD(timeLimit=req.time_limit_s, gapRel=GAP_REL, msg=False))
+    problem.solve(
+        pulp.PULP_CBC_CMD(
+            timeLimit=req.time_limit_s, gapRel=GAP_REL, maxNodes=req.max_nodes, msg=False
+        )
+    )
     if problem.sol_status not in (pulp.LpSolutionOptimal, pulp.LpSolutionIntegerFeasible):
         return None
     chosen = {

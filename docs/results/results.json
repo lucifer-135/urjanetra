@@ -59,9 +59,9 @@
       "details": {
         "days_above_12_pct": 3.0,
         "demand_limit_kw": 1187.0,
-        "max_day_peak_share_pct": 13.8081,
-        "max_demand_kw": 1141.5025,
-        "max_solve_seconds": 3.01,
+        "max_day_peak_share_pct": 13.8082,
+        "max_demand_kw": 1151.0647,
+        "max_solve_seconds": 6.96,
         "planned_days": 69.0,
         "plans_feasible": 1.0,
         "smallest_plan_margin": 0.0
@@ -70,20 +70,20 @@
       "passed": true,
       "target": "every plan keeps every hard limit in replay; furnace energy in peak hours at most 12% over the planned days; each plan solved within 20 seconds",
       "unit": "% of furnace energy in peak hours",
-      "value": 4.2848
+      "value": 4.3503
     },
     {
       "description": "Accuracy of verified savings",
       "details": {
         "counted_days": 77.0,
-        "true_avoided_kwh": 66933.3909,
-        "verified_kwh": 67007.2936
+        "true_avoided_kwh": 66920.0473,
+        "verified_kwh": 66757.5476
       },
       "id": "R5",
       "passed": true,
       "target": "verified avoided energy on counted days in weeks 5–16 within ±5% of the counterfactual's",
       "unit": "% error",
-      "value": 0.1104
+      "value": -0.2428
     },
     {
       "description": "Guardrail",
@@ -112,7 +112,7 @@
       "passed": true,
       "target": "plant SEC in weeks 13–16 at least 10% below the adjusted baseline, output at least 98% of plan, rejection rate within 0.5 points of baseline outside E5",
       "unit": "% below the adjusted baseline",
-      "value": 11.2414
+      "value": 11.1238
     }
   ]
 }

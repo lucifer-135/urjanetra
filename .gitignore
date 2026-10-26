@@ -30,3 +30,6 @@ coverage/
 # Local tool state
 .superpowers/
 .claude/settings.local.json
+
+# The screenshot zip for the submission form, built from docs/submission/screenshots/
+docs/submission/UrjaNetra_screenshots.zip

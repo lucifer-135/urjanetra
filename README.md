@@ -69,6 +69,16 @@ The same seed always gives the same story on the same platform; only the measure
 docker run --rm -v "$PWD/docs/results:/out" urjanetra /opt/venv/bin/urjanetra eval --data /app/data --out /out
 ```
 
+The 14 submission screenshots in [`docs/submission/screenshots/`](docs/submission/screenshots) come from the hosted demo, taken with Playwright. The script resets the shared demo before and after, and replies to one alert in Live mode in between. Install its browser once, then run it in `frontend/`:
+
+```bash
+npx playwright install chromium
+```
+
+```bash
+npm run screenshots
+```
+
 `deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
 
 ## WhatsApp alerts (optional)

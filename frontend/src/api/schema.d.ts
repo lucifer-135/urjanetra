@@ -517,7 +517,7 @@ export interface paths {
         put?: never;
         /**
          * Receive Kapso Messages
-         * @description Incoming WhatsApp messages forwarded by Kapso; each reply's outcome is sent back.
+         * @description Incoming WhatsApp messages from Kapso; each reply's outcome is sent back to its phone.
          */
         post: operations["receive_kapso_messages_api_webhooks_kapso_post"];
         delete?: never;

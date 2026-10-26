@@ -108,10 +108,10 @@ By default every alert stays in the in-app preview. With Meta's WhatsApp Cloud A
 
 1. In the Kapso CLI (`kapso login`), find the number's id: `kapso whatsapp numbers list`.
 2. Create a Kapso API key in the Kapso dashboard, and choose a webhook secret (any long random text).
-3. Create the number's webhook. It forwards Meta's notifications unchanged and signs each one with the secret:
+3. Create the number's webhook. Kapso sends a `whatsapp.message.received` event for each incoming message, after it has stored the message, and signs each one with the secret:
 
    ```bash
-   kapso whatsapp webhooks new --phone-number-id <id> --url https://urjanetra.onrender.com/api/webhooks/kapso --kind meta --secret-key <secret> --active
+   kapso whatsapp webhooks new --phone-number-id <id> --url https://urjanetra.onrender.com/api/webhooks/kapso --kind kapso --event whatsapp.message.received --payload-version v2 --no-buffer-enabled --secret-key <secret> --active
    ```
 
 4. On Render, set `URJANETRA_ALERT_CHANNEL` to `kapso`, and add `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET` and `ALERT_TEST_RECIPIENTS`. The `WHATSAPP_*` variables are not needed.

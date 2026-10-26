@@ -212,10 +212,37 @@ def test_a_number_that_is_not_a_test_recipient_changes_nothing(demo: Demo) -> No
     assert demo.channel.texts == []
 
 
-def post_kapso(client: TestClient, body: bytes, secret: str = KAPSO_SECRET) -> int:
-    """Kapso forwards Meta's notification and signs it with the webhook's own secret."""
+def kapso_event(number: str, body: str, message_id: str = "wamid.IN1") -> bytes:
+    """A whatsapp.message.received event (payload v2), as Kapso posts it once it has stored the
+    message. Kapso has been seen to write the conversation's number without the plus sign."""
+    payload = {
+        "message": {
+            "id": message_id,
+            "timestamp": "1793029191",
+            "type": "text",
+            "text": {"body": body},
+            "kapso": {"direction": "inbound", "status": "received"},
+        },
+        "conversation": {"id": "conv-1", "phone_number": number, "status": "active"},
+        "is_new_conversation": True,
+        "phone_number_id": "106540352242922",
+    }
+    return json.dumps(payload).encode("utf-8")
+
+
+def post_kapso(
+    client: TestClient,
+    body: bytes,
+    secret: str = KAPSO_SECRET,
+    event: str = "whatsapp.message.received",
+) -> int:
+    """Kapso signs each event with the webhook's own secret and names it in a header."""
     signature = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
-    headers = {"X-Webhook-Signature": signature, "Content-Type": "application/json"}
+    headers = {
+        "X-Webhook-Signature": signature,
+        "X-Webhook-Event": event,
+        "Content-Type": "application/json",
+    }
     return client.post(KAPSO_WEBHOOK, content=body, headers=headers).status_code
 
 
@@ -223,7 +250,7 @@ def test_kapso_reply_1_approves_the_linked_recommendation(kapso_demo: Demo) -> N
     kapso_demo.client.post("/api/sim/mode", json={"mode": "live"})
     rec_id = approval_alert(kapso_demo.data_dir)
 
-    status = post_kapso(kapso_demo.client, incoming(SUPERVISOR, "1"))
+    status = post_kapso(kapso_demo.client, kapso_event(SUPERVISOR.lstrip("+"), "1"))
 
     assert status == 200
     assert rec_status(kapso_demo.client, rec_id) == "approved"
@@ -235,7 +262,7 @@ def test_kapso_reply_1_approves_the_linked_recommendation(kapso_demo: Demo) -> N
 def test_kapso_refuses_another_signature(kapso_demo: Demo) -> None:
     kapso_demo.client.post("/api/sim/mode", json={"mode": "live"})
     rec_id = approval_alert(kapso_demo.data_dir)
-    body = incoming(SUPERVISOR, "1")
+    body = kapso_event(SUPERVISOR, "1")
 
     forged = post_kapso(kapso_demo.client, body, secret="guess")
     signed_for_meta = kapso_demo.client.post(
@@ -251,6 +278,19 @@ def test_kapso_refuses_another_signature(kapso_demo: Demo) -> None:
     assert rec_status(kapso_demo.client, rec_id) == "proposed"
 
 
+def test_kapso_events_other_than_a_received_message_are_ignored(kapso_demo: Demo) -> None:
+    kapso_demo.client.post("/api/sim/mode", json={"mode": "live"})
+    rec_id = approval_alert(kapso_demo.data_dir)
+
+    status = post_kapso(
+        kapso_demo.client, kapso_event(SUPERVISOR, "1"), event="whatsapp.message.delivered"
+    )
+
+    assert status == 200
+    assert rec_status(kapso_demo.client, rec_id) == "proposed"
+    assert kapso_demo.channel.texts == []
+
+
 def test_each_provider_listens_only_on_its_own_address(demo: Demo) -> None:
     # With Meta's channel switched on, nothing arriving at Kapso's address is used.
-    assert post_kapso(demo.client, incoming(SUPERVISOR, "1")) == 404
+    assert post_kapso(demo.client, kapso_event(SUPERVISOR, "1")) == 404

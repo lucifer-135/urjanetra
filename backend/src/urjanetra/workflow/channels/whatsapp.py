@@ -113,7 +113,7 @@ class WhatsAppChannel:
         try:
             answer = self._post(self._url, self._headers, payload)
         except urllib.error.HTTPError as error:
-            reason = _meta_error(error)
+            reason = _api_error(error)
             logger.warning("WhatsApp refused a message to %s: %s", number, reason)
             return DeliveryResult(False, self.name, f"WhatsApp refused the message: {reason}")
         except (OSError, ValueError, TypeError) as error:
@@ -143,11 +143,14 @@ class KapsoChannel(WhatsAppChannel):
         self._post = post
 
 
-def _meta_error(error: urllib.error.HTTPError) -> str:
-    """Meta's own explanation from an error answer, such as "Re-engagement message"."""
+def _api_error(error: urllib.error.HTTPError) -> str:
+    """The API's own explanation from an error answer, such as "Re-engagement message".
+
+    Meta nests it as {"error": {"message": ...}}; Kapso's own checks answer {"error": "..."}.
+    """
     try:
-        answer = json.loads(error.read())
-        return str(answer["error"]["message"])
+        reason = json.loads(error.read())["error"]
+        return str(reason if isinstance(reason, str) else reason["message"])
     except (ValueError, KeyError, TypeError):
         return f"HTTP {error.code} {error.reason}"
 

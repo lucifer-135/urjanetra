@@ -6,9 +6,12 @@ ALERT_TEST_RECIPIENTS count. Each answers the newest message waiting for that ph
 through the same path as a reply in the in-app preview, and the outcome is sent back to the phone.
 Meta retries any delivery it thinks failed, so a message id that was already handled is skipped.
 
-With the Kapso channel (D30), Kapso forwards Meta's notifications unchanged to /kapso (a webhook
-of kind "meta") and signs them with the webhook's secret key in X-Webhook-Signature; there is no
-subscription check. Each address answers only when its own channel is switched on.
+With the Kapso channel (D30), Kapso posts its own whatsapp.message.received events (payload v2)
+to /kapso and signs them with the webhook's secret key in X-Webhook-Signature; there is no
+subscription check. Kapso sends that event only after it has stored the message. Its raw Meta
+forwarding arrives earlier, and an immediate answer was then refused as outside the 24-hour
+window, because Kapso had not yet seen the phone's message. Each address answers only when its
+own channel is switched on.
 """
 
 import hashlib
@@ -17,7 +20,7 @@ import json
 import logging
 import threading
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -39,6 +42,7 @@ logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/webhooks", tags=["webhooks"], responses=ERROR_RESPONSES)
 
 HOW_TO_REPLY = "Please reply with 1, 2 or 3. To reject, send 2 and your reason, such as: 2 No crew."
+KAPSO_MESSAGE_RECEIVED = "whatsapp.message.received"
 NOTHING_WAITING = "There is no message waiting for your reply."
 
 
@@ -96,35 +100,44 @@ def receive_messages(request: Request, body: RawBody, ctx: Context) -> WebhookRe
     signature = request.headers.get("X-Hub-Signature-256", "")
     if secret is None or not _signed_with(secret.get_secret_value(), body, signature):
         raise ApiError(403, "The request is not signed by Meta.")
-    return _answer_replies(request, body, ctx, settings)
+    return _answer_replies(request, ctx, settings, _text_messages(_json(body)))
 
 
 @router.post("/kapso", response_model=WebhookReceipt)
 def receive_kapso_messages(request: Request, body: RawBody, ctx: Context) -> WebhookReceipt:
-    """Incoming WhatsApp messages forwarded by Kapso; each reply's outcome is sent back."""
+    """Incoming WhatsApp messages from Kapso; each reply's outcome is sent back to its phone."""
     settings = _channel_settings(request, "kapso")
     secret = settings.kapso_webhook_secret
     signature = request.headers.get("X-Webhook-Signature", "").lower()
     if secret is None or not hmac.compare_digest(signature, _hmac_hex(secret, body)):
         raise ApiError(403, "The request is not signed by Kapso.")
-    return _answer_replies(request, body, ctx, settings)
+    # Answering with an error would make Kapso retry an event that is simply not needed here.
+    if request.headers.get("X-Webhook-Event") != KAPSO_MESSAGE_RECEIVED:
+        return WebhookReceipt(replies=0)
+    return _answer_replies(request, ctx, settings, _kapso_text_message(_json(body)))
 
 
-def _answer_replies(
-    request: Request, body: bytes, ctx: RuntimeContext, settings: Settings
-) -> WebhookReceipt:
+def _json(body: bytes) -> object:
     try:
         payload: object = json.loads(body)
     except ValueError as error:
         raise ApiError(422, "The notification is not JSON.") from error
+    return payload
 
+
+def _answer_replies(
+    request: Request,
+    ctx: RuntimeContext,
+    settings: Settings,
+    messages: Iterable[tuple[str, str, str]],
+) -> WebhookReceipt:
     channel = request.app.state.alert_channel
     seen: SeenMessages = request.app.state.whatsapp_messages
     roles_by_number: dict[str, list[str]] = {}
     for role, number in parse_recipients(settings.alert_test_recipients).items():
         roles_by_number.setdefault(number, []).append(role)
     replies = 0
-    for message_id, number, text in _text_messages(payload):
+    for message_id, number, text in messages:
         if not seen.first_time(message_id):
             continue
         roles = roles_by_number.get(number)
@@ -172,6 +185,28 @@ def _text_messages(payload: object) -> Iterator[tuple[str, str, str]]:
                     and isinstance(body, str)
                 ):
                     yield message_id, "+" + sender, body
+
+
+def _kapso_text_message(payload: object) -> Iterator[tuple[str, str, str]]:
+    """Message id, sender as +number, and text of a Kapso whatsapp.message.received event.
+
+    The sender is the conversation's number, which Kapso writes with or without the plus sign.
+    """
+    if not isinstance(payload, dict):
+        return
+    message, conversation = payload.get("message"), payload.get("conversation")
+    if not isinstance(message, dict) or not isinstance(conversation, dict):
+        return
+    text = message.get("text")
+    body = text.get("body") if isinstance(text, dict) else None
+    message_id, sender = message.get("id"), conversation.get("phone_number")
+    if (
+        message.get("type") == "text"
+        and isinstance(message_id, str)
+        and isinstance(sender, str)
+        and isinstance(body, str)
+    ):
+        yield message_id, "+" + sender.lstrip("+"), body
 
 
 def _dicts(items: object) -> list[dict[str, object]]:

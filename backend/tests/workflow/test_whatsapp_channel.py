@@ -128,6 +128,23 @@ def test_kapso_sends_the_same_message_through_its_api() -> None:
     assert isinstance(alert_channel(kapso_settings()), KapsoChannel)
 
 
+def test_kapso_s_own_refusal_is_reported_in_its_words() -> None:
+    # Kapso checks the 24-hour window itself and answers with a plain error string.
+    refusal = urllib.error.HTTPError(
+        "https://api.kapso.ai",
+        422,
+        "Unprocessable Entity",
+        Message(),
+        io.BytesIO(b'{"error": "Cannot send non-template messages outside the 24-hour window."}'),
+    )
+    channel = KapsoChannel(kapso_settings(), post=FakeGraphApi(refusal).post)
+
+    result = channel.send(record(1, "supervisor"))
+
+    assert not result.delivered
+    assert "outside the 24-hour window" in result.detail
+
+
 def test_the_kapso_channel_needs_its_settings() -> None:
     settings = Settings(alert_channel="kapso", kapso_phone_number_id=PHONE_NUMBER_ID)
 

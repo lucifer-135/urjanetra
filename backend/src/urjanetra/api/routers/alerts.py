@@ -11,8 +11,16 @@ from urjanetra.api.errors import ERROR_RESPONSES, ApiError
 from urjanetra.api.schemas import AlertInfo, AlertReplyRequest, AlertReplyResponse
 from urjanetra.domain.time import to_plant_time
 from urjanetra.runtime.clock import SimClock
+from urjanetra.runtime.pipeline import RuntimeContext
 from urjanetra.store.tables import alert
-from urjanetra.workflow.alerts import REPLY_KINDS, ReplyOutcome, handle_reply, render, send_alerts
+from urjanetra.workflow.alerts import (
+    REPLY_KINDS,
+    ReplyCode,
+    ReplyOutcome,
+    handle_reply,
+    render,
+    send_alerts,
+)
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"], responses=ERROR_RESPONSES)
 
@@ -72,16 +80,23 @@ def list_alerts(
 @router.post("/{alert_id}/reply", response_model=AlertReplyResponse)
 def post_reply(alert_id: int, request: AlertReplyRequest, ctx: Context) -> AlertReplyResponse:
     """A numbered reply, as if sent from the phone, at the sim clock (Live mode only)."""
+    return apply_reply(ctx, alert_id, request.code, request.reason)
+
+
+def apply_reply(
+    ctx: RuntimeContext, alert_id: int, code: ReplyCode, reason: str | None
+) -> AlertReplyResponse:
+    """Apply a reply from the preview or from WhatsApp, and send the alerts it leads to."""
     clock = SimClock(ctx.conn)
     if clock.mode() != "live":
         raise ApiError(409, "Replies change the plant, so they need Live mode.")
     now = clock.now()
     try:
-        outcome = handle_reply(ctx.conn, alert_id, request.code, now, request.reason)
+        outcome = handle_reply(ctx.conn, alert_id, code, now, reason)
     except LookupError as error:
         raise ApiError(404, f"There is no alert {alert_id}.") from error
     except ValueError as error:
         raise ApiError(422, str(error)) from error
-    send_alerts(ctx.conn, now)
+    send_alerts(ctx.conn, now, ctx.alert_channel)
     message = OUTCOME_MESSAGES[outcome].format(time=to_plant_time(now).strftime("%H:%M"))
     return AlertReplyResponse(outcome=outcome, message=message)

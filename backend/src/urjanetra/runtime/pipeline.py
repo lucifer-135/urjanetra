@@ -53,7 +53,7 @@ from urjanetra.sim.effects import PlantBehaviour, behaviour_for
 from urjanetra.sim.engine import PlantSimulator
 from urjanetra.sim.scenario import Scenario, load_scenario
 from urjanetra.store.tables import motor_health, waste_event
-from urjanetra.workflow.alerts import send_alerts
+from urjanetra.workflow.alerts import AlertChannel, send_alerts
 from urjanetra.workflow.catalogue import ActionSpec, load_catalogue
 from urjanetra.workflow.constraints import constraint_context
 from urjanetra.workflow.decisions import active_actions
@@ -83,6 +83,9 @@ class RuntimeContext:
     anomaly_models: AnomalyModels | None = None
     # Each motor's healthy reference, learned from days 1-28 when first needed.
     healthy_refs: dict[str, HealthyRef] | None = None
+    # Where alerts go besides the in-app preview. Only the running app sets one, so seeding
+    # never sends a real message.
+    alert_channel: AlertChannel | None = None
 
 
 WindowStep = Callable[[RuntimeContext, int, int], None]
@@ -205,7 +208,7 @@ def plan_melting(ctx: RuntimeContext, day: int) -> None:
 
 def notify(ctx: RuntimeContext, start_ts: int, end_ts: int) -> None:
     """Send the alerts for what happened up to the end of the window."""
-    send_alerts(ctx.conn, end_ts)
+    send_alerts(ctx.conn, end_ts, ctx.alert_channel)
 
 
 def _waste_drafts(ctx: RuntimeContext, start_ts: int, end_ts: int) -> list[WasteEventDraft]:
@@ -254,12 +257,14 @@ def make_context(
     )
 
 
-def load_context(conn: Connection) -> RuntimeContext:
+def load_context(conn: Connection, alert_channel: AlertChannel | None = None) -> RuntimeContext:
     """Context for a database that was seeded earlier, using the seed and scenario it records."""
     seed, scenario_name = get_state(conn, "seed"), get_state(conn, "scenario")
     if seed is None or scenario_name is None:
         raise RuntimeError("this database has no seed or scenario; seed the story first")
-    return make_context(conn, int(seed), scenario_name)
+    ctx = make_context(conn, int(seed), scenario_name)
+    ctx.alert_channel = alert_channel
+    return ctx
 
 
 def behaviour_at(ctx: RuntimeContext, ts: int) -> PlantBehaviour:

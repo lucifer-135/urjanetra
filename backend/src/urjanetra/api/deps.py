@@ -45,9 +45,9 @@ def get_conn(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Connect
         yield conn
 
 
-def get_context(conn: Annotated[Connection, Depends(get_conn)]) -> RuntimeContext:
+def get_context(request: Request, conn: Annotated[Connection, Depends(get_conn)]) -> RuntimeContext:
     try:
-        return load_context(conn)
+        return load_context(conn, request.app.state.alert_channel)
     except RuntimeError as error:
         raise ApiError(503, NOT_SEEDED) from error
 

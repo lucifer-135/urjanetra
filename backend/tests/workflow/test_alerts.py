@@ -10,7 +10,13 @@ from urjanetra.domain.time import day_start_ts
 from urjanetra.runtime.story import SeedReport
 from urjanetra.store.db import make_engine
 from urjanetra.store.tables import alert, channel, waste_event
-from urjanetra.workflow.alerts import TemplateError, create_alert, handle_reply, render
+from urjanetra.workflow.alerts import (
+    TemplateError,
+    create_alert,
+    handle_reply,
+    parse_reply_text,
+    render,
+)
 from urjanetra.workflow.decisions import Actor, RecStatus, decide, status_as_of
 
 ALERTS_DIR = Path(__file__).parents[2] / "src/urjanetra/config/alerts"
@@ -120,3 +126,19 @@ def test_left_running_alert_timing(full_seed: SeedReport) -> None:
     assert sent_ts <= six + 30 * 60
     # Operators get their alerts in Hindi.
     assert (role, language) == ("operator", "hi")
+
+
+@pytest.mark.parametrize(
+    ("text", "parsed"),
+    [
+        ("1", ("1", None)),
+        (" 3 ", ("3", None)),
+        ("2 The crew is short.", ("2", "The crew is short.")),
+        ("12", None),
+        ("4", None),
+        ("yes", None),
+        ("", None),
+    ],
+)
+def test_parse_reply_text(text: str, parsed: tuple[str, str | None] | None) -> None:
+    assert parse_reply_text(text) == parsed

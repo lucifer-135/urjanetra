@@ -7,7 +7,7 @@ dashboard, so a decision made in one place is seen in the other.
 
 import json
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cache
 from importlib import resources
@@ -187,6 +187,37 @@ def create_alert(
     alert_id = int(key[0])
     sender.send(AlertRecord(alert_id, alert_type, recipient_role, language, body))
     return alert_id
+
+
+REPLY_CODES: dict[str, ReplyCode] = {"1": "1", "2": "2", "3": "3"}
+
+
+def parse_reply_text(text: str) -> tuple[ReplyCode, str | None] | None:
+    """The code and any reason in a typed reply such as "1" or "2 The crew is short"."""
+    stripped = text.strip()
+    code = REPLY_CODES.get(stripped[:1])
+    rest = stripped[1:]
+    # "12" is not a reply; the reason must be separated from the number.
+    if code is None or (rest and not rest[0].isspace()):
+        return None
+    return code, rest.strip() or None
+
+
+def latest_awaiting_alert(conn: Connection, roles: Sequence[str], until_ts: int) -> int | None:
+    """The newest alert to these roles that takes a reply and has none yet, sent by `until_ts`."""
+    row = conn.execute(
+        select(alert.c.id)
+        .where(
+            alert.c.recipient_role.in_(roles),
+            alert.c.type.in_(REPLY_KINDS),
+            alert.c.recommendation_id.is_not(None),
+            alert.c.reply_ts.is_(None),
+            alert.c.sent_ts <= until_ts,
+        )
+        .order_by(alert.c.sent_ts.desc(), alert.c.id.desc())
+        .limit(1)
+    ).first()
+    return None if row is None else int(row.id)
 
 
 def handle_reply(

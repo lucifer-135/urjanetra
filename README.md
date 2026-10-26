@@ -67,6 +67,25 @@ The hosted story is seeded on Render's build machine, and a few figures differ s
 
 `deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
 
+## WhatsApp alerts (optional)
+
+By default every alert stays in the in-app preview. With the Twilio WhatsApp Sandbox, alerts also reach the team's test phones, and a reply of 1, 2 or 3 from a phone works like the reply buttons in the preview. Messages go out only in Live mode, when the plant runs forward or a reply is applied; seeding and Story mode never send any.
+
+1. In the Twilio console, open the WhatsApp Sandbox and send its "join" message from each test phone. A phone stays joined for 72 hours after its last message.
+2. In the sandbox settings, set "When a message comes in" to `https://urjanetra.onrender.com/api/webhooks/twilio`, method POST.
+3. On Render, add these environment variables to the `urjanetra` service:
+
+   | Variable | Value |
+   |---|---|
+   | `URJANETRA_ALERT_CHANNEL` | `twilio` |
+   | `TWILIO_ACCOUNT_SID` | The account SID from the Twilio console |
+   | `TWILIO_AUTH_TOKEN` | The auth token from the Twilio console |
+   | `TWILIO_WHATSAPP_FROM` | The sandbox number, such as `whatsapp:+14155238886` |
+   | `ALERT_TEST_RECIPIENTS` | One number per role, such as `supervisor=+919800000001,operator=+919800000002` |
+   | `URJANETRA_PUBLIC_URL` | `https://urjanetra.onrender.com` |
+
+Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and replies from any other number are ignored. A reply answers the newest message waiting for that phone's role; to reject, send `2` followed by the reason. Twilio's signature is checked on every webhook call.
+
 ## Edge demo
 
 `docker compose -f deploy/compose.yaml up -d` runs the edge path locally: emulated Modbus meters, the edge gateway with its outbox, the MQTT broker and the backend. [`docs/submission/edge-demo.md`](docs/submission/edge-demo.md) walks through cutting the gateway's link without losing data.

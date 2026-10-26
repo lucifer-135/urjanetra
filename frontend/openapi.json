@@ -2132,6 +2132,64 @@
           }
         }
       }
+    },
+    "/api/webhooks/twilio": {
+      "post": {
+        "tags": [
+          "webhooks"
+        ],
+        "summary": "Twilio Reply",
+        "description": "An incoming WhatsApp message, answered with TwiML that Twilio sends back to the phone.",
+        "operationId": "twilio_reply_api_webhooks_twilio_post",
+        "responses": {
+          "200": {
+            "description": "TwiML reply",
+            "content": {
+              "application/xml": {}
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {

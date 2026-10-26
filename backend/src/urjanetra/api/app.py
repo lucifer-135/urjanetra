@@ -23,11 +23,13 @@ from urjanetra.api.routers import (
     recommendations,
     schedule,
     sim,
+    webhooks,
 )
 from urjanetra.api.schemas import HealthResponse
 from urjanetra.ingest.mqtt_subscriber import MqttSubscriber
 from urjanetra.runtime.story import STORY_FILE, restore_runtime
 from urjanetra.settings import Settings
+from urjanetra.workflow.channels import alert_channel
 
 # backend/src/urjanetra/api/app.py -> repository root -> frontend/dist
 REPO_FRONTEND_DIST = Path(__file__).resolve().parents[4] / "frontend" / "dist"
@@ -61,6 +63,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+    # Built once here, so a Twilio setting that is missing stops the server at start-up.
+    app.state.alert_channel = alert_channel(settings)
     app.state.engine = None
     install_error_handlers(app)
 
@@ -81,6 +85,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         alerts,
         schedule,
         mv,
+        webhooks,
     ):
         app.include_router(module.router)
     _serve_frontend(app, settings.frontend_dist or REPO_FRONTEND_DIST)

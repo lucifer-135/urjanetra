@@ -96,7 +96,7 @@ def post_decision(rec_id: int, request: DecisionRequest, ctx: Context) -> Recomm
     except ReasonRequired as error:
         raise ApiError(422, str(error)) from error
     # An approval sends the operator the instruction straight away.
-    send_alerts(ctx.conn, clock)
+    send_alerts(ctx.conn, clock, ctx.alert_channel)
     return _info(ctx.conn, row, ctx.catalogue, clock)
 
 

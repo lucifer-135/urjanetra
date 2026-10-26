@@ -19,6 +19,7 @@ dependencies = [
     "pyyaml>=6.0.3",
     "scikit-learn>=1.9.1",
     "sqlalchemy>=2.1.5",
+    "twilio>=9.12.0",
     "uvicorn[standard]>=0.54.0",
 ]
 
@@ -50,9 +51,9 @@ strict = true
 # annotations; calls to them are not reported as untyped calls.
 untyped_calls_exclude = ["pymodbus"]
 
-# scikit-learn and PuLP ship without type information (DECISIONS.md D22).
+# scikit-learn, PuLP and Twilio ship without type information (DECISIONS.md D22).
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "pulp.*"]
+module = ["sklearn.*", "pulp.*", "twilio.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

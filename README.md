@@ -102,7 +102,22 @@ By default every alert stays in the in-app preview. With Meta's WhatsApp Cloud A
 5. Once the deploy is live, set the app's WhatsApp webhook to callback URL `https://urjanetra.onrender.com/api/webhooks/whatsapp` with the same verify token, and subscribe to the `messages` field.
 6. Before a demo, send any message from each test phone to the test number. WhatsApp delivers alerts as free-form messages only within 24 hours of a phone's last message; outside that window Meta refuses them, and the server log says so.
 
-Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from any other number are ignored. A reply answers the newest message waiting for that phone's role, and the outcome comes back as a message; to reject, send `2` followed by the reason. Every webhook call must carry Meta's signature, made with the App secret.
+### Through Kapso instead
+
+[Kapso](https://kapso.ai) offers the same Cloud API with a WhatsApp number of its own, so the team does not need Meta's test number. The team's Kapso number is +1 205-859-0312.
+
+1. In the Kapso CLI (`kapso login`), find the number's id: `kapso whatsapp numbers list`.
+2. Create a Kapso API key in the Kapso dashboard, and choose a webhook secret (any long random text).
+3. Create the number's webhook. It forwards Meta's notifications unchanged and signs each one with the secret:
+
+   ```bash
+   kapso whatsapp webhooks new --phone-number-id <id> --url https://urjanetra.onrender.com/api/webhooks/kapso --kind meta --secret-key <secret> --active
+   ```
+
+4. On Render, set `URJANETRA_ALERT_CHANNEL` to `kapso`, and add `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET` and `ALERT_TEST_RECIPIENTS`. The `WHATSAPP_*` variables are not needed.
+5. Before a demo, send any message from each test phone to the Kapso number. The 24-hour window applies here too.
+
+Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from any other number are ignored. A reply answers the newest message waiting for that phone's role, and the outcome comes back as a message; to reject, send `2` followed by the reason. Every webhook call must carry its sender's signature: Meta's, made with the App secret, or Kapso's, made with the webhook secret.
 
 ## Edge demo
 

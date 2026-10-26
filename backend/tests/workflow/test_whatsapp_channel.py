@@ -8,7 +8,7 @@ import pytest
 from urjanetra.settings import Settings
 from urjanetra.workflow.alerts import AlertRecord, MockChannel
 from urjanetra.workflow.channels import alert_channel
-from urjanetra.workflow.channels.whatsapp import WhatsAppChannel, parse_recipients
+from urjanetra.workflow.channels.whatsapp import KapsoChannel, WhatsAppChannel, parse_recipients
 
 PHONE_NUMBER_ID = "106540352242922"
 SUPERVISOR = "+919800000001"
@@ -39,6 +39,16 @@ def whatsapp_settings() -> Settings:
         whatsapp_app_secret="test-app-secret",
         whatsapp_verify_token="test-verify-token",
         alert_test_recipients=f"supervisor={SUPERVISOR}, operator={OPERATOR}",
+    )
+
+
+def kapso_settings() -> Settings:
+    return Settings(
+        alert_channel="kapso",
+        kapso_api_key="test-kapso-key",
+        kapso_phone_number_id=PHONE_NUMBER_ID,
+        kapso_webhook_secret="test-webhook-secret",
+        alert_test_recipients=f"supervisor={SUPERVISOR}",
     )
 
 
@@ -100,6 +110,28 @@ def test_the_whatsapp_channel_needs_its_settings() -> None:
     settings = Settings(alert_channel="whatsapp", whatsapp_phone_number_id=PHONE_NUMBER_ID)
 
     with pytest.raises(ValueError, match="WHATSAPP_ACCESS_TOKEN.*WHATSAPP_APP_SECRET"):
+        alert_channel(settings)
+
+
+def test_kapso_sends_the_same_message_through_its_api() -> None:
+    api = FakeGraphApi()
+    channel = KapsoChannel(kapso_settings(), post=api.post)
+
+    result = channel.send(record(1, "supervisor"))
+
+    [(url, headers, payload)] = api.requests
+    assert url == f"https://api.kapso.ai/meta/whatsapp/v24.0/{PHONE_NUMBER_ID}/messages"
+    assert headers == {"X-API-Key": "test-kapso-key"}
+    assert payload["to"] == SUPERVISOR
+    assert payload["text"] == {"body": "Reply 1 to approve."}
+    assert result.delivered and result.channel == "kapso"
+    assert isinstance(alert_channel(kapso_settings()), KapsoChannel)
+
+
+def test_the_kapso_channel_needs_its_settings() -> None:
+    settings = Settings(alert_channel="kapso", kapso_phone_number_id=PHONE_NUMBER_ID)
+
+    with pytest.raises(ValueError, match="KAPSO_API_KEY.*KAPSO_WEBHOOK_SECRET"):
         alert_channel(settings)
 
 

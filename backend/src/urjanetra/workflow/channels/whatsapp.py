@@ -6,6 +6,9 @@ text only within 24 hours of the phone's last message, so each test phone sends 
 Meta refuses anything outside that window, and a refused or failed send is reported in the
 result rather than raised, so it never stops the plant's pipeline. Requests use the standard
 library, so the channel needs no HTTP client package.
+
+Kapso (D30) offers the same Cloud API at its own address with its own numbers, so the Kapso
+channel sends exactly the same requests there, authorised with a Kapso API key.
 """
 
 import json
@@ -20,6 +23,7 @@ from urjanetra.workflow.alerts import RECIPIENT_LANGUAGE, AlertRecord, DeliveryR
 logger = logging.getLogger(__name__)
 
 GRAPH_API = "https://graph.facebook.com/v26.0"
+KAPSO_API = "https://api.kapso.ai/meta/whatsapp/v24.0"
 TIMEOUT_S = 10
 
 # Sends a JSON request and returns the JSON answer; raises urllib's errors when it fails.
@@ -116,6 +120,27 @@ class WhatsAppChannel:
             logger.warning("WhatsApp message to %s failed: %s", number, error)
             return DeliveryResult(False, self.name, f"The message was not sent: {error}")
         return DeliveryResult(True, self.name, f"Sent to {number} ({_message_id(answer)}).")
+
+
+class KapsoChannel(WhatsAppChannel):
+    name = "kapso"
+
+    def __init__(self, settings: Settings, post: Post = post_json) -> None:
+        # As for Meta, the webhook secret is checked here so a server that could send but not
+        # receive replies does not start.
+        required = {
+            "KAPSO_API_KEY": settings.kapso_api_key,
+            "KAPSO_PHONE_NUMBER_ID": settings.kapso_phone_number_id,
+            "KAPSO_WEBHOOK_SECRET": settings.kapso_webhook_secret,
+        }
+        missing = [variable for variable, value in required.items() if not value]
+        api_key, phone_number_id = settings.kapso_api_key, settings.kapso_phone_number_id
+        if missing or api_key is None or not phone_number_id:
+            raise ValueError(f"URJANETRA_ALERT_CHANNEL=kapso also needs {', '.join(missing)}")
+        self._url = f"{KAPSO_API}/{phone_number_id}/messages"
+        self._headers = {"X-API-Key": api_key.get_secret_value()}
+        self._recipients = parse_recipients(settings.alert_test_recipients)
+        self._post = post
 
 
 def _meta_error(error: urllib.error.HTTPError) -> str:

@@ -21,7 +21,9 @@ from urjanetra.workflow.constraints import ConstraintContext
 from urjanetra.workflow.recommend import Finding, recommend
 
 WEBHOOK = "/api/webhooks/whatsapp"
+KAPSO_WEBHOOK = "/api/webhooks/kapso"
 APP_SECRET = "test-app-secret"
+KAPSO_SECRET = "test-webhook-secret"
 VERIFY_TOKEN = "test-verify-token"
 SUPERVISOR = "+919800000001"
 # Day 2 of the short test seed, before its clock at the end of the day.
@@ -53,9 +55,17 @@ class Demo:
     data_dir: Path
 
 
+def run_demo(data_dir: Path, seeded_story: Path, settings: Settings) -> Iterator[Demo]:
+    shutil.copyfile(seeded_story, data_dir / "story.sqlite")
+    app: FastAPI = create_app(settings)
+    channel = RecordingChannel()
+    with TestClient(app) as client:
+        app.state.alert_channel = channel
+        yield Demo(client, channel, data_dir)
+
+
 @pytest.fixture
 def demo(tmp_path: Path, seeded_story: Path) -> Iterator[Demo]:
-    shutil.copyfile(seeded_story, tmp_path / "story.sqlite")
     settings = Settings(
         data_dir=tmp_path,
         frontend_dist=tmp_path / "no-frontend",
@@ -66,11 +76,21 @@ def demo(tmp_path: Path, seeded_story: Path) -> Iterator[Demo]:
         whatsapp_verify_token=VERIFY_TOKEN,
         alert_test_recipients=f"supervisor={SUPERVISOR}",
     )
-    app: FastAPI = create_app(settings)
-    channel = RecordingChannel()
-    with TestClient(app) as client:
-        app.state.alert_channel = channel
-        yield Demo(client, channel, tmp_path)
+    yield from run_demo(tmp_path, seeded_story, settings)
+
+
+@pytest.fixture
+def kapso_demo(tmp_path: Path, seeded_story: Path) -> Iterator[Demo]:
+    settings = Settings(
+        data_dir=tmp_path,
+        frontend_dist=tmp_path / "no-frontend",
+        alert_channel="kapso",
+        kapso_api_key="test-kapso-key",
+        kapso_phone_number_id="106540352242922",
+        kapso_webhook_secret=KAPSO_SECRET,
+        alert_test_recipients=f"supervisor={SUPERVISOR}",
+    )
+    yield from run_demo(tmp_path, seeded_story, settings)
 
 
 def approval_alert(data_dir: Path, action: str = "A3") -> int:
@@ -190,3 +210,47 @@ def test_a_number_that_is_not_a_test_recipient_changes_nothing(demo: Demo) -> No
     assert status == 200
     assert rec_status(demo.client, rec_id) == "proposed"
     assert demo.channel.texts == []
+
+
+def post_kapso(client: TestClient, body: bytes, secret: str = KAPSO_SECRET) -> int:
+    """Kapso forwards Meta's notification and signs it with the webhook's own secret."""
+    signature = hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    headers = {"X-Webhook-Signature": signature, "Content-Type": "application/json"}
+    return client.post(KAPSO_WEBHOOK, content=body, headers=headers).status_code
+
+
+def test_kapso_reply_1_approves_the_linked_recommendation(kapso_demo: Demo) -> None:
+    kapso_demo.client.post("/api/sim/mode", json={"mode": "live"})
+    rec_id = approval_alert(kapso_demo.data_dir)
+
+    status = post_kapso(kapso_demo.client, incoming(SUPERVISOR, "1"))
+
+    assert status == 200
+    assert rec_status(kapso_demo.client, rec_id) == "approved"
+    assert kapso_demo.channel.texts == [
+        (SUPERVISOR, "Approved. The operator has been sent the instruction.")
+    ]
+
+
+def test_kapso_refuses_another_signature(kapso_demo: Demo) -> None:
+    kapso_demo.client.post("/api/sim/mode", json={"mode": "live"})
+    rec_id = approval_alert(kapso_demo.data_dir)
+    body = incoming(SUPERVISOR, "1")
+
+    forged = post_kapso(kapso_demo.client, body, secret="guess")
+    signed_for_meta = kapso_demo.client.post(
+        KAPSO_WEBHOOK,
+        content=body,
+        headers={
+            "X-Hub-Signature-256": "sha256="
+            + hmac.new(APP_SECRET.encode("utf-8"), body, hashlib.sha256).hexdigest()
+        },
+    ).status_code
+
+    assert (forged, signed_for_meta) == (403, 403)
+    assert rec_status(kapso_demo.client, rec_id) == "proposed"
+
+
+def test_each_provider_listens_only_on_its_own_address(demo: Demo) -> None:
+    # With Meta's channel switched on, nothing arriving at Kapso's address is used.
+    assert post_kapso(demo.client, incoming(SUPERVISOR, "1")) == 404

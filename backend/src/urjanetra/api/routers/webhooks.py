@@ -5,6 +5,10 @@ X-Hub-Signature-256 matches the app secret, and only text messages from the test
 ALERT_TEST_RECIPIENTS count. Each answers the newest message waiting for that phone's role,
 through the same path as a reply in the in-app preview, and the outcome is sent back to the phone.
 Meta retries any delivery it thinks failed, so a message id that was already handled is skipped.
+
+With the Kapso channel (D30), Kapso forwards Meta's notifications unchanged to /kapso (a webhook
+of kind "meta") and signs them with the webhook's secret key in X-Webhook-Signature; there is no
+subscription check. Each address answers only when its own channel is switched on.
 """
 
 import hashlib
@@ -18,6 +22,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import PlainTextResponse
+from pydantic import SecretStr
 
 from urjanetra.api.deps import Context
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
@@ -73,7 +78,7 @@ def verify_subscription(
     challenge: Annotated[str, Query(alias="hub.challenge")] = "",
 ) -> str:
     """Meta's check when the webhook is set up: echo the challenge if the token matches."""
-    expected = _whatsapp_settings(request).whatsapp_verify_token
+    expected = _channel_settings(request, "whatsapp").whatsapp_verify_token
     if (
         mode != "subscribe"
         or expected is None
@@ -86,11 +91,28 @@ def verify_subscription(
 @router.post("/whatsapp", response_model=WebhookReceipt)
 def receive_messages(request: Request, body: RawBody, ctx: Context) -> WebhookReceipt:
     """Incoming WhatsApp messages; each reply's outcome is sent back to its phone."""
-    settings = _whatsapp_settings(request)
+    settings = _channel_settings(request, "whatsapp")
     secret = settings.whatsapp_app_secret
     signature = request.headers.get("X-Hub-Signature-256", "")
     if secret is None or not _signed_with(secret.get_secret_value(), body, signature):
         raise ApiError(403, "The request is not signed by Meta.")
+    return _answer_replies(request, body, ctx, settings)
+
+
+@router.post("/kapso", response_model=WebhookReceipt)
+def receive_kapso_messages(request: Request, body: RawBody, ctx: Context) -> WebhookReceipt:
+    """Incoming WhatsApp messages forwarded by Kapso; each reply's outcome is sent back."""
+    settings = _channel_settings(request, "kapso")
+    secret = settings.kapso_webhook_secret
+    signature = request.headers.get("X-Webhook-Signature", "").lower()
+    if secret is None or not hmac.compare_digest(signature, _hmac_hex(secret, body)):
+        raise ApiError(403, "The request is not signed by Kapso.")
+    return _answer_replies(request, body, ctx, settings)
+
+
+def _answer_replies(
+    request: Request, body: bytes, ctx: RuntimeContext, settings: Settings
+) -> WebhookReceipt:
     try:
         payload: object = json.loads(body)
     except ValueError as error:
@@ -114,9 +136,9 @@ def receive_messages(request: Request, body: RawBody, ctx: Context) -> WebhookRe
     return WebhookReceipt(replies=replies)
 
 
-def _whatsapp_settings(request: Request) -> Settings:
+def _channel_settings(request: Request, channel: str) -> Settings:
     settings: Settings = request.app.state.settings
-    if settings.alert_channel != "whatsapp":
+    if settings.alert_channel != channel:
         raise ApiError(404, "WhatsApp replies are not switched on for this demo.")
     return settings
 
@@ -124,6 +146,10 @@ def _whatsapp_settings(request: Request) -> Settings:
 def _signed_with(secret: str, body: bytes, signature: str) -> bool:
     expected = "sha256=" + hmac.new(secret.encode("utf-8"), body, hashlib.sha256).hexdigest()
     return hmac.compare_digest(signature, expected)
+
+
+def _hmac_hex(secret: SecretStr, body: bytes) -> str:
+    return hmac.new(secret.get_secret_value().encode("utf-8"), body, hashlib.sha256).hexdigest()
 
 
 def _text_messages(payload: object) -> Iterator[tuple[str, str, str]]:

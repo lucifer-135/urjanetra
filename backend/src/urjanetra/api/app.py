@@ -13,8 +13,10 @@ from urjanetra.api.errors import ApiError, install_error_handlers
 from urjanetra.api.routers import (
     alerts,
     audit,
+    carbon,
     energy,
     events,
+    export,
     heats,
     kpis,
     machines,
@@ -87,6 +89,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         alerts,
         schedule,
         mv,
+        carbon,
+        export,
         webhooks,
     ):
         app.include_router(module.router)

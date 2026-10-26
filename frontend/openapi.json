@@ -1602,6 +1602,68 @@
         }
       }
     },
+    "/api/audit/chain": {
+      "get": {
+        "tags": [
+          "audit"
+        ],
+        "summary": "Check Chain",
+        "description": "Whether the event log is unchanged since it was written, from its hash chain (F18).",
+        "operationId": "check_chain_api_audit_chain_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditChain"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/alerts": {
       "get": {
         "tags": [
@@ -2133,6 +2195,240 @@
         }
       }
     },
+    "/api/carbon": {
+      "get": {
+        "tags": [
+          "carbon"
+        ],
+        "summary": "Carbon Report",
+        "description": "Emissions of the days from `from` to `to`, cut at the sim clock (or `as_of`).\n\nA period that reaches outside the story is cut to it, so a calendar month can be asked for.",
+        "operationId": "carbon_report_api_carbon_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "To"
+            }
+          },
+          {
+            "name": "diesel_litres",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0.0,
+              "title": "Diesel Litres"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarbonReport"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/export/{report}.csv": {
+      "get": {
+        "tags": [
+          "export"
+        ],
+        "summary": "Export Csv",
+        "description": "One row per day, cut at the sim clock (or `as_of`); the whole story without a period.",
+        "operationId": "export_csv_api_export__report__csv_get",
+        "parameters": [
+          {
+            "name": "report",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "savings",
+                "carbon"
+              ],
+              "type": "string",
+              "title": "Report"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The report as CSV",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/webhooks/whatsapp": {
       "get": {
         "tags": [
@@ -2523,6 +2819,24 @@
         ],
         "title": "AlertReplyResponse"
       },
+      "AuditChain": {
+        "properties": {
+          "events": {
+            "type": "integer",
+            "title": "Events"
+          },
+          "intact": {
+            "type": "boolean",
+            "title": "Intact"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "intact"
+        ],
+        "title": "AuditChain"
+      },
       "AuditEvent": {
         "properties": {
           "id": {
@@ -2594,6 +2908,113 @@
           "minutes"
         ],
         "title": "BreakInfo"
+      },
+      "CarbonReport": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "kwh": {
+            "type": "number",
+            "title": "Kwh"
+          },
+          "liquid_t": {
+            "type": "number",
+            "title": "Liquid T"
+          },
+          "diesel_litres": {
+            "type": "number",
+            "title": "Diesel Litres"
+          },
+          "scope1_kg": {
+            "type": "number",
+            "title": "Scope1 Kg"
+          },
+          "scope2_kg": {
+            "type": "number",
+            "title": "Scope2 Kg"
+          },
+          "kg_per_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kg Per T"
+          },
+          "emission_kg_per_kwh": {
+            "type": "number",
+            "title": "Emission Kg Per Kwh"
+          },
+          "diesel_kg_per_litre": {
+            "type": "number",
+            "title": "Diesel Kg Per Litre"
+          },
+          "weeks": {
+            "items": {
+              "$ref": "#/components/schemas/CarbonWeekInfo"
+            },
+            "type": "array",
+            "title": "Weeks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "kwh",
+          "liquid_t",
+          "diesel_litres",
+          "scope1_kg",
+          "scope2_kg",
+          "kg_per_t",
+          "emission_kg_per_kwh",
+          "diesel_kg_per_litre",
+          "weeks"
+        ],
+        "title": "CarbonReport",
+        "description": "A period's emissions, cut at the sim clock, and the weekly intensity of the story so far."
+      },
+      "CarbonWeekInfo": {
+        "properties": {
+          "week": {
+            "type": "integer",
+            "title": "Week"
+          },
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "kg_per_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kg Per T"
+          }
+        },
+        "type": "object",
+        "required": [
+          "week",
+          "from_date",
+          "kg_per_t"
+        ],
+        "title": "CarbonWeekInfo"
       },
       "ChannelInfo": {
         "properties": {

@@ -4,13 +4,14 @@ import json
 from typing import Annotated
 
 from fastapi import APIRouter, Query
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from urjanetra.api.deps import Conn
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
-from urjanetra.api.schemas import AuditEvent
+from urjanetra.api.schemas import AuditChain, AuditEvent
 from urjanetra.runtime.clock import SimClock
 from urjanetra.store.tables import event_log
+from urjanetra.workflow.events import verify_chain
 
 router = APIRouter(prefix="/api/audit", tags=["audit"], responses=ERROR_RESPONSES)
 
@@ -36,6 +37,13 @@ def list_audit(
         query = query.where(event_log.c.entity_type == entity_type)
     rows = conn.execute(query.order_by(event_log.c.ts_sim, event_log.c.id)).mappings()
     return [audit_event(dict(row)) for row in rows]
+
+
+@router.get("/chain", response_model=AuditChain)
+def check_chain(conn: Conn) -> AuditChain:
+    """Whether the event log is unchanged since it was written, from its hash chain (F18)."""
+    events = conn.execute(select(func.count()).select_from(event_log)).scalar_one()
+    return AuditChain(events=events, intact=verify_chain(conn))
 
 
 def audit_event(row: dict[str, object]) -> AuditEvent:

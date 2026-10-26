@@ -362,6 +362,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/audit/chain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Chain
+         * @description Whether the event log is unchanged since it was written, from its hash chain (F18).
+         */
+        get: operations["check_chain_api_audit_chain_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/alerts": {
         parameters: {
             query?: never;
@@ -482,6 +502,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/carbon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Carbon Report
+         * @description Emissions of the days from `from` to `to`, cut at the sim clock (or `as_of`).
+         *
+         *     A period that reaches outside the story is cut to it, so a calendar month can be asked for.
+         */
+        get: operations["carbon_report_api_carbon_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/export/{report}.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Csv
+         * @description One row per day, cut at the sim clock (or `as_of`); the whole story without a period.
+         */
+        get: operations["export_csv_api_export__report__csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/webhooks/whatsapp": {
         parameters: {
             query?: never;
@@ -586,6 +648,13 @@ export interface components {
             /** Message */
             message: string;
         };
+        /** AuditChain */
+        AuditChain: {
+            /** Events */
+            events: number;
+            /** Intact */
+            intact: boolean;
+        };
         /** AuditEvent */
         AuditEvent: {
             /** Id */
@@ -615,6 +684,52 @@ export interface components {
             start: string;
             /** Minutes */
             minutes: number;
+        };
+        /**
+         * CarbonReport
+         * @description A period's emissions, cut at the sim clock, and the weekly intensity of the story so far.
+         */
+        CarbonReport: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Kwh */
+            kwh: number;
+            /** Liquid T */
+            liquid_t: number;
+            /** Diesel Litres */
+            diesel_litres: number;
+            /** Scope1 Kg */
+            scope1_kg: number;
+            /** Scope2 Kg */
+            scope2_kg: number;
+            /** Kg Per T */
+            kg_per_t: number | null;
+            /** Emission Kg Per Kwh */
+            emission_kg_per_kwh: number;
+            /** Diesel Kg Per Litre */
+            diesel_kg_per_litre: number;
+            /** Weeks */
+            weeks: components["schemas"]["CarbonWeekInfo"][];
+        };
+        /** CarbonWeekInfo */
+        CarbonWeekInfo: {
+            /** Week */
+            week: number;
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /** Kg Per T */
+            kg_per_t: number | null;
         };
         /** ChannelInfo */
         ChannelInfo: {
@@ -2318,6 +2433,62 @@ export interface operations {
             };
         };
     };
+    check_chain_api_audit_chain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditChain"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_alerts_api_alerts_get: {
         parameters: {
             query?: {
@@ -2634,6 +2805,129 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MvSummary"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    carbon_report_api_carbon_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                diesel_litres?: number;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CarbonReport"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_csv_api_export__report__csv_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+                as_of?: number | null;
+            };
+            header?: never;
+            path: {
+                report: "savings" | "carbon";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The report as CSV */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": unknown;
                 };
             };
             /** @description Not Found */

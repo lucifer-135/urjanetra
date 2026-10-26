@@ -412,3 +412,33 @@ class MvSummary(BaseModel):
     kg_co2_avoided: float
     guardrail: GuardrailInfo | None
     model_quality: ModelQuality | None
+
+
+class AuditChain(BaseModel):
+    events: int
+    # Whether every event still links to the one before it and matches its own hash (F18).
+    intact: bool
+
+
+class CarbonWeekInfo(BaseModel):
+    week: int
+    from_date: dt.date
+    # Scope 2 kg CO2 per tonne of liquid metal; None in a week without melting.
+    kg_per_t: float | None
+
+
+class CarbonReport(BaseModel):
+    """A period's emissions, cut at the sim clock, and the weekly intensity of the story so far."""
+
+    from_date: dt.date
+    to_date: dt.date
+    kwh: float
+    liquid_t: float
+    diesel_litres: float
+    scope1_kg: float
+    scope2_kg: float
+    # Both scopes per tonne of liquid metal; None when nothing was melted.
+    kg_per_t: float | None
+    emission_kg_per_kwh: float
+    diesel_kg_per_litre: float
+    weeks: list[CarbonWeekInfo]

@@ -22,14 +22,14 @@ router = APIRouter(prefix="/api/mv", tags=["mv"], responses=ERROR_RESPONSES)
 @router.get("/days", response_model=list[MvDayInfo])
 def list_days(conn: Conn, as_of: int | None = None) -> list[MvDayInfo]:
     """Each production date verified by the sim clock (or `as_of`), with its guardrail state."""
-    return _verified_days(conn, as_of if as_of is not None else SimClock(conn).now())
+    return verified_days(conn, as_of if as_of is not None else SimClock(conn).now())
 
 
 @router.get("/summary", response_model=MvSummary)
 def summary(ctx: Context, as_of: int | None = None) -> MvSummary:
     """Savings over counted days, the latest guardrail state and the baseline's accuracy."""
     now = as_of if as_of is not None else SimClock(ctx.conn).now()
-    days = _verified_days(ctx.conn, now)
+    days = verified_days(ctx.conn, now)
     counted = [day for day in days if day.counted]
     model_quality = None
     # The baseline exists once the learning phase has ended.
@@ -57,7 +57,7 @@ def summary(ctx: Context, as_of: int | None = None) -> MvSummary:
     )
 
 
-def _verified_days(conn: Connection, now: int) -> list[MvDayInfo]:
+def verified_days(conn: Connection, now: int) -> list[MvDayInfo]:
     last_date = day_date(last_verified_day(now)).isoformat()
     totals = {
         row.date: row

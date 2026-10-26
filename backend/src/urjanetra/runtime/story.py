@@ -36,7 +36,6 @@ from urjanetra.store.db import create_schema, load_reference_data, make_engine
 from urjanetra.store.tables import (
     alert,
     baseline_model,
-    event_log,
     guardrail_day,
     heat,
     interval_15min,
@@ -51,6 +50,7 @@ from urjanetra.store.tables import (
     sim_state,
     waste_event,
 )
+from urjanetra.workflow.events import forget_events_from
 
 STORY_FILE = "story.sqlite"
 COUNTERFACTUAL_FILE = "counterfactual.sqlite"
@@ -111,7 +111,8 @@ def branch_at(ctx: RuntimeContext, ts: int) -> None:
     conn.execute(delete(waste_event).where(waste_event.c.detected_ts >= ts))
     # An event that ended after the branch time was still open then.
     conn.execute(update(waste_event).where(waste_event.c.end_ts > ts).values(end_ts=None))
-    conn.execute(delete(event_log).where(event_log.c.ts_sim >= ts))
+    # The event log is hash-chained, so it is linked again after the removed events.
+    forget_events_from(conn, ts)
     delete_labels_after(conn, ts)
     # The baseline is fitted when its last training day ends, so a branch on or before that
     # day comes before the fit and the Live run fits its own.

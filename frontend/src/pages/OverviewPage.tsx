@@ -155,7 +155,7 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
               {supervisor && (
                 <Link
                   to={`/approvals?id=${rec.id}`}
-                  className="min-h-11 shrink-0 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
+                  className="min-h-11 shrink-0 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
                 >
                   Review
                 </Link>
@@ -167,7 +167,7 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
       {waiting.length > SHOWN_DECISIONS && (
         <Link
           to="/approvals"
-          className="mt-3 inline-block font-medium underline underline-offset-2"
+          className="mt-3 inline-block font-medium underline underline-offset-2 hover:decoration-2"
         >
           See all {waiting.length} waiting decisions
         </Link>

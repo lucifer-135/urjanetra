@@ -76,7 +76,7 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
           {LANGUAGES.map((option) => (
             <label
               key={option}
-              className="flex min-h-11 cursor-pointer items-center rounded-control px-4 text-sm font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
+              className="flex min-h-11 cursor-pointer items-center rounded-control px-4 text-sm font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest not-has-checked:hover:bg-mist"
             >
               <input
                 type="radio"
@@ -227,7 +227,7 @@ function ReplyButtons({ kind, story, pending, error, onReply }: ReplyButtonsProp
             type="button"
             disabled={story || pending}
             onClick={() => onReply(code)}
-            className="min-h-11 rounded-control border border-rule bg-paper px-3 text-left font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-control border border-rule bg-paper px-3 text-left font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
           >
             {`${code} ${REPLY_LABELS[kind][code]}`}
           </button>

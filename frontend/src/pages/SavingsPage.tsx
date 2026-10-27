@@ -61,11 +61,17 @@ export function SavingsPage() {
         </h1>
         <p className="mt-2 text-lichen">
           Monthly reports to print or save as PDF:{" "}
-          <Link to="/reports/savings" className="font-medium text-field underline">
+          <Link
+            to="/reports/savings"
+            className="font-medium text-field underline hover:decoration-2"
+          >
             verified savings
           </Link>{" "}
           and{" "}
-          <Link to="/reports/carbon" className="font-medium text-field underline">
+          <Link
+            to="/reports/carbon"
+            className="font-medium text-field underline hover:decoration-2"
+          >
             carbon
           </Link>
           .

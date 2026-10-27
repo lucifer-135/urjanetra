@@ -41,7 +41,7 @@ export function DecisionDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
@@ -50,7 +50,7 @@ export function DecisionDialog({
             event.preventDefault();
             cancelRef.current?.focus();
           }}
-          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg"
+          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in"
         >
           <Dialog.Title className="font-display text-[21px] leading-7 font-semibold">
             {title}
@@ -73,7 +73,7 @@ export function DecisionDialog({
                   value={reason}
                   onChange={(event) => setReason(event.target.value)}
                   rows={3}
-                  className="mt-2 w-full rounded-control border border-rule bg-paper p-2"
+                  className="mt-2 w-full rounded-control border border-rule bg-paper p-2 hover:border-lichen"
                 />
               </>
             )}
@@ -81,13 +81,13 @@ export function DecisionDialog({
               <button
                 type="submit"
                 disabled={!ready}
-                className="min-h-11 rounded-control border border-brick bg-paper px-4 py-2 font-medium text-brick disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-control border border-brick bg-paper px-4 py-2 font-medium text-brick disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:bg-brick/5"
               >
                 {confirmLabel}
               </button>
               <Dialog.Close
                 ref={cancelRef}
-                className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest"
+                className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
               >
                 {cancelLabel}
               </Dialog.Close>

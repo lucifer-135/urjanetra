@@ -144,7 +144,9 @@ function GroupLegend({
             disabled={on && shown.length === 1}
             onClick={() => onChange(on ? shown.filter((g) => g !== group) : [...shown, group])}
             className={`flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm ${
-              on ? "border-forest text-forest" : "border-rule text-lichen"
+              on
+                ? "border-forest text-forest"
+                : "border-rule text-lichen hover:border-lichen hover:text-forest"
             }`}
           >
             <span

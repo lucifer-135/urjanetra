@@ -166,7 +166,7 @@ function DecisionArea({
           type="button"
           onClick={onApprove}
           disabled={pending || story}
-          className="min-h-11 rounded-control border border-field bg-field px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-control border border-field bg-field px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-forest not-disabled:hover:bg-forest"
         >
           Approve
         </button>
@@ -174,7 +174,7 @@ function DecisionArea({
           type="button"
           onClick={onLater}
           disabled={pending || story}
-          className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
         >
           Decide later
         </button>
@@ -182,7 +182,7 @@ function DecisionArea({
           type="button"
           onClick={onReject}
           disabled={pending || story}
-          className="min-h-11 rounded-control border border-brick bg-paper px-4 py-2 font-medium text-brick disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-11 rounded-control border border-brick bg-paper px-4 py-2 font-medium text-brick disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:bg-brick/5"
         >
           Reject
         </button>

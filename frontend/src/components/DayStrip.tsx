@@ -143,7 +143,7 @@ function HeatBlock({ block }: { block: Block }) {
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="max-w-xs rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md"
+          className="max-w-xs rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md data-[state=closed]:animate-overlay-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in"
         >
           {description}
         </Tooltip.Content>

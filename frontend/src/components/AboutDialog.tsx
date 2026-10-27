@@ -3,12 +3,12 @@ import * as Dialog from "@radix-ui/react-dialog";
 export function AboutDialog() {
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="font-medium text-forest underline underline-offset-2">
+      <Dialog.Trigger className="font-medium text-forest underline underline-offset-2 hover:decoration-2">
         About this demo
       </Dialog.Trigger>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40" />
-        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,560px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in">
           <Dialog.Title className="font-display text-[21px] leading-7 font-semibold">
             About this demo
           </Dialog.Title>
@@ -28,7 +28,7 @@ export function AboutDialog() {
               it. It is not a login.
             </p>
           </div>
-          <Dialog.Close className="mt-6 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest">
+          <Dialog.Close className="mt-6 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist">
             Close
           </Dialog.Close>
         </Dialog.Content>

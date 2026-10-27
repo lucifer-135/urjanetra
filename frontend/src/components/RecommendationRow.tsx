@@ -15,7 +15,7 @@ export function RecommendationRow({ rec, selected, onSelect }: RecommendationRow
       type="button"
       aria-current={selected}
       onClick={onSelect}
-      className={`block w-full border-t border-rule py-3 pr-3 pl-4 text-left hover:bg-paper ${
+      className={`block w-full border-t border-rule py-3 pr-3 pl-4 text-left hover:bg-paper active:scale-100 ${
         selected ? "border-l-[3px] border-l-forest bg-paper pl-[13px]" : ""
       }`}
     >

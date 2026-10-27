@@ -14,7 +14,7 @@ const PLAY_LIVE_MINUTES = 60;
 const SCRUB_SETTLE_MS = 300;
 
 const BUTTON =
-  "min-h-11 shrink-0 rounded-control border border-rule bg-paper px-3 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50";
+  "min-h-11 shrink-0 rounded-control border border-rule bg-paper px-3 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist";
 
 /**
  * The presenter's controls for the simulated clock (DESIGN.md sections 6 and 9): a bar along the
@@ -87,14 +87,14 @@ function Dock({ sim }: { sim: SimStatusDto }) {
         <DockControls {...controls} layout="bar" />
       </section>
       <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-        <Dialog.Trigger className="fixed right-4 bottom-[72px] z-30 min-h-11 rounded-control border border-forest bg-forest px-4 font-medium text-paper shadow-md md:hidden">
+        <Dialog.Trigger className="fixed right-4 bottom-[72px] z-30 min-h-11 rounded-control border border-forest bg-forest px-4 font-medium text-paper shadow-md md:hidden hover:bg-forest/90">
           Day {sim.day}
         </Dialog.Trigger>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 md:hidden" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 md:hidden data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-lg md:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-lg md:hidden data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
           >
             <div className="mb-3 flex items-center justify-between">
               <Dialog.Title className="font-display text-base font-semibold">
@@ -218,7 +218,7 @@ function DockControls({
         <button
           type="button"
           onClick={onReset}
-          className="min-h-11 shrink-0 rounded-control border border-brick bg-paper px-3 font-medium text-brick"
+          className="min-h-11 shrink-0 rounded-control border border-brick bg-paper px-3 font-medium text-brick not-disabled:hover:bg-brick/5"
         >
           Reset demo
         </button>
@@ -247,7 +247,7 @@ function ModeSwitch({
       {options.map((option) => (
         <label
           key={option.value}
-          className="flex min-h-10 cursor-pointer items-center rounded-control px-3 font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
+          className="flex min-h-10 cursor-pointer items-center rounded-control px-3 font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest not-has-checked:hover:bg-mist"
         >
           {/* Controlled by the server's mode: choosing Live branches the story, and choosing
               Story asks for a reset first, so neither radio changes until the server agrees. */}

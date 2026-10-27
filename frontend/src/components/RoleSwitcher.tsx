@@ -18,7 +18,7 @@ export function RoleSwitcher() {
           const chosen = ROLES.find((option) => option === event.target.value);
           if (chosen !== undefined) setRole(chosen);
         }}
-        className="rounded-control border border-rule bg-paper px-2 py-1 font-medium text-forest"
+        className="rounded-control border border-rule bg-paper px-2 py-1 font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
       >
         {ROLES.map((option) => (
           <option key={option} value={option}>

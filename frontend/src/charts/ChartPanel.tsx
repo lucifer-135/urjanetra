@@ -27,7 +27,7 @@ export function ChartPanel({ title, summary, options, table, controls }: ChartPa
         <button
           type="button"
           onClick={() => setAsTable((shown) => !shown)}
-          className="min-h-11 rounded-control border border-rule bg-paper px-3 py-1 text-sm font-medium text-forest"
+          className="min-h-11 rounded-control border border-rule bg-paper px-3 py-1 text-sm font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
         >
           {asTable ? "Show as chart" : "Show as table"}
         </button>

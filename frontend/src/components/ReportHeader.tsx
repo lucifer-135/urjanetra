@@ -51,7 +51,7 @@ export function ReportHeader({
             id={monthId}
             value={month}
             onChange={(event) => onMonth(event.target.value)}
-            className="min-h-11 rounded-control border border-rule bg-paper px-2"
+            className="min-h-11 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
           >
             {storyMonths(sim.date).map((option) => (
               <option key={option} value={option}>

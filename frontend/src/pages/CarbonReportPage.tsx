@@ -138,13 +138,13 @@ function DieselInput({ litres, onChange }: { litres: number; onChange: (litres: 
             inputMode="decimal"
             value={text}
             onChange={(event) => setText(event.target.value)}
-            className="min-h-11 w-40 rounded-control border border-rule bg-paper px-2"
+            className="min-h-11 w-40 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
           />
         </div>
         <button
           type="submit"
           disabled={!valid}
-          className="min-h-11 rounded-control bg-field px-4 font-medium text-paper disabled:opacity-50"
+          className="min-h-11 rounded-control bg-field px-4 font-medium text-paper disabled:opacity-50 not-disabled:hover:border-forest not-disabled:hover:bg-forest"
         >
           Update
         </button>

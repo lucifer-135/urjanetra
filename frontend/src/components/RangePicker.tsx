@@ -22,7 +22,7 @@ export function RangePicker({ range, minDate, maxDate, onChange }: RangePickerPr
           <label
             key={span}
             className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium ${
-              range.span === span ? "bg-forest text-paper" : "text-forest"
+              range.span === span ? "bg-forest text-paper" : "text-forest hover:bg-mist"
             }`}
           >
             <input
@@ -51,7 +51,7 @@ export function RangePicker({ range, minDate, maxDate, onChange }: RangePickerPr
             const date = event.target.value;
             if (date >= minDate && date <= maxDate) onChange({ ...range, date });
           }}
-          className="min-h-11 rounded-control border border-rule bg-paper px-2"
+          className="min-h-11 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
         />
       </div>
     </div>

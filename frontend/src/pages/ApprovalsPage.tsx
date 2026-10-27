@@ -102,7 +102,7 @@ function Approvals({ sim, recs }: { sim: SimStatusDto; recs: RecommendationDto[]
             <Tabs.Trigger
               key={name}
               value={name}
-              className="-mb-px min-h-11 border-b-2 border-transparent px-3 py-2 font-medium text-lichen aria-selected:border-forest aria-selected:text-forest"
+              className="-mb-px min-h-11 border-b-2 border-transparent px-3 py-2 font-medium text-lichen aria-selected:border-forest aria-selected:text-forest hover:text-forest"
             >
               {TAB_NAMES[name]} ({byTab(recs, name).length})
             </Tabs.Trigger>

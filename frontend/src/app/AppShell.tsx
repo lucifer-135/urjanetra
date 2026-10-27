@@ -98,7 +98,7 @@ function ScreenRail() {
                 <Tooltip.Content
                   side="right"
                   sideOffset={8}
-                  className="rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md xl:hidden"
+                  className="rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md xl:hidden data-[state=closed]:animate-overlay-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in"
                 >
                   {screen.label}
                 </Tooltip.Content>
@@ -171,7 +171,7 @@ function PhoneTabBar() {
               <NavLink
                 to={screen.path}
                 onClick={() => setMoreOpen(false)}
-                className="flex h-11 items-center gap-3 rounded-control px-3"
+                className="flex h-11 items-center gap-3 rounded-control px-3 hover:bg-mist"
               >
                 <screen.icon aria-hidden size={20} />
                 {screen.label}
@@ -189,7 +189,7 @@ function PhoneTabBar() {
               onClick={() => setMoreOpen(false)}
               className={({ isActive }) =>
                 `flex h-14 flex-col items-center justify-center gap-0.5 text-xs ${
-                  isActive ? "font-semibold text-field" : "text-lichen"
+                  isActive ? "font-semibold text-field" : "text-lichen hover:text-forest"
                 }`
               }
             >
@@ -204,7 +204,7 @@ function PhoneTabBar() {
             aria-expanded={moreOpen}
             aria-controls="more-screens"
             onClick={() => setMoreOpen((open) => !open)}
-            className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs text-lichen"
+            className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs text-lichen hover:text-forest"
           >
             <Ellipsis aria-hidden size={20} />
             More

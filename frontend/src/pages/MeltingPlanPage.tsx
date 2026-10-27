@@ -121,7 +121,7 @@ function Plan({
                     { onSuccess: () => setToast(`Plan approved for ${date}.`) },
                   );
                 }}
-                className="min-h-11 rounded-control border border-field bg-field px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-11 rounded-control border border-field bg-field px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-forest not-disabled:hover:bg-forest"
               >
                 Approve plan for {weekday}
               </button>
@@ -164,7 +164,7 @@ function DatePicker({
           const picked = event.target.value;
           if (picked >= FIRST_PLAN_DATE && picked <= maxDate) onChange(picked);
         }}
-        className="min-h-11 rounded-control border border-rule bg-paper px-2"
+        className="min-h-11 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
       />
     </div>
   );

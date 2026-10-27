@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CHART_COLORS } from "../theme";
 import type { MachineSeriesDto } from "../../api/types";
 import { at } from "../../test/fixtures";
 import { vibrationTrendOptions } from "./vibrationTrend";
@@ -19,7 +18,7 @@ type LineSeries = {
 };
 
 describe("vibrationTrendOptions", () => {
-  const options = vibrationTrendOptions(SERIES, 2.8, 4.5, CHART_COLORS.light);
+  const options = vibrationTrendOptions(SERIES, 2.8, 4.5);
   const [series] = options.series as LineSeries[];
 
   it("draws the warning and alarm levels as horizontal lines", () => {

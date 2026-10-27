@@ -87,14 +87,14 @@ function Dock({ sim }: { sim: SimStatusDto }) {
         <DockControls {...controls} layout="bar" />
       </section>
       <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-        <Dialog.Trigger className="fixed right-4 bottom-[72px] z-30 min-h-11 rounded-control border border-forest bg-forest px-4 font-medium text-paper shadow-raised md:hidden">
+        <Dialog.Trigger className="fixed right-4 bottom-[72px] z-30 min-h-11 rounded-control border border-forest bg-forest px-4 font-medium text-paper shadow-md md:hidden">
           Day {sim.day}
         </Dialog.Trigger>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim md:hidden" />
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 md:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-overlay md:hidden"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-lg md:hidden"
           >
             <div className="mb-3 flex items-center justify-between">
               <Dialog.Title className="font-display text-base font-semibold">
@@ -165,7 +165,7 @@ function DockControls({
       }
     >
       {(error !== null || stepping) && (
-        <div className={bar ? "absolute bottom-full left-4 mb-2 max-w-measure" : undefined}>
+        <div className={bar ? "absolute bottom-full left-4 mb-2 max-w-[72ch]" : undefined}>
           {error !== null ? (
             <p role="alert" className="rounded-panel border border-brick bg-paper p-3 text-brick">
               {error}
@@ -356,7 +356,7 @@ function ChapterMenu({
           }}
           className={
             layout === "bar"
-              ? "absolute right-0 bottom-full mb-2 w-[min(92vw,440px)] rounded-panel border border-rule bg-paper p-2 shadow-overlay"
+              ? "absolute right-0 bottom-full mb-2 w-[min(92vw,440px)] rounded-panel border border-rule bg-paper p-2 shadow-lg"
               : "mt-2"
           }
         >

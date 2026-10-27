@@ -14,7 +14,7 @@ export function RecordCheck() {
   });
   if (chain.data === undefined) return null;
   return (
-    <p className={`max-w-measure text-sm ${chain.data.intact ? "text-lichen" : "text-brick"}`}>
+    <p className={`max-w-[72ch] text-sm ${chain.data.intact ? "text-lichen" : "text-brick"}`}>
       {chain.data.intact
         ? `Record check: the ${count.format(chain.data.events)} records in the decision log are ` +
           "unchanged since they were written. Each record carries a fingerprint of the one " +

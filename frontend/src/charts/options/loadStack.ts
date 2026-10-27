@@ -10,9 +10,9 @@ import {
   plantMidnight,
   plantMinuteOfDay,
 } from "../../lib/format";
-import type { ChartColors, SeriesGroup } from "../theme";
+import { COLORS, SERIES_COLORS } from "../theme";
 
-export type LoadGroup = SeriesGroup;
+export type LoadGroup = keyof typeof SERIES_COLORS;
 
 export const LOAD_GROUPS: readonly { group: LoadGroup; label: string }[] = [
   { group: "furnace", label: "Furnaces" },
@@ -46,11 +46,11 @@ const HOURS_PER_POINT: Record<LoadSeries["resolution"], number> = {
 };
 const DAY_SECONDS = 86_400;
 // Normal hours have no band.
-function bandColor(slot: TariffSlot, colors: ChartColors): string | null {
-  if (slot === "peak") return colors.peakBand;
-  if (slot === "solar") return colors.sunBand;
-  return null;
-}
+const BAND_COLORS: Record<TariffSlot, string | null> = {
+  peak: COLORS.peakBand,
+  solar: COLORS.sunBand,
+  normal: null,
+};
 
 /** Adds each load group's channels together; the incomer is left out, as it is the total. */
 export function groupLoads(response: EnergySeriesResponseDto, channels: ChannelDto[]): LoadSeries {
@@ -111,7 +111,6 @@ export function loadStackOptions(
   loads: LoadSeries,
   segments: Segment[],
   demandLimitKw: number,
-  colors: ChartColors,
   shown: readonly LoadGroup[] = LOAD_GROUPS.map(({ group }) => group),
 ): EChartsCoreOption {
   const oneDay = loads.toTs - loads.fromTs <= DAY_SECONDS;
@@ -122,7 +121,7 @@ export function loadStackOptions(
   }
   const bands = midnights.flatMap((midnight) =>
     segments.flatMap((segment) => {
-      const color = bandColor(segment.slot, colors);
+      const color = BAND_COLORS[segment.slot];
       if (color === null) return [];
       return [
         [
@@ -174,8 +173,8 @@ export function loadStackOptions(
         name: label,
         type: "line",
         stack: "plant",
-        color: colors.series[group],
-        areaStyle: { color: colors.series[group], opacity: 0.9 },
+        color: SERIES_COLORS[group],
+        areaStyle: { color: SERIES_COLORS[group], opacity: 0.9 },
         lineStyle: { width: 0 },
         symbol: "none",
         sampling: "lttb",
@@ -187,12 +186,12 @@ export function loadStackOptions(
               markLine: {
                 silent: true,
                 symbol: "none",
-                lineStyle: { color: colors.brick, type: "dashed", width: 1 },
+                lineStyle: { color: COLORS.brick, type: "dashed", width: 1 },
                 // Inside the plot, so the label is not cut off at the chart's right edge.
                 label: {
                   formatter: `Demand limit ${demandLimitKw} kW`,
                   position: "insideEndTop",
-                  color: colors.brick,
+                  color: COLORS.brick,
                 },
                 data: [{ yAxis: demandLimitKw }],
               },

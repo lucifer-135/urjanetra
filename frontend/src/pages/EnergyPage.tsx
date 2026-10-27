@@ -4,7 +4,6 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, usePlant, useSim } from "../api/queries";
 import type { EnergySeriesResponseDto, PlantDto, SimStatusDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
-import { useChartColors } from "../charts/useChart";
 import {
   groupLoads,
   groupTotals,
@@ -16,6 +15,7 @@ import {
   type LoadGroup,
   type LoadSeries,
 } from "../charts/options/loadStack";
+import { SERIES_COLORS } from "../charts/theme";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { TodayStrip } from "../components/TodayStrip";
 import { tariffSegments } from "../lib/dayStrip";
@@ -56,11 +56,13 @@ export function EnergyPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-heading font-semibold md:text-display">Energy by machine</h1>
+      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        Energy by machine
+      </h1>
       <RangePicker range={range} minDate={FIRST_DATE} maxDate={sim.date} onChange={setChosen} />
       {range.span === "day" && (
         <section>
-          <h2 className="mb-3 font-display text-title font-semibold">
+          <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">
             Tariff hours and furnace heats
           </h2>
           <TodayStrip date={range.date} />
@@ -89,14 +91,13 @@ function Loads({
   const [shown, setShown] = useState<LoadGroup[]>(LOAD_GROUPS.map(({ group }) => group));
   const segments = useMemo(() => tariffSegments(plant.tariff_segments), [plant]);
   const loads = useMemo(() => groupLoads(response, plant.channels), [response, plant]);
-  const colors = useChartColors();
   const options = useMemo(
-    () => loadStackOptions(loads, segments, plant.demand_limit_kw, colors, shown),
-    [loads, segments, plant, colors, shown],
+    () => loadStackOptions(loads, segments, plant.demand_limit_kw, shown),
+    [loads, segments, plant, shown],
   );
   if (loads.ts.length === 0) {
     return (
-      <p className="max-w-measure text-lichen">
+      <p className="max-w-[72ch] text-lichen">
         There is no energy data for this {range.span} yet. It appears as the simulated plant runs.
       </p>
     );
@@ -130,7 +131,6 @@ function GroupLegend({
   shown: LoadGroup[];
   onChange: (shown: LoadGroup[]) => void;
 }) {
-  const { series } = useChartColors();
   return (
     <div role="group" aria-label="Load groups shown" className="mt-3 flex flex-wrap gap-2">
       {LOAD_GROUPS.map(({ group, label }) => {
@@ -151,8 +151,8 @@ function GroupLegend({
               aria-hidden
               className="size-3 rounded-chip"
               style={{
-                background: on ? series[group] : "transparent",
-                outline: `1px solid ${series[group]}`,
+                background: on ? SERIES_COLORS[group] : "transparent",
+                outline: `1px solid ${SERIES_COLORS[group]}`,
               }}
             />
             {label}
@@ -185,7 +185,7 @@ function GroupTable({ totals }: { totals: GroupTotal[] }) {
   const inr = totals.reduce((sum, total) => sum + total.inr, 0);
   return (
     <section>
-      <h2 className="mb-3 font-display text-title font-semibold">By load group</h2>
+      <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">By load group</h2>
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] text-sm">
           <thead className="text-left text-lichen">
@@ -267,7 +267,7 @@ function LoadError({ error }: { error: Error }) {
   return (
     <p
       role="alert"
-      className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
     >
       {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
     </p>

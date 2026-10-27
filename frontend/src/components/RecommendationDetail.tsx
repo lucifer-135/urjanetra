@@ -45,7 +45,7 @@ export function RecommendationDetail({
   return (
     <article aria-labelledby="detail-title" className="space-y-6">
       <header>
-        <h2 id="detail-title" className="font-display text-title font-semibold">
+        <h2 id="detail-title" className="font-display text-[21px] leading-7 font-semibold">
           {detail.title}
         </h2>
         {detail.target !== null && <p className="text-lichen">{detail.target}</p>}
@@ -114,7 +114,7 @@ export function RecommendationDetail({
           onReject={onReject}
         />
         {error !== null && (
-          <p role="alert" className="max-w-measure text-brick">
+          <p role="alert" className="max-w-[72ch] text-brick">
             {error}
           </p>
         )}

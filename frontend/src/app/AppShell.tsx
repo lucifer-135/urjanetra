@@ -15,7 +15,6 @@ import { useState } from "react";
 import { NavLink, Outlet } from "react-router";
 import { usePlant, useSim } from "../api/queries";
 import { DemoDock } from "../components/DemoDock";
-import { LiveStatus } from "../components/LiveStatus";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
 import { TariffRibbon } from "../components/TariffRibbon";
@@ -73,9 +72,9 @@ function ScreenRail() {
   return (
     <nav
       aria-label="Screens"
-      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col bg-rail text-on-rail md:flex xl:w-[232px] print:hidden"
+      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col bg-forest text-paper md:flex xl:w-[232px] print:hidden"
     >
-      <p className="flex h-16 items-center justify-center font-display text-base font-semibold xl:justify-start xl:px-6 xl:text-title">
+      <p className="flex h-16 items-center justify-center font-display text-base font-semibold xl:justify-start xl:px-6 xl:text-[21px]">
         UrjaNetra
       </p>
       <ul className="flex flex-col gap-1 px-2 xl:px-3">
@@ -89,7 +88,7 @@ function ScreenRail() {
                 <NavLink
                   to={screen.path}
                   end={screen.path === "/"}
-                  className="flex h-11 items-center justify-center gap-3 rounded-control px-3 text-base text-on-rail/85 hover:bg-on-rail/10 focus-visible:outline-molten aria-[current=page]:bg-on-rail/15 aria-[current=page]:font-semibold aria-[current=page]:text-on-rail xl:justify-start"
+                  className="flex h-11 items-center justify-center gap-3 rounded-control px-3 text-base text-paper/85 hover:bg-paper/10 focus-visible:outline-molten aria-[current=page]:bg-paper/15 aria-[current=page]:font-semibold aria-[current=page]:text-paper xl:justify-start"
                 >
                   <screen.icon aria-hidden size={20} />
                   <span className="sr-only xl:not-sr-only">{screen.label}</span>
@@ -99,7 +98,7 @@ function ScreenRail() {
                 <Tooltip.Content
                   side="right"
                   sideOffset={8}
-                  className="rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-raised xl:hidden"
+                  className="rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md xl:hidden"
                 >
                   {screen.label}
                 </Tooltip.Content>
@@ -148,7 +147,6 @@ function TopBar() {
           />
         </div>
       )}
-      <LiveStatus state={sim.isError ? "offline" : now?.mode === "live" ? "live" : "story"} />
       <div className="print:hidden">
         <RoleSwitcher />
       </div>

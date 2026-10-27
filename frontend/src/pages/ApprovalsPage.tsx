@@ -81,7 +81,9 @@ function Approvals({ sim, recs }: { sim: SimStatusDto; recs: RecommendationDto[]
 
   return (
     <div>
-      <h1 className="mb-4 font-display text-heading font-semibold md:text-display">Approvals</h1>
+      <h1 className="mb-4 font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        Approvals
+      </h1>
       <Tabs.Root
         value={tab}
         onValueChange={(value) => {
@@ -109,11 +111,11 @@ function Approvals({ sim, recs }: { sim: SimStatusDto; recs: RecommendationDto[]
         {TABS.map((name) => (
           <Tabs.Content key={name} value={name} className="mt-4">
             {selected === undefined ? (
-              <p className="max-w-measure text-lichen">{EMPTY_TABS[name]}</p>
+              <p className="max-w-[72ch] text-lichen">{EMPTY_TABS[name]}</p>
             ) : (
               <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
                 {shown.length === 0 ? (
-                  <p className="max-w-measure text-lichen">{EMPTY_TABS[name]}</p>
+                  <p className="max-w-[72ch] text-lichen">{EMPTY_TABS[name]}</p>
                 ) : (
                   <ul
                     aria-label={`${TAB_NAMES[name]} recommendations`}
@@ -214,7 +216,7 @@ function LoadError({ error }: { error: Error }) {
   return (
     <p
       role="alert"
-      className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
     >
       {messageOf(error)}
     </p>

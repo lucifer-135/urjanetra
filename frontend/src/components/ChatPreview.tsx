@@ -92,10 +92,10 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
         </div>
       </fieldset>
       <figure className="w-full max-w-[390px]">
-        <div className="flex h-[640px] flex-col overflow-hidden rounded-device border-8 border-rail bg-mist md:h-[780px]">
-          <div className="bg-rail px-4 pt-2 pb-3 text-on-rail">
+        <div className="flex h-[640px] flex-col overflow-hidden rounded-device border-8 border-forest bg-mist md:h-[780px]">
+          <div className="bg-forest px-4 pt-2 pb-3 text-paper">
             <p className="font-display text-base font-semibold">UrjaNetra alerts</p>
-            <p className="text-sm text-on-rail/80">{plantName}</p>
+            <p className="text-sm text-paper/80">{plantName}</p>
           </div>
           <div
             ref={messagesRef}
@@ -153,7 +153,7 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
             )}
           </div>
         </div>
-        <figcaption className="mt-3 max-w-measure text-sm text-lichen">
+        <figcaption className="mt-3 max-w-[72ch] text-sm text-lichen">
           This is a preview of the WhatsApp message. No real message was sent.
         </figcaption>
       </figure>

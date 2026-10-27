@@ -4,7 +4,6 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import type { MachineHealthDto, MachineSeriesDto, SimStatusDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
-import { useChartColors } from "../charts/useChart";
 import { vibrationTrendOptions } from "../charts/options/vibrationTrend";
 import { MotorHealthRow } from "../components/MotorHealthRow";
 import { formatPlantDate, plantMidnight } from "../lib/format";
@@ -30,8 +29,10 @@ export function MachinesPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-heading font-semibold md:text-display">Machine health</h1>
-      <p className="max-w-measure text-lichen">
+      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        Machine health
+      </h1>
+      <p className="max-w-[72ch] text-lichen">
         Each motor's health score compares its vibration and temperature with its own normal
         behaviour from the first four weeks. A warning gives maintenance time to plan a repair.
       </p>
@@ -67,10 +68,9 @@ function VibrationChart({ sim, machine }: { sim: SimStatusDto; machine: MachineH
 }
 
 function Trend({ series, machine }: { series: MachineSeriesDto; machine: MachineHealthDto }) {
-  const colors = useChartColors();
   const options = useMemo(
-    () => vibrationTrendOptions(series, machine.warn_mm_s, machine.alarm_mm_s, colors),
-    [series, machine, colors],
+    () => vibrationTrendOptions(series, machine.warn_mm_s, machine.alarm_mm_s),
+    [series, machine],
   );
   const medians = machine.history.filter((day) => day.vib_median_mm_s !== null);
   const first = medians.at(0)?.vib_median_mm_s;
@@ -136,7 +136,7 @@ function LoadError({ error }: { error: Error }) {
   return (
     <p
       role="alert"
-      className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
     >
       {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
     </p>

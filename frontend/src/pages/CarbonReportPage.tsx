@@ -38,7 +38,7 @@ export function CarbonReportPage() {
     return (
       <p
         role="alert"
-        className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
       >
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
@@ -89,14 +89,14 @@ function Totals({ report }: { report: CarbonReportDto }) {
   ];
   return (
     <section aria-labelledby="carbon-totals" className="space-y-3">
-      <h2 id="carbon-totals" className="font-display text-title font-semibold">
+      <h2 id="carbon-totals" className="font-display text-[21px] leading-7 font-semibold">
         Emissions this month
       </h2>
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         {totals.map((total) => (
           <div key={total.label}>
             <dt className="text-sm text-lichen">{total.label}</dt>
-            <dd className="font-display text-heading font-semibold md:text-figure">
+            <dd className="font-display text-[24px] leading-8 font-semibold md:text-[32px] md:leading-10">
               {total.value}
             </dd>
           </div>
@@ -159,7 +159,7 @@ function Trend({ weeks }: { weeks: CarbonWeekDto[] }) {
   const highest = Math.max(1, ...weeks.map((week) => week.kg_per_t ?? 0));
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-title font-semibold">Intensity over time</h2>
+      <h2 className="font-display text-[21px] leading-7 font-semibold">Intensity over time</h2>
       <table className="w-full max-w-[720px] text-sm">
         <caption className="sr-only">{TREND_TITLE}</caption>
         <thead className="text-left text-lichen">
@@ -195,7 +195,7 @@ function Trend({ weeks }: { weeks: CarbonWeekDto[] }) {
           ))}
         </tbody>
       </table>
-      <p className="max-w-measure text-sm text-lichen">
+      <p className="max-w-[72ch] text-sm text-lichen">
         Weeks 1 to 4 are the learning phase; the improvements start in week 5.
       </p>
     </section>

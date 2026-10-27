@@ -15,10 +15,10 @@ const STATE_WORDS: Record<Assessed, string> = {
   alarm: "Alarm",
 };
 const BAR_COLORS: Record<Assessed, string> = {
-  healthy: "bg-status-normal",
-  watch: "bg-status-watch",
-  warning: "bg-status-warning",
-  alarm: "bg-status-critical",
+  healthy: "bg-field",
+  watch: "bg-lichen",
+  warning: "bg-brick",
+  alarm: "bg-brick",
 };
 
 type MotorHealthRowProps = {
@@ -38,7 +38,10 @@ export function MotorHealthRow({ machine, day, chart }: MotorHealthRowProps) {
       className="rounded-panel border border-rule bg-paper p-4 md:p-6"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 id={`motor-${machine.motor_id}`} className="font-display text-title font-semibold">
+        <h2
+          id={`motor-${machine.motor_id}`}
+          className="font-display text-[21px] leading-7 font-semibold"
+        >
           {machine.name}
         </h2>
         <p className="text-sm text-lichen">

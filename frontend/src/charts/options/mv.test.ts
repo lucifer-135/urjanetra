@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CHART_COLORS } from "../theme";
 import { MV_DAY } from "../../test/fixtures";
 import { mvOptions } from "./mv";
 
@@ -23,7 +22,7 @@ type Series = {
 };
 
 describe("mvOptions", () => {
-  const options = mvOptions(DAYS, CHART_COLORS.light);
+  const options = mvOptions(DAYS);
   const series = options.series as Series[];
 
   it("draws the adjusted baseline dashed and the actual energy solid", () => {

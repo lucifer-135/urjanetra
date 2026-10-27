@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { CHART_COLORS } from "../theme";
 import type { ChannelDto, EnergySeriesResponseDto } from "../../api/types";
 import { tariffSegments } from "../../lib/dayStrip";
 import { at, DAY_START, PLANT_SEGMENTS } from "../../test/fixtures";
@@ -66,12 +65,7 @@ describe("groupTotals", () => {
 });
 
 describe("loadStackOptions", () => {
-  const options = loadStackOptions(
-    groupLoads(RESPONSE, CHANNELS),
-    SEGMENTS,
-    1187,
-    CHART_COLORS.light,
-  );
+  const options = loadStackOptions(groupLoads(RESPONSE, CHANNELS), SEGMENTS, 1187);
   const series = options.series as SeriesOption[];
 
   it("stacks the five load groups in the design's order and colours", () => {
@@ -109,13 +103,7 @@ describe("peakDemandKw", () => {
 
 describe("loadStackOptions with groups switched off", () => {
   it("stacks only the groups shown, and keeps the bands and the limit", () => {
-    const options = loadStackOptions(
-      groupLoads(RESPONSE, CHANNELS),
-      SEGMENTS,
-      1187,
-      CHART_COLORS.light,
-      ["air"],
-    );
+    const options = loadStackOptions(groupLoads(RESPONSE, CHANNELS), SEGMENTS, 1187, ["air"]);
     const series = options.series as SeriesOption[];
 
     expect(series.map((s) => s.name)).toEqual(["Compressed air"]);

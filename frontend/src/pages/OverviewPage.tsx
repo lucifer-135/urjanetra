@@ -75,7 +75,7 @@ export function OverviewPage() {
     return (
       <p
         role="alert"
-        className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
       >
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
@@ -112,7 +112,7 @@ export function OverviewPage() {
         )}
       </section>
       <section>
-        <h2 className="mb-3 font-display text-title font-semibold">
+        <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">
           Today: tariff hours and furnace heats
         </h2>
         <TodayStrip animate={animateStrip} />
@@ -134,11 +134,11 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
 
   return (
     <section aria-labelledby="waiting-title">
-      <h2 id="waiting-title" className="font-display text-title font-semibold">
+      <h2 id="waiting-title" className="font-display text-[21px] leading-7 font-semibold">
         {title}
       </h2>
       {waiting.length === 0 ? (
-        <p className="mt-3 max-w-measure text-lichen">
+        <p className="mt-3 max-w-[72ch] text-lichen">
           No decisions are waiting. New recommendations appear after each shift.
         </p>
       ) : (
@@ -196,12 +196,12 @@ function SavingPanel({
         Verified saving so far
       </h2>
       {summary.counted_days === 0 ? (
-        <p className="mt-2 max-w-measure text-lichen">
+        <p className="mt-2 max-w-[72ch] text-lichen">
           Savings are verified from week 5, once the baseline has been learned.
         </p>
       ) : (
         <>
-          <p className="mt-1 font-display text-kpi font-semibold md:text-hero">
+          <p className="mt-1 font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
             {formatInr(saving)}
           </p>
           <div className="mt-2">

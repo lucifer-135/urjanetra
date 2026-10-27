@@ -2,7 +2,7 @@
 // holding-time target and the best quarter of heats (DESIGN.md section 8.3).
 import type { EChartsCoreOption } from "echarts/core";
 import type { HeatDto } from "../../api/types";
-import type { ChartColors } from "../theme";
+import { COLORS } from "../theme";
 
 const BEST_SHARE = 0.25;
 
@@ -17,7 +17,6 @@ export function heatScatterOptions(
   heats: HeatDto[],
   targetMin: number,
   bestQuartileMin: number,
-  colors: ChartColors,
 ): EChartsCoreOption {
   return {
     animation: false,
@@ -46,8 +45,8 @@ export function heatScatterOptions(
             name: heat.id,
             value: [heat.hold_min, Math.round(heat.kwh_per_t)],
             itemStyle: {
-              color: colors.molten,
-              borderColor: above ? colors.brick : colors.forest,
+              color: COLORS.molten,
+              borderColor: above ? COLORS.brick : COLORS.forest,
               borderWidth: above ? 2 : 1,
             },
           };
@@ -60,14 +59,14 @@ export function heatScatterOptions(
             {
               name: `Target ${targetMin} min`,
               xAxis: targetMin,
-              lineStyle: { color: colors.field, type: "dashed" },
-              label: { color: colors.field },
+              lineStyle: { color: COLORS.field, type: "dashed" },
+              label: { color: COLORS.field },
             },
             {
               name: `Best quarter ${bestQuartileMin} min`,
               xAxis: bestQuartileMin,
-              lineStyle: { color: colors.lichen, type: "dashed" },
-              label: { color: colors.lichen },
+              lineStyle: { color: COLORS.lichen, type: "dashed" },
+              label: { color: COLORS.lichen },
             },
           ],
         },

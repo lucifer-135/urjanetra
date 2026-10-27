@@ -21,15 +21,17 @@ export function AlertsPage() {
   const error = simQuery.error ?? log.error;
   return (
     <div>
-      <h1 className="font-display text-heading font-semibold md:text-display">Alerts</h1>
-      <p className="mt-2 max-w-measure text-lichen">
+      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        Alerts
+      </h1>
+      <p className="mt-2 max-w-[72ch] text-lichen">
         What each person receives on WhatsApp. Choose a role at the top to see their messages, and
         reply as they would.
       </p>
       {error !== null ? (
         <p
           role="alert"
-          className="mt-6 max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
+          className="mt-6 max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
         >
           {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
         </p>
@@ -53,7 +55,7 @@ export function AlertsPage() {
 function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
   return (
     <section aria-labelledby="alert-log" className="min-w-0">
-      <h2 id="alert-log" className="font-display text-title font-semibold">
+      <h2 id="alert-log" className="font-display text-[21px] leading-7 font-semibold">
         Alert log
       </h2>
       <p className="mt-1 text-sm text-lichen">Every message sent so far, newest first.</p>
@@ -64,7 +66,7 @@ function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
           className="mt-3 h-96 animate-pulse rounded-panel bg-rule/60"
         />
       ) : alerts.length === 0 ? (
-        <p className="mt-3 max-w-measure text-lichen">No alerts have been sent yet.</p>
+        <p className="mt-3 max-w-[72ch] text-lichen">No alerts have been sent yet.</p>
       ) : (
         <div
           // Focusable, so the log scrolls with the keyboard too.

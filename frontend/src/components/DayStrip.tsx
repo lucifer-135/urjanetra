@@ -130,15 +130,11 @@ function HeatBlock({ block }: { block: Block }) {
           {!block.planned && (
             <>
               <div className="h-full bg-molten" style={{ width: `${meltShare * 100}%` }} />
-              <div className="h-full flex-1 bg-molten-soft" />
+              <div className="h-full flex-1 bg-molten/55" />
             </>
           )}
           {width >= LABEL_MIN_MINUTES && (
-            <span
-              className={`absolute inset-0 flex items-center justify-center text-xs font-medium ${
-                block.planned ? "text-forest" : "text-on-molten"
-              }`}
-            >
+            <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-forest">
               {block.label}
             </span>
           )}
@@ -147,7 +143,7 @@ function HeatBlock({ block }: { block: Block }) {
       <Tooltip.Portal>
         <Tooltip.Content
           sideOffset={6}
-          className="max-w-xs rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-raised"
+          className="max-w-xs rounded-control bg-forest px-2 py-1 text-sm text-paper shadow-md"
         >
           {description}
         </Tooltip.Content>

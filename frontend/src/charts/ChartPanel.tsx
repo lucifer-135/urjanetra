@@ -32,7 +32,7 @@ export function ChartPanel({ title, summary, options, table, controls }: ChartPa
           {asTable ? "Show as chart" : "Show as table"}
         </button>
       </div>
-      <p className="mt-1 max-w-measure text-sm text-lichen">{summary}</p>
+      <p className="mt-1 max-w-[72ch] text-sm text-lichen">{summary}</p>
       {controls}
       {asTable ? (
         <div className="mt-4 max-h-96 overflow-auto">{table}</div>

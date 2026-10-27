@@ -3,21 +3,20 @@
 import type { EChartsCoreOption } from "echarts/core";
 import type { MvDayDto } from "../../api/types";
 import { formatKwh, formatPlantDate, plantMidnight } from "../../lib/format";
-import type { ChartColors } from "../theme";
+import { COLORS } from "../theme";
 
+const FIELD_TINT = "#e3efe6";
 const NOT_COUNTED = "Not counted";
 // Diagonal Lichen hatching for days whose savings are not counted: a small repeating SVG tile,
 // which the canvas draws as a pattern.
-function hatchPattern(stroke: string) {
-  const tile =
-    "data:image/svg+xml;utf8," +
-    encodeURIComponent(
-      '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">' +
-        `<path d="M-2,2 l4,-4 M0,8 l8,-8 M6,10 l4,-4" stroke="${stroke}" stroke-opacity="0.5" ` +
-        'stroke-width="1.5"/></svg>',
-    );
-  return { image: tile, repeat: "repeat" };
-}
+const HATCH_TILE =
+  "data:image/svg+xml;utf8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8">' +
+      '<path d="M-2,2 l4,-4 M0,8 l8,-8 M6,10 l4,-4" stroke="#5c6f66" stroke-opacity="0.5" ' +
+      'stroke-width="1.5"/></svg>',
+  );
+const HATCH = { image: HATCH_TILE, repeat: "repeat" };
 
 /** The first and last dates of each run of days that are not counted. */
 export function notCountedRuns(days: MvDayDto[]): [string, string][] {
@@ -31,8 +30,7 @@ export function notCountedRuns(days: MvDayDto[]): [string, string][] {
   return runs;
 }
 
-export function mvOptions(days: MvDayDto[], colors: ChartColors): EChartsCoreOption {
-  const hatch = hatchPattern(colors.lichen);
+export function mvOptions(days: MvDayDto[]): EChartsCoreOption {
   const dates = days.map((day) => day.date);
   return {
     animation: false,
@@ -66,8 +64,8 @@ export function mvOptions(days: MvDayDto[], colors: ChartColors): EChartsCoreOpt
         type: "line",
         stack: "saving",
         symbol: "none",
-        color: colors.forest,
-        lineStyle: { color: colors.forest, width: 2, type: "solid" },
+        color: COLORS.forest,
+        lineStyle: { color: COLORS.forest, width: 2, type: "solid" },
         data: days.map((day) => day.actual_kwh),
         markArea: {
           silent: true,
@@ -75,8 +73,8 @@ export function mvOptions(days: MvDayDto[], colors: ChartColors): EChartsCoreOpt
             {
               name: NOT_COUNTED,
               xAxis: first,
-              itemStyle: { color: hatch },
-              label: { color: colors.lichen, position: "insideTop" },
+              itemStyle: { color: HATCH },
+              label: { color: COLORS.lichen, position: "insideTop" },
             },
             { xAxis: last },
           ]),
@@ -89,15 +87,15 @@ export function mvOptions(days: MvDayDto[], colors: ChartColors): EChartsCoreOpt
         stack: "saving",
         symbol: "none",
         lineStyle: { width: 0 },
-        areaStyle: { color: colors.fieldTint, opacity: 1 },
+        areaStyle: { color: FIELD_TINT, opacity: 1 },
         data: days.map((day) => Math.max(0, day.adjusted_baseline_kwh - day.actual_kwh)),
       },
       {
         name: "Adjusted baseline",
         type: "line",
         symbol: "none",
-        color: colors.lichen,
-        lineStyle: { color: colors.lichen, width: 2, type: "dashed" },
+        color: COLORS.lichen,
+        lineStyle: { color: COLORS.lichen, width: 2, type: "dashed" },
         data: days.map((day) => day.adjusted_baseline_kwh),
       },
     ],

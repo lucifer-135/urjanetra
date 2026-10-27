@@ -83,6 +83,8 @@ describe("OverviewPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("₹3,40,000")).toBeInTheDocument();
     expect(screen.getByText("Guardrails: Holds")).toBeInTheDocument();
+    // MV_DAY saves ₹7,500 on energy and ₹3,000 on the tariff.
+    expect(screen.getByText("₹10,500 on the last verified day.")).toBeInTheDocument();
   });
 
   it("lists the three most valuable decisions for the supervisor to review", async () => {

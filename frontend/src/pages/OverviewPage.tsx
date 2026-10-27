@@ -3,13 +3,16 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
-import type { MvSummaryDto, RecommendationDto } from "../api/types";
+import type { MvDayDto, MvSummaryDto, RecommendationDto } from "../api/types";
 import { useRole, type Role } from "../app/role";
+import { PiggyBank } from "lucide-react";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { SecRuler } from "../components/SecRuler";
+import { Sparkline } from "../components/Sparkline";
 import { SummarySentence } from "../components/SummarySentence";
 import { TodayStrip } from "../components/TodayStrip";
 import { formatInr, formatKwh } from "../lib/format";
+import { savingTrend, savingTrendSentence } from "../lib/savingTrend";
 import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
 import { Skeleton } from "../components/Skeleton";
 
@@ -120,7 +123,7 @@ export function OverviewPage() {
       </section>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DecisionsPanel role={role} waiting={waiting.data} />
-        <SavingPanel summary={mvSummary.data} guardrail={summary.guardrail} />
+        <SavingPanel summary={mvSummary.data} days={mvDays.data} guardrail={summary.guardrail} />
       </div>
     </div>
   );
@@ -182,18 +185,22 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
 
 function SavingPanel({
   summary,
+  days,
   guardrail,
 }: {
   summary: MvSummaryDto;
+  days: MvDayDto[];
   guardrail: GuardrailSummary | null;
 }) {
   const saving = summary.energy_saving_inr + summary.tod_saving_inr;
+  const trend = savingTrend(days);
   return (
     <section
       aria-labelledby="saving-title"
       className="rounded-panel border border-rule bg-paper p-6"
     >
-      <h2 id="saving-title" className="font-medium">
+      <h2 id="saving-title" className="flex items-center gap-2 font-medium">
+        <PiggyBank aria-hidden size={20} className="text-field" />
         Verified saving so far
       </h2>
       {summary.counted_days === 0 ? (
@@ -211,6 +218,12 @@ function SavingPanel({
           <p className="mt-3 text-sm text-lichen">
             {summary.counted_days} days counted, {formatKwh(summary.avoided_kwh)} avoided.
           </p>
+          {trend.dayCount > 0 && (
+            <div className="mt-4 flex items-center gap-3 border-t border-rule pt-4">
+              <Sparkline points={trend.points} />
+              <p className="text-sm">{savingTrendSentence(trend)}</p>
+            </div>
+          )}
         </>
       )}
       {guardrail !== null && (

@@ -2,7 +2,7 @@
 import type { EChartsCoreOption } from "echarts/core";
 import type { MachineSeriesDto } from "../../api/types";
 import { formatPlantDate, formatPlantTime, plantIsoDate, plantMidnight } from "../../lib/format";
-import { COLORS } from "../theme";
+import type { ChartColors } from "../theme";
 
 const DAY_SECONDS = 86_400;
 // Every other midnight gets a tick, so two weeks of dates fit on a phone.
@@ -12,6 +12,7 @@ export function vibrationTrendOptions(
   series: MachineSeriesDto,
   warn: number,
   alarm: number,
+  colors: ChartColors,
 ): EChartsCoreOption {
   const first = series.ts.at(0);
   const last = series.ts.at(-1);
@@ -56,8 +57,8 @@ export function vibrationTrendOptions(
         type: "line",
         symbol: "none",
         sampling: "lttb",
-        color: COLORS.forest,
-        lineStyle: { color: COLORS.forest, width: 2 },
+        color: colors.forest,
+        lineStyle: { color: colors.forest, width: 2 },
         data: series.ts.map((ts, at) => [ts * 1000, series.vib_mm_s[at]]),
         markLine: {
           silent: true,
@@ -67,14 +68,14 @@ export function vibrationTrendOptions(
             {
               name: `Warning ${warn} mm/s`,
               yAxis: warn,
-              lineStyle: { color: COLORS.lichen, type: "dashed" },
-              label: { color: COLORS.lichen },
+              lineStyle: { color: colors.lichen, type: "dashed" },
+              label: { color: colors.lichen },
             },
             {
               name: `Alarm ${alarm} mm/s`,
               yAxis: alarm,
-              lineStyle: { color: COLORS.brick, type: "solid" },
-              label: { color: COLORS.brick },
+              lineStyle: { color: colors.brick, type: "solid" },
+              label: { color: colors.brick },
             },
           ],
         },

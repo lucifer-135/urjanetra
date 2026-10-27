@@ -34,7 +34,7 @@ export function ReportHeader({
   return (
     <header className="space-y-4">
       <div>
-        <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        <h1 className="font-display text-heading font-semibold md:text-display">
           {title}, {monthName(month)}
         </h1>
         <p className="mt-2 text-lichen">

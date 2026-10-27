@@ -5,6 +5,7 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import type { MvDayDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
+import { useChartColors } from "../charts/useChart";
 import { mvOptions } from "../charts/options/mv";
 import { GuardrailTimeline } from "../components/GuardrailTimeline";
 import { ModelQuality } from "../components/ModelQuality";
@@ -33,7 +34,7 @@ export function SavingsPage() {
     return (
       <p
         role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
+        className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
       >
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
@@ -56,7 +57,7 @@ export function SavingsPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+        <h1 className="font-display text-heading font-semibold md:text-display">
           Verified savings, {weeks}
         </h1>
         <p className="mt-2 text-lichen">
@@ -72,7 +73,7 @@ export function SavingsPage() {
         </p>
       </div>
       {days.data.length === 0 ? (
-        <p className="max-w-[72ch] text-lichen">
+        <p className="max-w-measure text-lichen">
           Savings are verified from week 5, once the baseline has been learned. Each day is verified
           at 06:00 the next morning, when its night shift ends.
         </p>
@@ -80,7 +81,7 @@ export function SavingsPage() {
         <>
           <DailyChart days={days.data} />
           <section>
-            <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">Guardrails</h2>
+            <h2 className="mb-3 font-display text-title font-semibold">Guardrails</h2>
             <GuardrailTimeline days={days.data} />
           </section>
           <SavingsTotals summary={summary.data} />
@@ -92,7 +93,8 @@ export function SavingsPage() {
 }
 
 function DailyChart({ days }: { days: MvDayDto[] }) {
-  const options = useMemo(() => mvOptions(days), [days]);
+  const colors = useChartColors();
+  const options = useMemo(() => mvOptions(days, colors), [days, colors]);
   const counted = days.filter((day) => day.counted);
   const actual = counted.reduce((sum, day) => sum + day.actual_kwh, 0);
   const baseline = counted.reduce((sum, day) => sum + day.adjusted_baseline_kwh, 0);

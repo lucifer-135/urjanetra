@@ -18,7 +18,7 @@ export function Toast({ message, onDone }: { message: string | null; onDone: () 
       className="pointer-events-none fixed inset-x-4 bottom-32 z-50 flex justify-center md:bottom-20"
     >
       {message !== null && (
-        <p className="pointer-events-auto max-w-[72ch] rounded-panel bg-forest px-4 py-3 text-paper shadow-lg">
+        <p className="pointer-events-auto max-w-measure rounded-panel bg-forest px-4 py-3 text-paper shadow-overlay">
           {message}
         </p>
       )}

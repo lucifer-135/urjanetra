@@ -91,10 +91,8 @@ export const appRoutes: RouteObject[] = [
 function ScreenPlaceholder({ title }: { title: string }) {
   return (
     <section>
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        {title}
-      </h1>
-      <p className="mt-2 max-w-[72ch] text-lichen">This screen is not built yet.</p>
+      <h1 className="font-display text-heading font-semibold md:text-display">{title}</h1>
+      <p className="mt-2 max-w-measure text-lichen">This screen is not built yet.</p>
     </section>
   );
 }
@@ -112,8 +110,8 @@ function PageLoading() {
 function NotFound() {
   return (
     <section>
-      <h1 className="font-display text-[24px] leading-8 font-semibold">Page not found</h1>
-      <p className="mt-2 max-w-[72ch] text-lichen">
+      <h1 className="font-display text-heading font-semibold">Page not found</h1>
+      <p className="mt-2 max-w-measure text-lichen">
         There is no page at this address. Use the navigation to open a screen.
       </p>
     </section>

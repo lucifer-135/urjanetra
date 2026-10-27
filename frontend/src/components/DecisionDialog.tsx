@@ -41,7 +41,7 @@ export function DecisionDialog({
       }}
     >
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40" />
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-scrim" />
         <Dialog.Content
           aria-describedby={undefined}
           onOpenAutoFocus={(event) => {
@@ -50,12 +50,10 @@ export function DecisionDialog({
             event.preventDefault();
             cancelRef.current?.focus();
           }}
-          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-lg"
+          className="fixed top-1/2 left-1/2 z-50 w-[min(92vw,520px)] -translate-x-1/2 -translate-y-1/2 rounded-panel border border-rule bg-paper p-6 shadow-overlay"
         >
-          <Dialog.Title className="font-display text-[21px] leading-7 font-semibold">
-            {title}
-          </Dialog.Title>
-          {description !== undefined && <p className="mt-3 max-w-[72ch]">{description}</p>}
+          <Dialog.Title className="font-display text-title font-semibold">{title}</Dialog.Title>
+          {description !== undefined && <p className="mt-3 max-w-measure">{description}</p>}
           <form
             className="mt-4"
             onSubmit={(event) => {

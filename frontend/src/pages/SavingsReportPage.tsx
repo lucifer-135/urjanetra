@@ -32,7 +32,7 @@ export function SavingsReportPage() {
     return (
       <p
         role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
+        className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
       >
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
@@ -67,7 +67,7 @@ export function SavingsReportPage() {
         csvPath="/api/export/savings.csv"
       />
       {monthDays.length === 0 ? (
-        <p className="max-w-[72ch] text-lichen">
+        <p className="max-w-measure text-lichen">
           No day of {monthName(month)} has been verified yet. Savings are verified from week 5, once
           the baseline has been learned, and each day at 06:00 the next morning.
         </p>
@@ -101,7 +101,7 @@ function monthTotals(days: MvDayDto[]): SavingsTotalsValues {
 function DaysTable({ days, caption }: { days: MvDayDto[]; caption: string }) {
   return (
     <section className="space-y-3">
-      <h2 className="font-display text-[21px] leading-7 font-semibold">Each verified day</h2>
+      <h2 className="font-display text-title font-semibold">Each verified day</h2>
       <table className="w-full text-sm">
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-lichen">

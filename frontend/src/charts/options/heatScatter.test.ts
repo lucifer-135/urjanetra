@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { CHART_COLORS } from "../theme";
 import { heat } from "../../test/fixtures";
 import { bestQuartileMin, heatScatterOptions } from "./heatScatter";
 
@@ -15,7 +16,7 @@ type ScatterSeries = {
 };
 
 describe("heatScatterOptions", () => {
-  const options = heatScatterOptions(HEATS, 15, 13);
+  const options = heatScatterOptions(HEATS, 15, 13, CHART_COLORS.light);
   const [series] = options.series as ScatterSeries[];
 
   it("draws the target and the best quarter of heats", () => {

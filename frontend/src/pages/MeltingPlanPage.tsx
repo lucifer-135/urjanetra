@@ -38,18 +38,18 @@ export function MeltingPlanPage() {
   const day = formatPlantDate(plantMidnight(date));
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
+      <h1 className="font-display text-heading font-semibold md:text-display">
         Melting plan for {day}
       </h1>
       <DatePicker date={date} maxDate={nextWorkingDate(sim.date)} onChange={setChosen} />
       {!improving ? (
-        <p className="max-w-[72ch] text-lichen">
+        <p className="max-w-measure text-lichen">
           Melting plans start in week 5, once UrjaNetra has learned the plant's normal pattern.
         </p>
       ) : plan.isPending ? (
         <Loading />
       ) : plan.data === null || plan.data === undefined ? (
-        <p className="max-w-[72ch] text-lichen">
+        <p className="max-w-measure text-lichen">
           {isWorkingDate(date)
             ? `No melting plan has been made for ${day} yet. Plans for the next working day are made at 18:00.`
             : "Sunday is the weekly off, so there is no melting plan."}
@@ -85,12 +85,12 @@ function Plan({
 
   return (
     <div className="space-y-8">
-      {plan.explanation !== null && <p className="max-w-[72ch]">{plan.explanation}</p>}
-      {!feasible && <p className="max-w-[72ch] font-medium">The usual pattern stays in force.</p>}
+      {plan.explanation !== null && <p className="max-w-measure">{plan.explanation}</p>}
+      {!feasible && <p className="max-w-measure font-medium">The usual pattern stays in force.</p>}
       <PlanComparison plan={plan} segments={segments} nowTs={sim.now_ts} />
       {feasible && (
         <section>
-          <h2 className="mb-2 font-display text-[21px] leading-7 font-semibold">Limits</h2>
+          <h2 className="mb-2 font-display text-title font-semibold">Limits</h2>
           <LimitMargins margins={plan.margins} heats={plan.heats.length} />
         </section>
       )}
@@ -126,7 +126,7 @@ function Plan({
                 Approve plan for {weekday}
               </button>
               {decision.error !== null && (
-                <p role="alert" className="max-w-[72ch] text-brick">
+                <p role="alert" className="max-w-measure text-brick">
                   {decision.error instanceof ApiError ? decision.error.message : SERVER_UNREACHABLE}
                 </p>
               )}
@@ -214,7 +214,7 @@ function LoadError({ error }: { error: Error }) {
   return (
     <p
       role="alert"
-      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
+      className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
     >
       {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
     </p>

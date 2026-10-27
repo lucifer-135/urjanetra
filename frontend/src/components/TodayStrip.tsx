@@ -46,7 +46,7 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
   const error = heats.error ?? plan.error;
   if (error !== null) {
     return (
-      <p role="alert" className="max-w-[72ch] text-brick">
+      <p role="alert" className="max-w-measure text-brick">
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
     );

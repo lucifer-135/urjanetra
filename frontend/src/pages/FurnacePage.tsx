@@ -4,6 +4,7 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import type { HeatDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
+import { useChartColors } from "../charts/useChart";
 import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatter";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
@@ -36,7 +37,7 @@ export function FurnacePage() {
     return (
       <p
         role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
+        className="max-w-measure rounded-panel border border-brick bg-paper p-4 text-brick"
       >
         {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
       </p>
@@ -46,14 +47,12 @@ export function FurnacePage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        Furnace heats
-      </h1>
+      <h1 className="font-display text-heading font-semibold md:text-display">Furnace heats</h1>
       <RangePicker range={range} minDate={FIRST_DATE} maxDate={sim.date} onChange={setChosen} />
       {heats.data === undefined ? (
         <Loading />
       ) : heats.data.length === 0 ? (
-        <p className="max-w-[72ch] text-lichen">
+        <p className="max-w-measure text-lichen">
           No heats were tapped in this {range.span}. Heats appear when they are tapped.
         </p>
       ) : (
@@ -65,9 +64,10 @@ export function FurnacePage() {
 
 function Heats({ heats }: { heats: HeatDto[] }) {
   const bestQuarter = bestQuartileMin(heats.map((heat) => heat.hold_min));
+  const colors = useChartColors();
   const options = useMemo(
-    () => heatScatterOptions(heats, HOLD_TARGET_MIN, bestQuarter),
-    [heats, bestQuarter],
+    () => heatScatterOptions(heats, HOLD_TARGET_MIN, bestQuarter, colors),
+    [heats, bestQuarter, colors],
   );
   const above = heats.filter((heat) => heat.hold_min > HOLD_TARGET_MIN).length;
   const summary =
@@ -83,7 +83,7 @@ function Heats({ heats }: { heats: HeatDto[] }) {
         table={<HeatTable heats={heats} compact />}
       />
       <section>
-        <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">Heats</h2>
+        <h2 className="mb-3 font-display text-title font-semibold">Heats</h2>
         <div className="overflow-x-auto">
           <HeatTable heats={heats} />
         </div>

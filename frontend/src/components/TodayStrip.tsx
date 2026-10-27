@@ -57,7 +57,7 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
     heats.data === undefined ||
     (planExpected && plan.isPending)
   ) {
-    return <div aria-label="Loading the day strip" className="h-36 animate-pulse bg-rule/60" />;
+    return <div aria-label="Loading the day strip" className="h-36 shimmer" />;
   }
   return (
     <DayStrip

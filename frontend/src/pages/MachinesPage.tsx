@@ -7,6 +7,7 @@ import { ChartPanel } from "../charts/ChartPanel";
 import { vibrationTrendOptions } from "../charts/options/vibrationTrend";
 import { MotorHealthRow } from "../components/MotorHealthRow";
 import { formatPlantDate, plantMidnight } from "../lib/format";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const DAY_SECONDS = 86_400;
 const TREND_DAYS = 14;
@@ -123,13 +124,7 @@ function Trend({ series, machine }: { series: MachineSeriesDto; machine: Machine
 }
 
 function Loading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading"
-      className="h-40 animate-pulse rounded-panel bg-rule/60"
-    />
-  );
+  return <PanelSkeleton label="Loading" bodyClassName="h-12" />;
 }
 
 function LoadError({ error }: { error: Error }) {

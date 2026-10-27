@@ -7,6 +7,7 @@ import { ChartPanel } from "../charts/ChartPanel";
 import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatter";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const DAY_SECONDS = 86_400;
 const FIRST_DATE = "2026-01-05";
@@ -158,11 +159,5 @@ function HeatTable({ heats, compact = false }: { heats: HeatDto[]; compact?: boo
 }
 
 function Loading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading"
-      className="h-80 animate-pulse rounded-panel bg-rule/60"
-    />
-  );
+  return <PanelSkeleton label="Loading" />;
 }

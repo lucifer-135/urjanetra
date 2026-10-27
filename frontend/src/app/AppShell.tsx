@@ -120,11 +120,11 @@ function TopBar() {
     <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8 print:hidden">
       <div className="min-w-0 flex-1">
         <p className="truncate font-display text-base font-semibold">
-          {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip bg-rule" />}
+          {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip shimmer" />}
         </p>
         <p className="truncate text-sm text-lichen">
           {now === undefined ? (
-            <span className="inline-block h-3 w-56 rounded-chip bg-rule" />
+            <span className="inline-block h-3 w-56 rounded-chip shimmer" />
           ) : (
             <>
               {/* Phones get the short form, so the time is never cut off. */}

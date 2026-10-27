@@ -9,6 +9,7 @@ import { RecordCheck } from "../components/RecordCheck";
 import { ReportHeader } from "../components/ReportHeader";
 import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 import { monthBounds, reportMonth } from "../lib/reports";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const TREND_TITLE = "kg CO₂ per tonne of liquid metal, by week";
 
@@ -50,13 +51,7 @@ export function CarbonReportPage() {
     month === null ||
     report.data === undefined
   ) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Loading"
-        className="h-80 animate-pulse rounded-panel bg-rule/60"
-      />
-    );
+    return <PanelSkeleton label="Loading" />;
   }
 
   return (

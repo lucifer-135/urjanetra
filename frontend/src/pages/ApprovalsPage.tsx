@@ -11,6 +11,7 @@ import { RecommendationDetail } from "../components/RecommendationDetail";
 import { RecommendationRow } from "../components/RecommendationRow";
 import { Toast } from "../components/Toast";
 import { byTab, tabOf, TAB_NAMES, type ApprovalTab } from "../lib/recommendations";
+import { Skeleton } from "../components/Skeleton";
 
 const TABS: readonly ApprovalTab[] = ["waiting", "postponed", "decided"];
 const TOASTS: Record<DecisionInput["decision"], string> = {
@@ -38,8 +39,8 @@ export function ApprovalsPage() {
   if (sim === undefined || list.data === undefined) {
     return (
       <div aria-busy="true" aria-label="Loading approvals" className="space-y-4">
-        <div className="h-9 w-80 animate-pulse rounded-chip bg-rule" />
-        <div className="h-96 animate-pulse rounded-panel bg-rule/60" />
+        <Skeleton className="h-9 w-80 rounded-chip" />
+        <Skeleton className="h-96 rounded-panel" />
       </div>
     );
   }
@@ -194,7 +195,7 @@ function SelectedDetail({ sim, recId, ...decisionProps }: SelectedDetailProps) {
       <div
         aria-busy="true"
         aria-label="Loading the recommendation"
-        className="h-96 animate-pulse rounded-panel bg-rule/60"
+        className="h-96 rounded-panel shimmer"
       />
     );
   }

@@ -20,6 +20,7 @@ import { RangePicker, type DateRange } from "../components/RangePicker";
 import { TodayStrip } from "../components/TodayStrip";
 import { tariffSegments } from "../lib/dayStrip";
 import { formatInr, formatKwh, formatPct, formatPlantDate, plantMidnight } from "../lib/format";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const DAY_SECONDS = 86_400;
 // The story's first day (domain/time.py SIM_DAY_1).
@@ -256,13 +257,7 @@ function LoadTable({ loads }: { loads: LoadSeries }) {
 }
 
 function Loading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading"
-      className="h-80 animate-pulse rounded-panel bg-rule/60"
-    />
-  );
+  return <PanelSkeleton label="Loading" />;
 }
 
 function LoadError({ error }: { error: Error }) {

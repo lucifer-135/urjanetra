@@ -11,6 +11,7 @@ import { SummarySentence } from "../components/SummarySentence";
 import { TodayStrip } from "../components/TodayStrip";
 import { formatInr, formatKwh } from "../lib/format";
 import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
+import { Skeleton } from "../components/Skeleton";
 
 // The deck's projected plant SEC after the low-cost measures (928 to 830 kWh/t).
 const PLANT_SEC_TARGET = 830;
@@ -232,14 +233,14 @@ function LoadingOverview() {
   return (
     <div aria-busy="true" aria-label="Loading the overview" className="space-y-10">
       <div className="space-y-3">
-        <div className="h-9 w-4/5 max-w-2xl animate-pulse rounded-chip bg-rule" />
-        <div className="h-9 w-3/5 max-w-xl animate-pulse rounded-chip bg-rule" />
+        <Skeleton className="h-9 w-4/5 max-w-2xl rounded-chip" />
+        <Skeleton className="h-9 w-3/5 max-w-xl rounded-chip" />
       </div>
-      <div className="h-24 animate-pulse rounded-chip bg-rule/70" />
-      <div className="h-40 animate-pulse bg-rule/60" />
+      <Skeleton className="h-24 rounded-chip" />
+      <Skeleton className="h-40" />
       <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="h-48 animate-pulse rounded-chip bg-rule/60" />
-        <div className="h-48 animate-pulse rounded-panel bg-rule/60" />
+        <Skeleton className="h-48 rounded-chip" />
+        <Skeleton className="h-48 rounded-panel" />
       </div>
     </div>
   );

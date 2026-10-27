@@ -9,6 +9,7 @@ import { ReportHeader } from "../components/ReportHeader";
 import { SavingsTotals, type SavingsTotalsValues } from "../components/SavingsTotals";
 import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 import { monthBounds, monthName, reportMonth } from "../lib/reports";
+import { PanelSkeleton } from "../components/Skeleton";
 
 /** The monthly verified-savings report, printable (PRD.md F17; DECISIONS.md D26). */
 export function SavingsReportPage() {
@@ -44,13 +45,7 @@ export function SavingsReportPage() {
     days.data === undefined ||
     summary.data === undefined
   ) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Loading"
-        className="h-80 animate-pulse rounded-panel bg-rule/60"
-      />
-    );
+    return <PanelSkeleton label="Loading" />;
   }
 
   const month = reportMonth(params.get("month"), sim.date);

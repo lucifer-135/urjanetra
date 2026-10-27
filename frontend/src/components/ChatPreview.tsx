@@ -14,6 +14,7 @@ import {
 import { formatPlantDate, formatPlantTime } from "../lib/format";
 import { DecisionDialog } from "./DecisionDialog";
 import { Toast } from "./Toast";
+import { Skeleton } from "./Skeleton";
 
 // Operators read their messages in Hindi; the supervisor and the owner read English (D16).
 const SENT_LANGUAGE: Record<Role, MessageLanguage> = {
@@ -111,8 +112,8 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
               </p>
             ) : conversation.data === undefined ? (
               <div aria-busy="true" aria-label="Loading the messages" className="space-y-3">
-                <div className="h-24 w-4/5 animate-pulse rounded-panel bg-rule/60" />
-                <div className="h-24 w-4/5 animate-pulse rounded-panel bg-rule/60" />
+                <Skeleton className="h-24 w-4/5 rounded-panel" />
+                <Skeleton className="h-24 w-4/5 rounded-panel" />
               </div>
             ) : messages.length === 0 ? (
               <p className="text-sm text-lichen">

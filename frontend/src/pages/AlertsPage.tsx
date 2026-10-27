@@ -39,7 +39,7 @@ export function AlertsPage() {
         <div
           aria-busy="true"
           aria-label="Loading alerts"
-          className="mt-6 h-[780px] max-w-[390px] animate-pulse rounded-device bg-rule/60"
+          className="mt-6 h-[780px] max-w-[390px] rounded-device shimmer"
         />
       ) : (
         <div className="mt-6 grid gap-8 lg:grid-cols-[390px_minmax(0,1fr)]">
@@ -63,7 +63,7 @@ function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
         <div
           aria-busy="true"
           aria-label="Loading the alert log"
-          className="mt-3 h-96 animate-pulse rounded-panel bg-rule/60"
+          className="mt-3 h-96 rounded-panel shimmer"
         />
       ) : alerts.length === 0 ? (
         <p className="mt-3 max-w-[72ch] text-lichen">No alerts have been sent yet.</p>

@@ -5,6 +5,7 @@ import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { MeltingPlanPage } from "../pages/MeltingPlanPage";
 import { OverviewPage } from "../pages/OverviewPage";
 import { AppShell, SCREENS } from "./AppShell";
+import { PanelSkeleton } from "../components/Skeleton";
 
 // Each screen's page replaces its placeholder in Tasks 22-27.
 // The chart pages load on first visit, so ECharts is not in the first download.
@@ -100,13 +101,7 @@ function ScreenPlaceholder({ title }: { title: string }) {
 }
 
 function PageLoading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading"
-      className="h-80 animate-pulse rounded-panel bg-rule/60"
-    />
-  );
+  return <PanelSkeleton label="Loading" />;
 }
 
 function NotFound() {

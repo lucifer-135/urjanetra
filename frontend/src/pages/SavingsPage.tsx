@@ -10,6 +10,7 @@ import { GuardrailTimeline } from "../components/GuardrailTimeline";
 import { ModelQuality } from "../components/ModelQuality";
 import { SavingsTotals } from "../components/SavingsTotals";
 import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const FIRST_IMPROVEMENT_WEEK = 5;
 
@@ -40,13 +41,7 @@ export function SavingsPage() {
     );
   }
   if (sim === undefined || days.data === undefined || summary.data === undefined) {
-    return (
-      <div
-        aria-busy="true"
-        aria-label="Loading"
-        className="h-80 animate-pulse rounded-panel bg-rule/60"
-      />
-    );
+    return <PanelSkeleton label="Loading" />;
   }
 
   const weeks =

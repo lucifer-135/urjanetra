@@ -10,6 +10,7 @@ import { Toast } from "../components/Toast";
 import { tariffSegments } from "../lib/dayStrip";
 import { formatPlantDate, plantMidnight } from "../lib/format";
 import { STATUS_WORDS } from "../lib/recommendations";
+import { PanelSkeleton } from "../components/Skeleton";
 
 const DAY_SECONDS = 86_400;
 // Plans for the next working day are made at 18:00 (runtime/pipeline.py PLANNING_HOUR).
@@ -201,13 +202,7 @@ function nextWorkingDate(isoDate: string): string {
 }
 
 function Loading() {
-  return (
-    <div
-      aria-busy="true"
-      aria-label="Loading"
-      className="h-80 animate-pulse rounded-panel bg-rule/60"
-    />
-  );
+  return <PanelSkeleton label="Loading" />;
 }
 
 function LoadError({ error }: { error: Error }) {

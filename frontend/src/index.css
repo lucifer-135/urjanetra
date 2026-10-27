@@ -31,6 +31,30 @@
   }
 }
 
+/* Loading placeholders: a light band sweeps across a Rule-tinted block. With less motion the
+   global rule below stops it, so the block stays still. */
+@utility shimmer {
+  background-color: color-mix(in srgb, var(--color-rule) 60%, transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--color-paper) 75%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 50% 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: -100% 0;
+  }
+  to {
+    background-position: 200% 0;
+  }
+}
+
 /* The day strip fills from midnight to now when Overview first loads, then the now line
    appears (DESIGN.md section 13). The component leaves these classes out for reduced motion;
    the media query is a second guard. */

@@ -10,6 +10,8 @@ import { SavingsTotals, type SavingsTotalsValues } from "../components/SavingsTo
 import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 import { monthBounds, monthName, reportMonth } from "../lib/reports";
 import { PanelSkeleton } from "../components/Skeleton";
+import { SortableHeader } from "../components/SortableHeader";
+import { useTableSort } from "../lib/sort";
 
 /** The monthly verified-savings report, printable (PRD.md F17; DECISIONS.md D26). */
 export function SavingsReportPage() {
@@ -94,6 +96,14 @@ function monthTotals(days: MvDayDto[]): SavingsTotalsValues {
 }
 
 function DaysTable({ days, caption }: { days: MvDayDto[]; caption: string }) {
+  const { rows, sort, toggle } = useTableSort(days, {
+    day: (day) => day.date,
+    baseline: (day) => day.adjusted_baseline_kwh,
+    actual: (day) => day.actual_kwh,
+    avoided: (day) => day.avoided_kwh,
+    counted: (day) => (day.counted ? 1 : 0),
+  });
+  const header = { sort, onSort: toggle, className: "py-2" };
   return (
     <section className="space-y-3">
       <h2 className="font-display text-[21px] leading-7 font-semibold">Each verified day</h2>
@@ -101,25 +111,15 @@ function DaysTable({ days, caption }: { days: MvDayDto[]; caption: string }) {
         <caption className="sr-only">{caption}</caption>
         <thead className="text-left text-lichen">
           <tr className="border-b border-rule">
-            <th scope="col" className="py-2 font-medium">
-              Day
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Adjusted baseline
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Actual
-            </th>
-            <th scope="col" className="py-2 text-right font-medium">
-              Avoided
-            </th>
-            <th scope="col" className="py-2 pl-4 font-medium">
-              Counted
-            </th>
+            <SortableHeader label="Day" sortKey="day" {...header} />
+            <SortableHeader label="Adjusted baseline" sortKey="baseline" numeric {...header} />
+            <SortableHeader label="Actual" sortKey="actual" numeric {...header} />
+            <SortableHeader label="Avoided" sortKey="avoided" numeric {...header} />
+            <SortableHeader label="Counted" sortKey="counted" {...header} className="py-2 pl-4" />
           </tr>
         </thead>
         <tbody>
-          {days.map((day) => (
+          {rows.map((day) => (
             <tr key={day.date} className="border-b border-rule align-top">
               <td className="py-1">{formatPlantDate(plantMidnight(day.date))}</td>
               <td className="py-1 text-right">{formatKwh(day.adjusted_baseline_kwh)}</td>

@@ -6,6 +6,8 @@ import { useRole } from "../app/role";
 import { ChatPreview } from "../components/ChatPreview";
 import { alertTypeName, LANGUAGE_NAMES, replyText } from "../lib/alerts";
 import { formatPlantDate, formatPlantTime } from "../lib/format";
+import { SortableHeader } from "../components/SortableHeader";
+import { useTableSort } from "../lib/sort";
 
 export function AlertsPage() {
   const simQuery = useSim();
@@ -53,6 +55,14 @@ export function AlertsPage() {
 }
 
 function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
+  const { rows, sort, toggle } = useTableSort(alerts ?? [], {
+    time: (alert) => alert.sent_ts,
+    type: (alert) => alertTypeName(alert.alert_type),
+    recipient: (alert) => roleName(alert.recipient_role),
+    language: (alert) => LANGUAGE_NAMES[alert.sent_language],
+    reply: (alert) => replyText(alert),
+  });
+  const header = { sort, onSort: toggle, className: "px-2 py-2" };
   return (
     <section aria-labelledby="alert-log" className="min-w-0">
       <h2 id="alert-log" className="font-display text-[21px] leading-7 font-semibold">
@@ -78,25 +88,15 @@ function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-paper">
               <tr className="border-b border-rule text-lichen">
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Time
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Type
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Recipient
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Language
-                </th>
-                <th scope="col" className="px-2 py-2 font-medium">
-                  Reply
-                </th>
+                <SortableHeader label="Time" sortKey="time" {...header} />
+                <SortableHeader label="Type" sortKey="type" {...header} />
+                <SortableHeader label="Recipient" sortKey="recipient" {...header} />
+                <SortableHeader label="Language" sortKey="language" {...header} />
+                <SortableHeader label="Reply" sortKey="reply" {...header} />
               </tr>
             </thead>
             <tbody>
-              {alerts.map((alert) => (
+              {rows.map((alert) => (
                 <tr key={alert.id} className="border-b border-rule last:border-b-0">
                   <td className="px-2 py-2 align-top">
                     <span className="block">{formatPlantDate(alert.sent_ts)}</span>

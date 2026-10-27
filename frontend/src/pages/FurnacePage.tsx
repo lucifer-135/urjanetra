@@ -8,6 +8,8 @@ import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatt
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
 import { PanelSkeleton } from "../components/Skeleton";
+import { SortableHeader } from "../components/SortableHeader";
+import { useTableSort } from "../lib/sort";
 
 const DAY_SECONDS = 86_400;
 const FIRST_DATE = "2026-01-05";
@@ -98,25 +100,38 @@ function Heats({ heats }: { heats: HeatDto[] }) {
 }
 
 function HeatTable({ heats, compact = false }: { heats: HeatDto[]; compact?: boolean }) {
+  const { rows, sort, toggle } = useTableSort(heats, {
+    heat: (heat) => heat.id,
+    tapped: (heat) => heat.tap_ts,
+    furnace: (heat) => heat.furnace,
+    alloy: (heat) => heat.alloy,
+    charge: (heat) => heat.charge_t,
+    holding: (heat) => heat.hold_min,
+    lid: (heat) => heat.lid_open_min,
+    kwh: (heat) => heat.kwh_per_t,
+    norm: (heat) => heat.kwh_per_t - FURNACE_NORM_KWH_PER_T,
+    target: (heat) => (heat.hold_min > HOLD_TARGET_MIN ? 1 : 0),
+  });
+  const header = { sort, onSort: toggle, className: "py-2" };
   return (
     <table className="w-full min-w-[640px] text-sm">
       <caption className="sr-only">Heats, newest last</caption>
       <thead className="text-left text-lichen">
         <tr className="border-b border-rule">
-          <th className="py-2 font-medium">Heat</th>
-          {!compact && <th className="py-2 font-medium">Tapped</th>}
-          {!compact && <th className="py-2 font-medium">Furnace</th>}
-          {!compact && <th className="py-2 font-medium">Alloy</th>}
-          {!compact && <th className="py-2 text-right font-medium">Charge</th>}
-          <th className="py-2 text-right font-medium">Holding</th>
-          {!compact && <th className="py-2 text-right font-medium">Lid open</th>}
-          <th className="py-2 text-right font-medium">kWh per tonne</th>
-          {!compact && <th className="py-2 text-right font-medium">Against norm</th>}
-          <th className="py-2 pl-4 font-medium">Target</th>
+          <SortableHeader label="Heat" sortKey="heat" {...header} />
+          {!compact && <SortableHeader label="Tapped" sortKey="tapped" {...header} />}
+          {!compact && <SortableHeader label="Furnace" sortKey="furnace" {...header} />}
+          {!compact && <SortableHeader label="Alloy" sortKey="alloy" {...header} />}
+          {!compact && <SortableHeader label="Charge" sortKey="charge" numeric {...header} />}
+          <SortableHeader label="Holding" sortKey="holding" numeric {...header} />
+          {!compact && <SortableHeader label="Lid open" sortKey="lid" numeric {...header} />}
+          <SortableHeader label="kWh per tonne" sortKey="kwh" numeric {...header} />
+          {!compact && <SortableHeader label="Against norm" sortKey="norm" numeric {...header} />}
+          <SortableHeader label="Target" sortKey="target" {...header} className="py-2 pl-4" />
         </tr>
       </thead>
       <tbody>
-        {heats.map((heat) => {
+        {rows.map((heat) => {
           const above = heat.hold_min > HOLD_TARGET_MIN;
           const againstNorm = Math.round(heat.kwh_per_t - FURNACE_NORM_KWH_PER_T);
           return (

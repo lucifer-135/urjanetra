@@ -18,6 +18,7 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import { useRole, type Role } from "../app/role";
 import { BentoCard } from "../components/BentoCard";
+import { CountUp } from "../components/CountUp";
 import { Reveal } from "../components/Reveal";
 import { Skeleton } from "../components/Skeleton";
 import { formatInr, formatSec } from "../lib/format";
@@ -175,7 +176,10 @@ function PlantSnapshot() {
                 <p className="text-lichen">Savings are verified from week 5.</p>
               ) : (
                 <BigNumber>
-                  {formatInr(summary.energy_saving_inr + summary.tod_saving_inr)}
+                  <CountUp
+                    value={summary.energy_saving_inr + summary.tod_saving_inr}
+                    format={formatInr}
+                  />
                 </BigNumber>
               )
             }
@@ -188,7 +192,9 @@ function PlantSnapshot() {
                 <p className="text-lichen">No heats tapped this week yet.</p>
               ) : (
                 <>
-                  <BigNumber>{formatSec(week.sec_plant)}</BigNumber>
+                  <BigNumber>
+                    <CountUp value={week.sec_plant} format={formatSec} />
+                  </BigNumber>
                   <p className="mt-1 text-sm text-lichen">This week so far</p>
                 </>
               )
@@ -204,7 +210,9 @@ function PlantSnapshot() {
           <Figure error={waiting.error} value={waiting.data}>
             {(list) => (
               <>
-                <BigNumber>{list.length}</BigNumber>
+                <BigNumber>
+                  <CountUp value={list.length} format={(count) => String(Math.round(count))} />
+                </BigNumber>
                 <p className="mt-1 text-sm text-lichen">
                   {list.length === 1 ? "recommendation" : "recommendations"} to decide
                 </p>

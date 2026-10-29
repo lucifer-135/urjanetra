@@ -40,6 +40,8 @@
   --animate-sheet-out: sheet-out 160ms ease-in;
   --animate-pop-in: dialog-in 120ms var(--ease-snappy);
   --animate-toast-in: toast-in 240ms var(--ease-snappy);
+  --animate-value-flash: value-flash 900ms ease-out;
+  --animate-live-pulse: live-pulse 2s ease-out infinite;
 
   @keyframes fade-in {
     from {
@@ -72,6 +74,22 @@
   @keyframes sheet-out {
     to {
       translate: 0 100%;
+    }
+  }
+  /* A changed value glows Field tint, then fades back. */
+  @keyframes value-flash {
+    from {
+      background-color: var(--color-field-tint);
+      box-shadow: 0 0 0 4px var(--color-field-tint);
+    }
+  }
+  @keyframes live-pulse {
+    0% {
+      box-shadow: 0 0 0 0 #15603866;
+    }
+    70%,
+    100% {
+      box-shadow: 0 0 0 6px #15603800;
     }
   }
   @keyframes toast-in {

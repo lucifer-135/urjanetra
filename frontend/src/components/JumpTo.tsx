@@ -131,9 +131,11 @@ export function JumpTo() {
     <Dialog.Root open={open} onOpenChange={close}>
       <Dialog.Trigger className="flex min-h-11 items-center gap-2 rounded-control border border-rule bg-paper px-3 text-sm text-lichen hover:border-lichen hover:text-forest print:hidden">
         <Search aria-hidden size={16} />
-        <span className="hidden lg:inline">Jump to</span>
-        <span className="sr-only lg:hidden">Jump to</span>
-        <kbd className="hidden rounded-chip border border-rule px-1 text-xs lg:inline">Ctrl K</kbd>
+        <span className="hidden whitespace-nowrap 2xl:inline">Jump to</span>
+        <span className="sr-only 2xl:hidden">Jump to</span>
+        <kbd className="hidden rounded-chip border border-rule px-1 text-xs whitespace-nowrap 2xl:inline">
+          Ctrl K
+        </kbd>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />

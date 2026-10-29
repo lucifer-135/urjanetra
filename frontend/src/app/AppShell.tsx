@@ -3,11 +3,12 @@ import { Outlet } from "react-router";
 import { usePlant, useSim } from "../api/queries";
 import { DemoDock } from "../components/DemoDock";
 import { JumpTo } from "../components/JumpTo";
+import { LiveStatus } from "../components/LiveStatus";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
 import { TariffRibbon } from "../components/TariffRibbon";
 import { tariffSegments } from "../lib/dayStrip";
-import { formatSimClock, formatSimDay, formatSimTime, plantMidnight } from "../lib/format";
+import { formatSimClock, formatSimTime, plantMidnight } from "../lib/format";
 import { PageGuide, PhoneTabBar, ScreenRail } from "./Navigation";
 
 export function AppShell() {
@@ -46,10 +47,11 @@ function TopBar() {
   const sim = useSim();
   const plant = usePlant();
   const now = sim.data;
+  const liveState = sim.isError ? "offline" : now?.mode === "live" ? "live" : "story";
 
   return (
     <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8 print:hidden">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-40 flex-1">
         <p className="truncate font-display text-base font-semibold">
           {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip shimmer" />}
         </p>
@@ -60,11 +62,13 @@ function TopBar() {
             <>
               {/* Phones get the short form, so the time is never cut off. */}
               <span className="sm:hidden">
-                {formatSimDay(now.day, now.total_days)}, {formatSimTime(now.date, now.now_ts)}
+                Day {now.day}, {formatSimTime(now.date, now.now_ts)}
               </span>
               <span className="hidden sm:inline">
                 {formatSimClock(now.day, now.total_days, now.date, now.now_ts)}
               </span>
+              {/* On phones the live status sits on this line, beside the time. */}
+              <LiveStatus state={liveState} className="ml-2 inline-flex align-middle md:hidden" />
             </>
           )}
         </p>
@@ -78,6 +82,7 @@ function TopBar() {
           />
         </div>
       )}
+      <LiveStatus state={liveState} className="hidden md:inline-flex" />
       <JumpTo />
       <div className="print:hidden">
         <RoleSwitcher />

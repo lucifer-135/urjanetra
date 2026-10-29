@@ -7,6 +7,7 @@ import type { MvDayDto, MvSummaryDto, RecommendationDto } from "../api/types";
 import { useRole, type Role } from "../app/role";
 import { CalendarClock, ClipboardCheck, Cog, Gauge, PiggyBank } from "lucide-react";
 import { BentoCard } from "../components/BentoCard";
+import { CountUp } from "../components/CountUp";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { SecRuler } from "../components/SecRuler";
 import { Sparkline } from "../components/Sparkline";
@@ -239,7 +240,7 @@ function SavingPanel({
       ) : (
         <>
           <p className="font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
-            {formatInr(saving)}
+            <CountUp value={saving} format={formatInr} />
           </p>
           <div className="mt-2">
             <ProvenanceChip kind="verified" />

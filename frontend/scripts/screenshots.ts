@@ -155,7 +155,11 @@ async function post(page: Page, path: string, data: object): Promise<void> {
 }
 
 async function open(browser: Browser, shot: Shot): Promise<Page> {
-  const page = await browser.newPage({ viewport: shot.mobile ? MOBILE : DESKTOP });
+  // Less motion, so a count-up or a chart drawing in is never caught halfway.
+  const page = await browser.newPage({
+    viewport: shot.mobile ? MOBILE : DESKTOP,
+    reducedMotion: "reduce",
+  });
   await page.goto(`${baseUrl}${shot.path}`, { timeout: WAKE_TIMEOUT_MS });
   // The role is a switch in the page, not part of the address.
   await page.getByLabel("Viewing as").selectOption(shot.role);

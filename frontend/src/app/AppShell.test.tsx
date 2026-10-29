@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PlantDto, SimStatusDto } from "../api/types";
@@ -62,6 +63,7 @@ function renderShell(path = "/", extra: Record<string, unknown> = {}) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  window.localStorage.clear();
 });
 
 // An element that the print: variant hides, or one inside it.
@@ -87,8 +89,8 @@ describe("AppShell", () => {
     const names = within(navigation)
       .getAllByRole("link")
       .map((link) => link.getAttribute("href"));
+    // Icons only by default here: the test DOM has no screen width.
     expect(names).toEqual([
-      "/",
       "/",
       "/overview",
       "/energy",
@@ -107,6 +109,39 @@ describe("AppShell", () => {
     expect(within(navigation).getByRole("link", { name: /^Energy/ })).toHaveAccessibleDescription(
       "Where the plant's power goes, machine by machine.",
     );
+  });
+
+  it("switches the menu between full details and icons only, and remembers the choice", async () => {
+    window.localStorage.removeItem("urjanetra.railExpanded");
+    vi.stubGlobal(
+      "matchMedia",
+      vi.fn(() => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} })),
+    );
+    renderShell();
+
+    const navigation = screen.getByRole("navigation", { name: "Screens" });
+    const toggle = within(navigation).getByRole("button", { name: "Show icons only" });
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(
+      within(navigation).getByText("Where the plant's power goes, machine by machine."),
+    ).not.toHaveClass("sr-only");
+
+    await userEvent.click(toggle);
+    expect(within(navigation).getByRole("button", { name: "Show menu details" })).toHaveAttribute(
+      "aria-expanded",
+      "false",
+    );
+    expect(
+      within(navigation)
+        .getByText("Where the plant's power goes, machine by machine.")
+        .closest(".sr-only"),
+    ).not.toBeNull();
+    expect(window.localStorage.getItem("urjanetra.railExpanded")).toBe("false");
+  });
+
+  it("keeps the menu clear of the demo dock at the bottom", () => {
+    renderShell();
+    expect(screen.getByRole("navigation", { name: "Screens" })).toHaveClass("pb-20");
   });
 
   it("opens on Home, which offers a start for each role", async () => {
@@ -156,6 +191,7 @@ describe("AppShell", () => {
   });
 
   it("shows the plant and the simulated time", async () => {
+    window.localStorage.setItem("urjanetra.railExpanded", "true");
     renderShell();
 
     expect(screen.getAllByText("UrjaNetra").length).toBeGreaterThan(0);

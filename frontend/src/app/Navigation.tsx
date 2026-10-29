@@ -1,6 +1,6 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, Ellipsis } from "lucide-react";
+import { ChevronRight, Ellipsis, Menu, PanelLeftClose } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
@@ -67,43 +67,88 @@ function Badge({ count, className = "" }: { count: number; className?: string })
 }
 
 const RAIL_LINK =
-  "group flex min-h-11 items-center justify-center gap-3 rounded-control px-3 py-1.5 text-base text-paper/85 hover:bg-paper/10 focus-visible:outline-molten aria-[current=page]:bg-paper/15 aria-[current=page]:text-paper xl:justify-start";
+  "group flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-base text-paper/85 hover:bg-paper/10 focus-visible:outline-molten aria-[current=page]:bg-paper/15 aria-[current=page]:text-paper";
 
-function RailItem({ screen, count }: { screen: Omit<Screen, "group">; count: number }) {
+const RAIL_KEY = "urjanetra.railExpanded";
+const WIDE = "(min-width: 1280px)";
+
+function storedRailChoice(): boolean | null {
+  try {
+    const stored = window.localStorage.getItem(RAIL_KEY);
+    return stored === null ? null : stored === "true";
+  } catch {
+    // Storage can be blocked (private windows); the menu then follows the screen width.
+    return null;
+  }
+}
+
+/**
+ * Whether the menu shows names and hints or icons only. The viewer's last choice wins; without
+ * one, wide screens (1280 px and up) show the details.
+ */
+function useRailExpanded(): [boolean, (expanded: boolean) => void] {
+  const [expanded, setExpanded] = useState(
+    () =>
+      storedRailChoice() ??
+      (typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches),
+  );
+  const choose = (next: boolean) => {
+    setExpanded(next);
+    try {
+      window.localStorage.setItem(RAIL_KEY, String(next));
+    } catch {
+      // Not remembered across visits, but the menu still switches now.
+    }
+  };
+  return [expanded, choose];
+}
+
+function RailItem({
+  screen,
+  count,
+  expanded,
+}: {
+  screen: Omit<Screen, "group">;
+  count: number;
+  expanded: boolean;
+}) {
   const hintId = useId();
+  const link = (
+    // A plain className: the tooltip trigger merges classes as strings, so NavLink's function
+    // form would be lost. NavLink marks the open screen with aria-current.
+    <NavLink
+      to={screen.path}
+      end={screen.path === HOME.path}
+      aria-describedby={hintId}
+      className={`${RAIL_LINK} ${expanded ? "justify-start" : "justify-center"}`}
+    >
+      <span className="relative shrink-0">
+        <screen.icon aria-hidden size={20} />
+        {count > 0 && !expanded && <Badge count={count} className="absolute -top-2 -right-3" />}
+      </span>
+      <span className={expanded ? "min-w-0 flex-1" : "sr-only"}>
+        <span className="flex items-center justify-between gap-2 group-aria-[current=page]:font-semibold">
+          {screen.label}
+          {count > 0 && expanded && <Badge count={count} />}
+        </span>
+        <span id={hintId} className="block text-xs leading-4 text-paper/70">
+          {screen.hint}
+        </span>
+        {count > 0 && <span className="sr-only">, {badgeWords(screen.path, count)}</span>}
+      </span>
+    </NavLink>
+  );
+  // With icons only, the name and hint appear in a tooltip.
+  if (expanded) return <li>{link}</li>;
   return (
     <li>
       <Tooltip.Root>
-        <Tooltip.Trigger asChild>
-          {/* A plain className: the tooltip trigger merges classes as strings, so NavLink's
-              function form would be lost. NavLink marks the open screen with aria-current. */}
-          <NavLink
-            to={screen.path}
-            end={screen.path === HOME.path}
-            aria-describedby={hintId}
-            className={RAIL_LINK}
-          >
-            <span className="relative shrink-0">
-              <screen.icon aria-hidden size={20} />
-              {count > 0 && <Badge count={count} className="absolute -top-2 -right-3 xl:hidden" />}
-            </span>
-            <span className="sr-only xl:not-sr-only xl:min-w-0 xl:flex-1">
-              <span className="flex items-center justify-between gap-2 group-aria-[current=page]:font-semibold">
-                {screen.label}
-                {count > 0 && <Badge count={count} className="hidden xl:inline-flex" />}
-              </span>
-              <span id={hintId} className="block text-xs leading-4 text-paper/70">
-                {screen.hint}
-              </span>
-              {count > 0 && <span className="sr-only">, {badgeWords(screen.path, count)}</span>}
-            </span>
-          </NavLink>
-        </Tooltip.Trigger>
+        <Tooltip.Trigger asChild>{link}</Tooltip.Trigger>
         <Tooltip.Portal>
           <Tooltip.Content
             side="right"
             sideOffset={8}
-            className="max-w-60 rounded-control bg-forest px-3 py-2 text-sm text-paper shadow-md xl:hidden data-[state=closed]:animate-overlay-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in"
+            className="max-w-60 rounded-control bg-forest px-3 py-2 text-sm text-paper shadow-md data-[state=closed]:animate-overlay-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in"
           >
             <span className="block font-semibold">{screen.label}</span>
             <span className="block text-paper/80">{screen.hint}</span>
@@ -114,31 +159,63 @@ function RailItem({ screen, count }: { screen: Omit<Screen, "group">; count: num
   );
 }
 
-/** The desktop menu: Home, then the screens in three groups, each with its one-line hint. */
+/**
+ * The desktop menu: Home, then the screens in three groups. The button at the top switches
+ * between names with hints and icons only. Bottom padding keeps the last item above the demo
+ * dock, which is fixed to the bottom of the window.
+ */
 export function ScreenRail() {
   const counts = useWaitingCounts();
+  const [expanded, setExpanded] = useRailExpanded();
+  const pad = expanded ? "px-3" : "px-2";
   return (
     <nav
       aria-label="Screens"
-      className="sticky top-0 hidden h-screen w-[72px] shrink-0 flex-col overflow-y-auto bg-forest pb-6 text-paper md:flex xl:w-[248px] print:hidden"
+      className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto bg-forest pb-20 text-paper transition-[width] md:flex print:hidden ${
+        expanded ? "w-[248px]" : "w-[72px]"
+      }`}
     >
-      <Link
-        to="/"
-        className="flex h-16 shrink-0 items-center justify-center font-display text-base font-semibold focus-visible:outline-molten xl:justify-start xl:px-6 xl:text-[21px]"
+      <div
+        className={`flex h-16 shrink-0 items-center gap-2 ${expanded ? "px-3" : "justify-center"}`}
       >
-        UrjaNetra
-      </Link>
-      <ul className="flex flex-col gap-1 px-2 xl:px-3">
-        <RailItem screen={HOME} count={0} />
+        <button
+          type="button"
+          aria-expanded={expanded}
+          aria-label={expanded ? "Show icons only" : "Show menu details"}
+          onClick={() => setExpanded(!expanded)}
+          className="flex size-11 shrink-0 items-center justify-center rounded-control text-paper/85 hover:bg-paper/10 hover:text-paper focus-visible:outline-molten"
+        >
+          {expanded ? <PanelLeftClose aria-hidden size={22} /> : <Menu aria-hidden size={22} />}
+        </button>
+        {expanded && (
+          <Link
+            to="/"
+            className="font-display text-[21px] font-semibold focus-visible:outline-molten"
+          >
+            UrjaNetra
+          </Link>
+        )}
+      </div>
+      <ul className={`flex flex-col gap-1 ${pad}`}>
+        <RailItem screen={HOME} count={0} expanded={expanded} />
       </ul>
       {SCREEN_GROUPS.map((group) => (
-        <div key={group} className="mt-3 px-2 xl:px-3">
-          <h2 className="mb-1 border-t border-paper/15 pt-3 text-center text-xs font-semibold text-paper/70 xl:px-3 xl:text-left">
+        <div key={group} className={`mt-3 ${pad}`}>
+          <h2
+            className={`mb-1 border-t border-paper/15 pt-3 text-xs font-semibold text-paper/70 ${
+              expanded ? "px-3 text-left" : "text-center"
+            }`}
+          >
             {group}
           </h2>
           <ul className="flex flex-col gap-1">
             {SCREENS.filter((screen) => screen.group === group).map((screen) => (
-              <RailItem key={screen.path} screen={screen} count={counts[screen.path] ?? 0} />
+              <RailItem
+                key={screen.path}
+                screen={screen}
+                count={counts[screen.path] ?? 0}
+                expanded={expanded}
+              />
             ))}
           </ul>
         </div>

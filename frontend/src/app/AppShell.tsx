@@ -2,6 +2,7 @@ import * as Tooltip from "@radix-ui/react-tooltip";
 import { Outlet } from "react-router";
 import { usePlant, useSim } from "../api/queries";
 import { DemoDock } from "../components/DemoDock";
+import { JumpTo } from "../components/JumpTo";
 import { RoleSwitcher } from "../components/RoleSwitcher";
 import { SimulatedNotice } from "../components/SimulatedNotice";
 import { TariffRibbon } from "../components/TariffRibbon";
@@ -77,6 +78,7 @@ function TopBar() {
           />
         </div>
       )}
+      <JumpTo />
       <div className="print:hidden">
         <RoleSwitcher />
       </div>

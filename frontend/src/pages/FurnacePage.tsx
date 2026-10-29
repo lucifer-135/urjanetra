@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import type { HeatDto } from "../api/types";
@@ -88,7 +89,7 @@ function Heats({ heats }: { heats: HeatDto[] }) {
       <section>
         <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">Heats</h2>
         <div className="overflow-x-auto">
-          <HeatTable heats={heats} />
+          <HeatTable heats={heats} highlight />
         </div>
         <p className="mt-2 text-sm text-lichen">
           kWh per tonne of liquid metal, compared with the {FURNACE_NORM_KWH_PER_T} kWh per tonne
@@ -99,7 +100,22 @@ function Heats({ heats }: { heats: HeatDto[] }) {
   );
 }
 
-function HeatTable({ heats, compact = false }: { heats: HeatDto[]; compact?: boolean }) {
+function HeatTable({
+  heats,
+  compact = false,
+  highlight = false,
+}: {
+  heats: HeatDto[];
+  compact?: boolean;
+  /** Mark the heat named in ?heat= (from Jump to) and scroll it into view. */
+  highlight?: boolean;
+}) {
+  const [params] = useSearchParams();
+  const wanted = highlight ? params.get("heat") : null;
+  useEffect(() => {
+    if (wanted === null) return;
+    document.getElementById(`heat-${wanted}`)?.scrollIntoView({ block: "center" });
+  }, [wanted, heats]);
   const { rows, sort, toggle } = useTableSort(heats, {
     heat: (heat) => heat.id,
     tapped: (heat) => heat.tap_ts,
@@ -135,7 +151,12 @@ function HeatTable({ heats, compact = false }: { heats: HeatDto[]; compact?: boo
           const above = heat.hold_min > HOLD_TARGET_MIN;
           const againstNorm = Math.round(heat.kwh_per_t - FURNACE_NORM_KWH_PER_T);
           return (
-            <tr key={heat.id} className="border-b border-rule">
+            <tr
+              key={heat.id}
+              id={highlight ? `heat-${heat.id}` : undefined}
+              aria-current={heat.id === wanted ? "true" : undefined}
+              className="scroll-mt-24 border-b border-rule aria-[current=true]:bg-field-tint aria-[current=true]:font-medium"
+            >
               <td className="py-1">{heat.id}</td>
               {!compact && (
                 <td className="py-1">

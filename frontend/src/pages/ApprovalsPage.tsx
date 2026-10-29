@@ -206,7 +206,7 @@ function SelectedDetail({ sim, recId, ...decisionProps }: SelectedDetailProps) {
       tabIndex={0}
       role="region"
       aria-label="Selected recommendation"
-      className="rounded-panel border border-rule bg-paper p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto"
+      className="rounded-panel border border-rule bg-paper p-6 lg:sticky lg:top-4 lg:max-h-[calc(100vh-6rem)] lg:self-start lg:overflow-y-auto shadow-card"
     >
       <RecommendationDetail detail={detail.data} role={role} mode={sim.mode} {...decisionProps} />
     </div>

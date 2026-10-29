@@ -171,7 +171,7 @@ function DockControls({
               {error}
             </p>
           ) : (
-            <p role="status" className="rounded-panel border border-rule bg-paper p-3">
+            <p role="status" className="rounded-panel border border-rule bg-paper p-3 shadow-card">
               Running the plant forward. This can take a few seconds.
             </p>
           )}

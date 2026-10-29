@@ -31,6 +31,7 @@ function api(waiting = WAITING) {
     "/api/mv/summary": MV_SUMMARY,
     "/api/recommendations": waiting,
     "/api/heats": [],
+    "/api/machines": [],
   });
 }
 
@@ -85,6 +86,20 @@ describe("OverviewPage", () => {
     expect(screen.getByText("Guardrails: Holds")).toBeInTheDocument();
     // MV_DAY saves ₹7,500 on energy and ₹3,000 on the tariff.
     expect(screen.getByText("₹10,500 on the last verified day.")).toBeInTheDocument();
+  });
+
+  it("lays the week out as tiles that open their screens", async () => {
+    renderOverview(api());
+
+    expect(
+      await screen.findByRole("link", { name: "Verified saving so far: open Savings" }),
+    ).toHaveAttribute("href", "/savings");
+    expect(
+      screen.getByRole("link", { name: "Energy per tonne this week: open Energy" }),
+    ).toHaveAttribute("href", "/energy");
+    expect(
+      await screen.findByText("Still learning each motor's normal behaviour."),
+    ).toBeInTheDocument();
   });
 
   it("lists the three most valuable decisions for the supervisor to review", async () => {

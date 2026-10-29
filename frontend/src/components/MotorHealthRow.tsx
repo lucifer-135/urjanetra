@@ -35,7 +35,7 @@ export function MotorHealthRow({ machine, day, chart }: MotorHealthRowProps) {
   return (
     <article
       aria-labelledby={`motor-${machine.motor_id}`}
-      className="rounded-panel border border-rule bg-paper p-4 md:p-6"
+      className="rounded-panel border border-rule bg-paper p-4 md:p-6 shadow-card"
     >
       <header className="flex flex-wrap items-baseline justify-between gap-2">
         <h2

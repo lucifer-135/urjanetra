@@ -187,7 +187,7 @@ function MessageItem({ alert, newDate, replies }: MessageItemProps) {
           {formatPlantDate(alert.sent_ts)}
         </p>
       )}
-      <div className="mr-8 rounded-panel rounded-tl-chip border border-rule bg-paper px-3 py-2">
+      <div className="mr-8 rounded-panel rounded-tl-chip border border-rule bg-paper px-3 py-2 shadow-card">
         <p lang={alert.language} className="whitespace-pre-line">
           {alert.body}
         </p>

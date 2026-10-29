@@ -37,17 +37,19 @@ function respond(body: unknown, status = 200): Response {
   });
 }
 
-function renderShell() {
+function renderShell(path = "/", extra: Record<string, unknown> = {}) {
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL) => {
       const url = String(input);
       if (url.startsWith("/api/sim")) return Promise.resolve(respond(SIM));
       if (url.startsWith("/api/plant")) return Promise.resolve(respond(PLANT));
+      const route = Object.keys(extra).find((prefix) => url.startsWith(prefix));
+      if (route !== undefined) return Promise.resolve(respond(extra[route]));
       return Promise.resolve(respond({ message: "Not found." }, 404));
     }),
   );
-  const router = createMemoryRouter(appRoutes, { initialEntries: ["/"] });
+  const router = createMemoryRouter(appRoutes, { initialEntries: [path] });
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
@@ -78,23 +80,71 @@ describe("AppShell", () => {
     expect(screen.getByText("Simulated data.").closest(PRINT_HIDDEN)).toBeNull();
   });
 
-  it("lists the screens in order", () => {
+  it("lists Home, then the screens in their See, Decide and Results groups, with hints", () => {
     renderShell();
 
     const navigation = screen.getByRole("navigation", { name: "Screens" });
     const names = within(navigation)
       .getAllByRole("link")
-      .map((link) => link.textContent?.trim());
+      .map((link) => link.getAttribute("href"));
     expect(names).toEqual([
-      "Overview",
-      "Energy",
-      "Furnace",
-      "Approvals",
-      "Melting plan",
-      "Machines",
-      "Savings",
-      "Alerts",
+      "/",
+      "/",
+      "/overview",
+      "/energy",
+      "/furnace",
+      "/machines",
+      "/approvals",
+      "/melting-plan",
+      "/savings",
+      "/alerts",
     ]);
+    expect(
+      within(navigation)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent),
+    ).toEqual(["See", "Decide", "Results"]);
+    expect(within(navigation).getByRole("link", { name: /^Energy/ })).toHaveAccessibleDescription(
+      "Where the plant's power goes, machine by machine.",
+    );
+  });
+
+  it("opens on Home, which offers a start for each role", async () => {
+    renderShell();
+
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "Use less energy per tonne, and prove it.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /I am the owner/ })).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
+  });
+
+  it("shows where a page sits and what it is for", async () => {
+    renderShell("/reports/savings");
+
+    const trail = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(
+      within(trail)
+        .getAllByRole("link")
+        .map((link) => link.textContent),
+    ).toEqual(["Home", "Savings"]);
+    expect(within(trail).getByText("Verified savings report")).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    expect(screen.getByText("A printable month of verified savings.")).toBeInTheDocument();
+  });
+
+  it("counts the decisions waiting on the Approvals menu item", async () => {
+    renderShell("/", { "/api/recommendations": [{ id: 1 }, { id: 2 }], "/api/alerts": [] });
+
+    const navigation = screen.getByRole("navigation", { name: "Screens" });
+    expect(
+      await within(navigation).findByRole("link", { name: /^Approvals.*2 waiting/ }),
+    ).toBeInTheDocument();
   });
 
   it("always shows the simulated-data notice", () => {

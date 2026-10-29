@@ -83,7 +83,7 @@ function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
           tabIndex={0}
           role="region"
           aria-label="Alert log table"
-          className="mt-3 max-h-[780px] overflow-auto rounded-panel border border-rule bg-paper"
+          className="mt-3 max-h-[780px] overflow-auto rounded-panel border border-rule bg-paper shadow-card"
         >
           <table className="w-full text-left text-sm">
             <thead className="sticky top-0 bg-paper">

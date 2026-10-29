@@ -3,8 +3,10 @@ import type { RouteObject } from "react-router";
 import { AlertsPage } from "../pages/AlertsPage";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { MeltingPlanPage } from "../pages/MeltingPlanPage";
+import { HomePage } from "../pages/HomePage";
 import { OverviewPage } from "../pages/OverviewPage";
-import { AppShell, SCREENS } from "./AppShell";
+import { AppShell } from "./AppShell";
+import { SCREENS } from "./screens";
 import { PanelSkeleton } from "../components/Skeleton";
 
 // Each screen's page replaces its placeholder in Tasks 22-27.
@@ -52,6 +54,7 @@ const PAGES: Record<string, ReactElement> = {
     </Suspense>
   ),
   "/alerts": <AlertsPage />,
+  "/overview": <OverviewPage />,
 };
 
 export const appRoutes: RouteObject[] = [
@@ -59,14 +62,12 @@ export const appRoutes: RouteObject[] = [
     path: "/",
     element: <AppShell />,
     children: [
-      ...SCREENS.map((screen) =>
-        screen.path === "/"
-          ? { index: true, element: <OverviewPage /> }
-          : {
-              path: screen.path.slice(1),
-              element: PAGES[screen.path] ?? <ScreenPlaceholder title={screen.label} />,
-            },
-      ),
+      // Home is the front door; Overview moved to /overview on 29 Oct 2026 (DESIGN.md 8.0).
+      { index: true, element: <HomePage /> },
+      ...SCREENS.map((screen) => ({
+        path: screen.path.slice(1),
+        element: PAGES[screen.path] ?? <ScreenPlaceholder title={screen.label} />,
+      })),
       // The printable reports are reached from the Savings screen, not the navigation.
       {
         path: "reports/savings",

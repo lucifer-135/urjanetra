@@ -20,7 +20,7 @@ export function PanelSkeleton({
     <div
       aria-busy="true"
       aria-label={label}
-      className="rounded-panel border border-rule bg-paper p-4 md:p-6"
+      className="rounded-panel border border-rule bg-paper p-4 md:p-6 shadow-card"
     >
       <Skeleton className="h-6 w-64 max-w-full rounded-chip" />
       <Skeleton className="mt-3 h-4 w-full max-w-2xl rounded-chip" />

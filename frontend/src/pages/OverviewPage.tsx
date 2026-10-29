@@ -5,13 +5,15 @@ import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useSim } from "../api/queries";
 import type { MvDayDto, MvSummaryDto, RecommendationDto } from "../api/types";
 import { useRole, type Role } from "../app/role";
-import { PiggyBank } from "lucide-react";
+import { CalendarClock, ClipboardCheck, Cog, Gauge, PiggyBank } from "lucide-react";
+import { BentoCard } from "../components/BentoCard";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { SecRuler } from "../components/SecRuler";
 import { Sparkline } from "../components/Sparkline";
 import { SummarySentence } from "../components/SummarySentence";
 import { TodayStrip } from "../components/TodayStrip";
 import { formatInr, formatKwh } from "../lib/format";
+import { machineHealthSummary } from "../lib/machines";
 import { savingTrend, savingTrendSentence } from "../lib/savingTrend";
 import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
 import { Skeleton } from "../components/Skeleton";
@@ -99,33 +101,70 @@ export function OverviewPage() {
   const values = [summary.sec, summary.baselineSec, PLANT_SEC_TARGET].filter(
     (value): value is number => value !== null,
   );
+  // A bento grid (DESIGN.md section 8.1): tiles that open a screen are whole-tile links; the
+  // day strip and the decisions keep their own controls, so they are plain tiles.
   return (
-    <div className="space-y-10">
-      <section className="space-y-6">
-        <h1 className="sr-only">Overview</h1>
-        <SummarySentence text={summarySentence(summary)} />
-        {summary.sec !== null && (
-          <SecRuler
-            label="Energy per tonne (plant), kWh per tonne of liquid metal"
-            min={Math.min(600, Math.floor((Math.min(...values) - 50) / 100) * 100)}
-            max={Math.max(1000, Math.ceil((Math.max(...values) + 50) / 100) * 100)}
-            baseline={summary.baselineSec}
-            target={PLANT_SEC_TARGET}
-            current={summary.sec}
-          />
-        )}
-      </section>
-      <section>
-        <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">
-          Today: tariff hours and furnace heats
-        </h2>
-        <TodayStrip animate={animateStrip} />
-      </section>
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <DecisionsPanel role={role} waiting={waiting.data} />
+    <div className="space-y-6">
+      <h1 className="sr-only">Overview</h1>
+      <SummarySentence text={summarySentence(summary)} />
+      <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
         <SavingPanel summary={mvSummary.data} days={mvDays.data} guardrail={summary.guardrail} />
+        <BentoCard
+          title="Energy per tonne this week"
+          icon={Gauge}
+          to="/energy"
+          opens="Energy"
+          className="lg:col-span-2"
+        >
+          {summary.sec === null ? (
+            <p className="max-w-[72ch] text-lichen">No heats have been tapped this week yet.</p>
+          ) : (
+            <SecRuler
+              label="Energy per tonne (plant), kWh per tonne of liquid metal"
+              min={Math.min(600, Math.floor((Math.min(...values) - 50) / 100) * 100)}
+              max={Math.max(1000, Math.ceil((Math.max(...values) + 50) / 100) * 100)}
+              baseline={summary.baselineSec}
+              target={PLANT_SEC_TARGET}
+              current={summary.sec}
+            />
+          )}
+        </BentoCard>
+        <BentoCard
+          title="Today: tariff hours and furnace heats"
+          icon={CalendarClock}
+          className="lg:col-span-3"
+        >
+          <TodayStrip animate={animateStrip} />
+        </BentoCard>
+        <DecisionsPanel role={role} waiting={waiting.data} />
+        <MachinesPanel />
       </div>
     </div>
+  );
+}
+
+/** The motors at a glance; it loads on its own, so a slow answer does not hold up the page. */
+function MachinesPanel() {
+  const simQuery = useSim();
+  const sim = simQuery.data;
+  const machines = useQuery({
+    queryKey: simQueryKey(sim, "machines"),
+    enabled: sim !== undefined,
+    queryFn: () => apiGet("/api/machines", { query: { as_of: sim?.now_ts } }),
+  });
+  const health = machines.data === undefined ? null : machineHealthSummary(machines.data);
+  return (
+    <BentoCard title="Machine health" icon={Cog} to="/machines" opens="Machines">
+      {machines.error !== null ? (
+        <p className="text-brick">
+          {machines.error instanceof ApiError ? machines.error.message : SERVER_UNREACHABLE}
+        </p>
+      ) : health === null ? (
+        <Skeleton className="h-12 rounded-control" />
+      ) : (
+        <p className={health.attention > 0 ? "font-medium text-brick" : ""}>{health.text}</p>
+      )}
+    </BentoCard>
   );
 }
 
@@ -137,16 +176,13 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
     .slice(0, SHOWN_DECISIONS);
 
   return (
-    <section aria-labelledby="waiting-title">
-      <h2 id="waiting-title" className="font-display text-[21px] leading-7 font-semibold">
-        {title}
-      </h2>
+    <BentoCard title={title} icon={ClipboardCheck} className="lg:col-span-2">
       {waiting.length === 0 ? (
-        <p className="mt-3 max-w-[72ch] text-lichen">
+        <p className="max-w-[72ch] text-lichen">
           No decisions are waiting. New recommendations appear after each shift.
         </p>
       ) : (
-        <ul aria-label={title} className="mt-3 border-b border-rule">
+        <ul aria-label={title} className="border-b border-rule">
           {shown.map((rec) => (
             <li
               key={rec.id}
@@ -179,7 +215,7 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
       {!supervisor && waiting.length > 0 && (
         <p className="mt-3 text-sm text-lichen">Only the supervisor can approve changes.</p>
       )}
-    </section>
+    </BentoCard>
   );
 }
 
@@ -195,21 +231,14 @@ function SavingPanel({
   const saving = summary.energy_saving_inr + summary.tod_saving_inr;
   const trend = savingTrend(days);
   return (
-    <section
-      aria-labelledby="saving-title"
-      className="rounded-panel border border-rule bg-paper p-6"
-    >
-      <h2 id="saving-title" className="flex items-center gap-2 font-medium">
-        <PiggyBank aria-hidden size={20} className="text-field" />
-        Verified saving so far
-      </h2>
+    <BentoCard title="Verified saving so far" icon={PiggyBank} to="/savings" opens="Savings">
       {summary.counted_days === 0 ? (
-        <p className="mt-2 max-w-[72ch] text-lichen">
+        <p className="max-w-[72ch] text-lichen">
           Savings are verified from week 5, once the baseline has been learned.
         </p>
       ) : (
         <>
-          <p className="mt-1 font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
+          <p className="font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
             {formatInr(saving)}
           </p>
           <div className="mt-2">
@@ -229,7 +258,7 @@ function SavingPanel({
       {guardrail !== null && (
         <p className="mt-2 text-sm font-medium">{`Guardrails: ${STATE_WORDS[guardrail.state]}`}</p>
       )}
-    </section>
+    </BentoCard>
   );
 }
 

@@ -40,7 +40,7 @@ const baseUrl = (process.argv[2] ?? "https://urjanetra.onrender.com").replace(/\
 const outDir = process.argv[3] ?? join("..", "docs", "submission", "screenshots");
 
 const storyShots: Shot[] = [
-  { file: "01-overview-day66.png", day: 66, time: "10:30", path: "/", role: "supervisor" },
+  { file: "01-overview-day66.png", day: 66, time: "10:30", path: "/overview", role: "supervisor" },
   // The holding-time target (recommendation 2) waits for approval until 10:30 on day 29.
   {
     file: "02-approvals-day29.png",
@@ -111,7 +111,7 @@ const storyShots: Shot[] = [
     file: "12-demo-dock-day1.png",
     day: 1,
     time: "18:00",
-    path: "/",
+    path: "/overview",
     role: "supervisor",
     prepare: async (page) => {
       await page.getByRole("button", { name: "Chapters" }).click();
@@ -122,10 +122,11 @@ const storyShots: Shot[] = [
     file: "13-mobile-overview-day66.png",
     day: 66,
     time: "10:30",
-    path: "/",
+    path: "/overview",
     role: "owner",
     mobile: true,
   },
+  { file: "15-home-day66.png", day: 66, time: "10:30", path: "/", role: "supervisor" },
 ];
 
 // The operator's sand-plant alert arrives at 06:10 on day 49 and is answered with "1 Done".

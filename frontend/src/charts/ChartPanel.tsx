@@ -21,7 +21,7 @@ type ChartPanelProps = {
 export function ChartPanel({ title, summary, options, table, controls }: ChartPanelProps) {
   const [asTable, setAsTable] = useState(false);
   return (
-    <section className="rounded-panel border border-rule bg-paper p-4 md:p-6">
+    <section className="rounded-panel border border-rule bg-paper p-4 md:p-6 shadow-card">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-medium">{title}</h2>
         <button

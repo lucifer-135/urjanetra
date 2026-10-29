@@ -23,8 +23,12 @@
 
   --radius-chip: 4px;
   --radius-control: 6px;
-  --radius-panel: 8px;
+  /* Bento tiles (DESIGN.md section 6, 29 Oct 2026): rounder panels on a soft shadow. */
+  --radius-panel: 16px;
   --radius-device: 32px;
+
+  --shadow-card: 0 1px 2px #0f3b2c0a, 0 4px 12px #0f3b2c0f;
+  --shadow-card-hover: 0 2px 4px #0f3b2c0f, 0 12px 24px #0f3b2c1a;
 
   /* Motion (DESIGN.md section 13). Things arrive with a quick ease-out and leave faster. */
   --ease-snappy: cubic-bezier(0.2, 0, 0, 1);

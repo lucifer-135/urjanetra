@@ -168,7 +168,7 @@ function PlantSnapshot() {
       <h2 id="snapshot-title" className="font-display text-[24px] leading-8 font-semibold">
         The plant right now
       </h2>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6 xl:grid-cols-4">
         <BentoCard title="Verified saving" icon={PiggyBank} to="/savings" opens="Savings">
           <Figure error={saving.error} value={saving.data}>
             {(summary) =>

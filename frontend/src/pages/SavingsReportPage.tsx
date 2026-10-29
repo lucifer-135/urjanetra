@@ -107,40 +107,43 @@ function DaysTable({ days, caption }: { days: MvDayDto[]; caption: string }) {
   return (
     <section className="space-y-3">
       <h2 className="font-display text-[21px] leading-7 font-semibold">Each verified day</h2>
-      <table className="w-full text-sm">
-        <caption className="sr-only">{caption}</caption>
-        <thead className="text-left text-lichen">
-          <tr className="border-b border-rule">
-            <SortableHeader label="Day" sortKey="day" {...header} />
-            <SortableHeader label="Adjusted baseline" sortKey="baseline" numeric {...header} />
-            <SortableHeader label="Actual" sortKey="actual" numeric {...header} />
-            <SortableHeader label="Avoided" sortKey="avoided" numeric {...header} />
-            <SortableHeader label="Counted" sortKey="counted" {...header} className="py-2 pl-4" />
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((day) => (
-            <tr key={day.date} className="border-b border-rule align-top">
-              <td className="py-1">{formatPlantDate(plantMidnight(day.date))}</td>
-              <td className="py-1 text-right">{formatKwh(day.adjusted_baseline_kwh)}</td>
-              <td className="py-1 text-right">{formatKwh(day.actual_kwh)}</td>
-              <td className="py-1 text-right">{formatKwh(day.avoided_kwh)}</td>
-              <td className="py-1 pl-4">
-                {day.counted ? (
-                  "Counted"
-                ) : (
-                  <>
-                    Not counted
-                    {day.reasons.length > 0 && (
-                      <span className="block text-lichen">{day.reasons.join(" ")}</span>
-                    )}
-                  </>
-                )}
-              </td>
+      {/* Phones scroll the table sideways instead of the page. */}
+      <div className="overflow-x-auto print:overflow-visible">
+        <table className="w-full text-sm">
+          <caption className="sr-only">{caption}</caption>
+          <thead className="text-left text-lichen">
+            <tr className="border-b border-rule">
+              <SortableHeader label="Day" sortKey="day" {...header} />
+              <SortableHeader label="Adjusted baseline" sortKey="baseline" numeric {...header} />
+              <SortableHeader label="Actual" sortKey="actual" numeric {...header} />
+              <SortableHeader label="Avoided" sortKey="avoided" numeric {...header} />
+              <SortableHeader label="Counted" sortKey="counted" {...header} className="py-2 pl-4" />
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {rows.map((day) => (
+              <tr key={day.date} className="border-b border-rule align-top">
+                <td className="py-1">{formatPlantDate(plantMidnight(day.date))}</td>
+                <td className="py-1 text-right">{formatKwh(day.adjusted_baseline_kwh)}</td>
+                <td className="py-1 text-right">{formatKwh(day.actual_kwh)}</td>
+                <td className="py-1 text-right">{formatKwh(day.avoided_kwh)}</td>
+                <td className="py-1 pl-4">
+                  {day.counted ? (
+                    "Counted"
+                  ) : (
+                    <>
+                      Not counted
+                      {day.reasons.length > 0 && (
+                        <span className="block text-lichen">{day.reasons.join(" ")}</span>
+                      )}
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

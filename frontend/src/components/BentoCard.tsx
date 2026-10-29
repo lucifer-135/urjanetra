@@ -32,7 +32,7 @@ export function BentoCard({
   return (
     <section
       aria-labelledby={linked ? undefined : titleId}
-      className={`group relative flex flex-col rounded-panel border border-rule bg-paper p-5 shadow-card md:p-6 ${
+      className={`group relative flex min-w-0 flex-col rounded-panel border border-rule bg-paper p-5 shadow-card md:p-6 ${
         linked
           ? "transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:border-lichen/40 hover:shadow-card-hover has-focus-visible:shadow-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
           : ""

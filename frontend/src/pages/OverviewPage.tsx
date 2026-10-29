@@ -108,7 +108,7 @@ export function OverviewPage() {
     <div className="space-y-6">
       <h1 className="sr-only">Overview</h1>
       <SummarySentence text={summarySentence(summary)} />
-      <div className="grid gap-4 md:gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3">
         <SavingPanel summary={mvSummary.data} days={mvDays.data} guardrail={summary.guardrail} />
         <BentoCard
           title="Energy per tonne this week"

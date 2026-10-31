@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, usePlant, useSim } from "../api/queries";
+import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { AlertDto } from "../api/types";
 import { useRole } from "../app/role";
 import { ChatPreview } from "../components/ChatPreview";
@@ -15,7 +15,7 @@ export function AlertsPage() {
   const { role } = useRole();
   const sim = simQuery.data;
   const log = useQuery({
-    queryKey: simQueryKey(sim, "alerts", "log"),
+    ...clockQuery(sim, "alerts", "log"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/alerts", { query: { as_of: sim?.now_ts } }),
   });

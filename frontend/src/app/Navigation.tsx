@@ -4,7 +4,7 @@ import { ChevronRight, Ellipsis, Menu, PanelLeftClose } from "lucide-react";
 import { useId, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import { HOME, REPORTS, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
 
 // On phones the tab bar holds Home and the owner's and operator's screens; the rest sit under
@@ -18,13 +18,13 @@ const PHONE_TABS = ["/", "/approvals", "/savings", "/alerts"];
 function useWaitingCounts(): Record<string, number> {
   const sim = useSim().data;
   const waiting = useQuery({
-    queryKey: simQueryKey(sim, "recommendations", "proposed"),
+    ...clockQuery(sim, "recommendations", "proposed"),
     enabled: sim !== undefined,
     queryFn: () =>
       apiGet("/api/recommendations", { query: { status: "proposed", as_of: sim?.now_ts } }),
   });
   const alerts = useQuery({
-    queryKey: simQueryKey(sim, "alerts", "log"),
+    ...clockQuery(sim, "alerts", "log"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/alerts", { query: { as_of: sim?.now_ts } }),
   });

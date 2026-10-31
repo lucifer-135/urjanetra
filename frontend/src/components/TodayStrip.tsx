@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, usePlant, useSim } from "../api/queries";
+import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { PlannedHeatDto } from "../api/types";
 import { heatsOnDay, stripHeats, tariffSegments } from "../lib/dayStrip";
 import { formatPlantDate, plantMidnight } from "../lib/format";
@@ -23,7 +23,7 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
   const dayStart = day === undefined ? 0 : plantMidnight(day);
 
   const heats = useQuery({
-    queryKey: simQueryKey(sim, "heats", day),
+    ...clockQuery(sim, "heats", day),
     enabled: sim !== undefined,
     queryFn: () =>
       apiGet("/api/heats", {
@@ -38,7 +38,7 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
   // Melting plans start with the improvement phase, so learning days have none to ask for.
   const planExpected = sim?.phase === "improving";
   const plan = useQuery({
-    queryKey: simQueryKey(sim, "plan-heats", day),
+    ...clockQuery(sim, "plan-heats", day),
     enabled: planExpected,
     queryFn: () => approvedPlanHeats(day ?? "", sim?.now_ts ?? 0),
   });

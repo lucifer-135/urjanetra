@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useId, useState } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useDecision, usePlant, useSim } from "../api/queries";
+import { clockQuery, useDecision, usePlant, useSim } from "../api/queries";
 import type { SchedulePlanDto, SimStatusDto } from "../api/types";
 import { ROLE_NAMES, useRole } from "../app/role";
 import { LimitMargins } from "../components/LimitMargins";
@@ -27,7 +27,7 @@ export function MeltingPlanPage() {
   const improving = sim?.phase === "improving";
 
   const plan = useQuery({
-    queryKey: simQueryKey(sim, "schedule", date),
+    ...clockQuery(sim, "schedule", date),
     enabled: improving && date !== null,
     queryFn: () => planFor(date ?? "", sim?.now_ts ?? 0),
   });

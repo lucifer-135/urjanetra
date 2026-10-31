@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import type { HeatDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatter";
@@ -30,7 +30,7 @@ export function FurnacePage() {
     range === null ? 0 : plantMidnight(range.date) - (range.span === "week" ? 6 * DAY_SECONDS : 0);
   const toTs = range === null ? 0 : plantMidnight(range.date) + DAY_SECONDS;
   const heats = useQuery({
-    queryKey: simQueryKey(sim, "heats-range", range?.date, range?.span),
+    ...clockQuery(sim, "heats-range", range?.date, range?.span),
     enabled: sim !== undefined && range !== null,
     queryFn: () => apiGet("/api/heats", { query: { from: fromTs, to: toTs, as_of: sim?.now_ts } }),
   });

@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useState } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useDecision, useSim, type DecisionInput } from "../api/queries";
+import { clockQuery, useDecision, useSim, type DecisionInput } from "../api/queries";
 import type { RecommendationDto, SimStatusDto } from "../api/types";
 import { ROLE_NAMES, useRole } from "../app/role";
 import { DecisionDialog } from "../components/DecisionDialog";
@@ -29,7 +29,7 @@ export function ApprovalsPage() {
   const simQuery = useSim();
   const sim = simQuery.data;
   const list = useQuery({
-    queryKey: simQueryKey(sim, "recommendations", "all"),
+    ...clockQuery(sim, "recommendations", "all"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/recommendations", { query: { as_of: sim?.now_ts } }),
   });
@@ -182,7 +182,7 @@ type SelectedDetailProps = {
 function SelectedDetail({ sim, recId, ...decisionProps }: SelectedDetailProps) {
   const { role } = useRole();
   const detail = useQuery({
-    queryKey: simQueryKey(sim, "recommendation", recId),
+    ...clockQuery(sim, "recommendation", recId),
     queryFn: () =>
       apiGet("/api/recommendations/{rec_id}", {
         path: { rec_id: recId },

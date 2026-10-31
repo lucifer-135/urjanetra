@@ -4,7 +4,7 @@ import { CornerDownLeft, Flame, Search, UserRound, type LucideIcon, FileText } f
 import { useEffect, useId, useState } from "react";
 import { useNavigate } from "react-router";
 import { apiGet } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import type { HeatDto } from "../api/types";
 import { ROLE_NAMES, ROLES, useRole, type Role } from "../app/role";
 import { HOME, REPORTS, SCREENS } from "../app/screens";
@@ -92,7 +92,7 @@ export function JumpTo() {
   const optionId = (index: number) => `${listId}-option-${index}`;
 
   const heats = useQuery({
-    queryKey: simQueryKey(sim, "heats", "jump-to"),
+    ...clockQuery(sim, "heats", "jump-to"),
     enabled: open && sim !== undefined,
     queryFn: () =>
       apiGet("/api/heats", {

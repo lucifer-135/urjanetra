@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, usePlant, useSim } from "../api/queries";
+import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { CarbonReportDto, CarbonWeekDto } from "../api/types";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { RecordCheck } from "../components/RecordCheck";
@@ -24,7 +24,7 @@ export function CarbonReportPage() {
   const month = sim === undefined ? null : reportMonth(params.get("month"), sim.date);
 
   const report = useQuery({
-    queryKey: simQueryKey(sim, "carbon", month, diesel),
+    ...clockQuery(sim, "carbon", month, diesel),
     enabled: month !== null,
     queryFn: () => {
       const { from, to } = monthBounds(month ?? "");

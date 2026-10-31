@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, usePlant, useSim } from "../api/queries";
+import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { EnergySeriesResponseDto, PlantDto, SimStatusDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import {
@@ -43,7 +43,7 @@ export function EnergyPage() {
     .map((channel) => channel.code)
     .join(",");
   const series = useQuery({
-    queryKey: simQueryKey(sim, "energy", range?.date, range?.span),
+    ...clockQuery(sim, "energy", range?.date, range?.span),
     enabled: sim !== undefined && range !== null && channels !== undefined,
     queryFn: () =>
       apiGet("/api/energy/series", {

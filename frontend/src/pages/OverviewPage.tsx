@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import type { MvDayDto, MvSummaryDto, RecommendationDto } from "../api/types";
 import { useRole, type Role } from "../app/role";
 import { CalendarClock, ClipboardCheck, Cog, Gauge, PiggyBank } from "lucide-react";
@@ -55,22 +55,22 @@ export function OverviewPage() {
   }, []);
 
   const kpis = useQuery({
-    queryKey: simQueryKey(sim, "kpis", "week"),
+    ...clockQuery(sim, "kpis", "week"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/kpis/summary", { query: { period: "week", as_of: asOf } }),
   });
   const mvDays = useQuery({
-    queryKey: simQueryKey(sim, "mv-days"),
+    ...clockQuery(sim, "mv-days"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/mv/days", { query: { as_of: asOf } }),
   });
   const mvSummary = useQuery({
-    queryKey: simQueryKey(sim, "mv-summary"),
+    ...clockQuery(sim, "mv-summary"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/mv/summary", { query: { as_of: asOf } }),
   });
   const waiting = useQuery({
-    queryKey: simQueryKey(sim, "recommendations", "proposed"),
+    ...clockQuery(sim, "recommendations", "proposed"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/recommendations", { query: { status: "proposed", as_of: asOf } }),
   });
@@ -149,7 +149,7 @@ function MachinesPanel() {
   const simQuery = useSim();
   const sim = simQuery.data;
   const machines = useQuery({
-    queryKey: simQueryKey(sim, "machines"),
+    ...clockQuery(sim, "machines"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/machines", { query: { as_of: sim?.now_ts } }),
   });

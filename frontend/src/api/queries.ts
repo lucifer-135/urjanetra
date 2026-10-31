@@ -37,6 +37,29 @@ export function simQueryKey(sim: SimStatusDto | undefined, ...parts: readonly un
   return [...parts, { asOf: sim?.now_ts ?? null }] as const;
 }
 
+/**
+ * The query key as of the simulated time, and placeholder data for while the clock moves. Play
+ * and +1 day move the clock every hour, so the screens keep the last answer until the next one
+ * arrives instead of falling back to loading placeholders each hour. An answer for other parts
+ * (another range, machine or recommendation) is never shown in place of the one asked for.
+ */
+export function clockQuery(sim: SimStatusDto | undefined, ...parts: readonly unknown[]) {
+  return {
+    queryKey: simQueryKey(sim, ...parts),
+    placeholderData: <T>(
+      previous: T | undefined,
+      previousQuery?: { queryKey: readonly unknown[] },
+    ) =>
+      previousQuery !== undefined && sameParts(previousQuery.queryKey.slice(0, -1), parts)
+        ? previous
+        : undefined,
+  };
+}
+
+function sameParts(left: readonly unknown[], right: readonly unknown[]): boolean {
+  return left.length === right.length && left.every((part, index) => Object.is(part, right[index]));
+}
+
 export type DecisionInput = {
   recId: number;
   decision: DecisionRequestDto["decision"];

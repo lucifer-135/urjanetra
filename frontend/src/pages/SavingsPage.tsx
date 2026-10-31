@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import type { MvDayDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { mvOptions } from "../charts/options/mv";
@@ -21,12 +21,12 @@ export function SavingsPage() {
   const simQuery = useSim();
   const sim = simQuery.data;
   const days = useQuery({
-    queryKey: simQueryKey(sim, "mv-days"),
+    ...clockQuery(sim, "mv-days"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/mv/days", { query: { as_of: sim?.now_ts } }),
   });
   const summary = useQuery({
-    queryKey: simQueryKey(sim, "mv-summary"),
+    ...clockQuery(sim, "mv-summary"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/mv/summary", { query: { as_of: sim?.now_ts } }),
   });

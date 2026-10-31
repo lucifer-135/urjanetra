@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 import type { MachineHealthDto, MachineSeriesDto, SimStatusDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { vibrationTrendOptions } from "../charts/options/vibrationTrend";
@@ -19,7 +19,7 @@ export function MachinesPage() {
   const simQuery = useSim();
   const sim = simQuery.data;
   const machines = useQuery({
-    queryKey: simQueryKey(sim, "machines"),
+    ...clockQuery(sim, "machines"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/machines", { query: { as_of: sim?.now_ts } }),
   });
@@ -55,7 +55,7 @@ function VibrationChart({ sim, machine }: { sim: SimStatusDto; machine: MachineH
   // The API needs a range that ends after it starts, even at the story's first minute.
   const toTs = Math.max(sim.now_ts, fromTs + 60);
   const series = useQuery({
-    queryKey: simQueryKey(sim, "machine-series", machine.motor_id),
+    ...clockQuery(sim, "machine-series", machine.motor_id),
     queryFn: () =>
       apiGet("/api/machines/{motor_id}/series", {
         path: { motor_id: machine.motor_id },

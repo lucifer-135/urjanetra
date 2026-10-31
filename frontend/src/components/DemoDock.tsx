@@ -10,6 +10,9 @@ import { DecisionDialog } from "./DecisionDialog";
 // Play moves the story a day, or the live plant an hour, every 2 seconds.
 const PLAY_STEP_MS = 2_000;
 const PLAY_LIVE_MINUTES = 60;
+// +1 day runs as one-hour steps. One request for a whole day kept the hosted demo busy for half
+// a minute with nothing moving; hour by hour, the clock and the screens follow it.
+const HOURS_PER_DAY = 24;
 // The scrubber seeks once the day has stopped changing, not on every day it passes.
 const SCRUB_SETTLE_MS = 300;
 
@@ -28,8 +31,11 @@ export function DemoDock() {
 
 function Dock({ sim }: { sim: SimStatusDto }) {
   const control = useSimControl();
-  const { mutate, isPending } = control;
+  const { mutate, mutateAsync, isPending } = control;
   const [playing, setPlaying] = useState(false);
+  // Hours done of a +1 day run, or null when none is running.
+  const [dayHoursDone, setDayHoursDone] = useState<number | null>(null);
+  const dayRun = useRef<{ stopped: boolean } | null>(null);
   const [resetting, setResetting] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const story = sim.mode === "story";
@@ -51,17 +57,46 @@ function Dock({ sim }: { sim: SimStatusDto }) {
     return () => window.clearTimeout(timer);
   }, [playing, isPending, story, sim.day, mutate]);
 
-  // Any other control stops playback, so the clock goes where the presenter sent it.
+  const stopDay = useCallback(() => {
+    if (dayRun.current !== null) dayRun.current.stopped = true;
+    dayRun.current = null;
+    setDayHoursDone(null);
+  }, []);
+
+  // Leaving the page stops a +1 day run.
+  useEffect(() => stopDay, [stopDay]);
+
+  async function runDay() {
+    setPlaying(false);
+    const run = { stopped: false };
+    dayRun.current = run;
+    setDayHoursDone(0);
+    try {
+      for (let hour = 1; hour <= HOURS_PER_DAY && !run.stopped; hour += 1) {
+        await mutateAsync({ kind: "step", minutes: 60 });
+        if (!run.stopped) setDayHoursDone(hour);
+      }
+    } catch {
+      // The run stops at the failed hour; the dock shows the error from the mutation.
+    } finally {
+      if (dayRun.current === run) stopDay();
+    }
+  }
+
+  // Any other control stops playback and a +1 day run, so the clock goes where the presenter
+  // sent it.
   const move = useCallback(
     (next: SimMove) => {
       setPlaying(false);
+      stopDay();
       mutate(next);
     },
-    [mutate],
+    [mutate, stopDay],
   );
 
   function openReset() {
     setPlaying(false);
+    stopDay();
     setSheetOpen(false);
     setResetting(true);
   }
@@ -69,11 +104,16 @@ function Dock({ sim }: { sim: SimStatusDto }) {
   const controls: ControlsProps = {
     sim,
     playing: playing && !atEnd,
-    busy: isPending,
+    busy: isPending || dayHoursDone !== null,
     stepping: isPending && control.variables?.kind === "step",
+    dayHoursDone,
     seekingDay: isPending && control.variables?.kind === "seek" ? control.variables.day : null,
     error: control.error === null ? null : messageOf(control.error),
-    onPlay: () => setPlaying((now) => !now),
+    onPlay: () => {
+      stopDay();
+      setPlaying((now) => !now);
+    },
+    onDay: () => (dayHoursDone === null ? void runDay() : stopDay()),
     onMove: move,
     onReset: openReset,
   };
@@ -134,10 +174,14 @@ type ControlsProps = {
   playing: boolean;
   busy: boolean;
   stepping: boolean;
+  /** Hours done of a +1 day run, or null when none is running. */
+  dayHoursDone: number | null;
   /** The day a seek is on its way to, shown on the scrubber until the server answers. */
   seekingDay: number | null;
   error: string | null;
   onPlay: () => void;
+  /** Starts a +1 day run, or stops the one running. */
+  onDay: () => void;
   onMove: (move: SimMove) => void;
   onReset: () => void;
 };
@@ -147,9 +191,11 @@ function DockControls({
   playing,
   busy,
   stepping,
+  dayHoursDone,
   seekingDay,
   error,
   onPlay,
+  onDay,
   onMove,
   onReset,
   layout,
@@ -164,7 +210,7 @@ function DockControls({
         bar ? "relative flex h-full items-center gap-3 px-4" : "flex flex-col items-stretch gap-4"
       }
     >
-      {(error !== null || stepping) && (
+      {(error !== null || stepping || dayHoursDone !== null) && (
         <div className={bar ? "absolute bottom-full left-4 mb-2 max-w-[72ch]" : undefined}>
           {error !== null ? (
             <p role="alert" className="rounded-panel border border-brick bg-paper p-3 text-brick">
@@ -172,7 +218,9 @@ function DockControls({
             </p>
           ) : (
             <p role="status" className="rounded-panel border border-rule bg-paper p-3 shadow-card">
-              Running the plant forward. This can take a few seconds.
+              {dayHoursDone !== null
+                ? `Running the plant forward a day: ${dayHoursDone} of ${HOURS_PER_DAY} hours done.`
+                : "Running the plant forward. This can take a few seconds."}
             </p>
           )}
         </div>
@@ -200,11 +248,12 @@ function DockControls({
             </button>
             <button
               type="button"
-              disabled={busy}
-              onClick={() => onMove({ kind: "step", minutes: 24 * 60 })}
+              // While a day runs, this button stops it.
+              disabled={busy && dayHoursDone === null}
+              onClick={onDay}
               className={BUTTON}
             >
-              +1 day
+              {dayHoursDone === null ? "+1 day" : "Stop"}
             </button>
           </>
         )}

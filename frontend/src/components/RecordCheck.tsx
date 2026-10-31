@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { apiGet } from "../api/client";
-import { simQueryKey, useSim } from "../api/queries";
+import { clockQuery, useSim } from "../api/queries";
 
 const count = new Intl.NumberFormat("en-IN");
 
@@ -8,7 +8,7 @@ const count = new Intl.NumberFormat("en-IN");
 export function RecordCheck() {
   const sim = useSim().data;
   const chain = useQuery({
-    queryKey: simQueryKey(sim, "audit-chain"),
+    ...clockQuery(sim, "audit-chain"),
     enabled: sim !== undefined,
     queryFn: () => apiGet("/api/audit/chain"),
   });

@@ -154,6 +154,42 @@ describe("DemoDock", () => {
     expect(screen.queryByRole("button", { name: "+1 day" })).not.toBeInTheDocument();
   });
 
+  it("says it is switching while Live mode starts", async () => {
+    // Starting Live mode takes several seconds on the hosted demo.
+    const user = userEvent.setup();
+    let release: (() => void) | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        stubApi(
+          { "/api/sim": STORY },
+          {
+            "/api/sim/mode": () =>
+              new Promise((resolve) => {
+                release = () => resolve(jsonResponse(LIVE));
+              }),
+          },
+        ),
+      ),
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <DemoDock />
+      </QueryClientProvider>,
+    );
+
+    await user.click(await screen.findByRole("radio", { name: "Live" }));
+
+    expect(
+      await screen.findByText("Switching to Live mode. This can take a few seconds."),
+    ).toBeInTheDocument();
+    release?.();
+    await waitFor(() =>
+      expect(screen.queryByText(/Switching to Live mode/)).not.toBeInTheDocument(),
+    );
+  });
+
   it("switches the story to Live mode", async () => {
     const user = userEvent.setup();
     const { posts } = renderDock();

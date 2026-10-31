@@ -113,6 +113,7 @@ function Dock({ sim }: { sim: SimStatusDto }) {
     playing: playing && !atEnd,
     busy: isPending || dayHoursDone !== null,
     stepping: isPending && control.variables?.kind === "step",
+    switchingToLive: isPending && control.variables?.kind === "live",
     dayHoursDone,
     seekingDay: isPending && control.variables?.kind === "seek" ? control.variables.day : null,
     error: control.error === null ? null : messageOf(control.error),
@@ -181,6 +182,7 @@ type ControlsProps = {
   playing: boolean;
   busy: boolean;
   stepping: boolean;
+  switchingToLive: boolean;
   /** Hours done of a +1 day run, or null when none is running. */
   dayHoursDone: number | null;
   /** The day a seek is on its way to, shown on the scrubber until the server answers. */
@@ -198,6 +200,7 @@ function DockControls({
   playing,
   busy,
   stepping,
+  switchingToLive,
   dayHoursDone,
   seekingDay,
   error,
@@ -217,7 +220,7 @@ function DockControls({
         bar ? "relative flex h-full items-center gap-3 px-4" : "flex flex-col items-stretch gap-4"
       }
     >
-      {(error !== null || stepping || dayHoursDone !== null) && (
+      {(error !== null || stepping || switchingToLive || dayHoursDone !== null) && (
         <div className={bar ? "absolute bottom-full left-4 mb-2 max-w-[72ch]" : undefined}>
           {error !== null ? (
             <p role="alert" className="rounded-panel border border-brick bg-paper p-3 text-brick">
@@ -225,9 +228,11 @@ function DockControls({
             </p>
           ) : (
             <p role="status" className="rounded-panel border border-rule bg-paper p-3 shadow-card">
-              {dayHoursDone !== null
-                ? `Running the plant forward a day: ${dayHoursDone} of ${HOURS_PER_DAY} hours done.`
-                : "Running the plant forward. This can take a few seconds."}
+              {switchingToLive
+                ? "Switching to Live mode. This can take a few seconds."
+                : dayHoursDone !== null
+                  ? `Running the plant forward a day: ${dayHoursDone} of ${HOURS_PER_DAY} hours done.`
+                  : "Running the plant forward. This can take a few seconds."}
             </p>
           )}
         </div>

@@ -76,6 +76,24 @@ def test_lower_load_is_not_an_event() -> None:
     assert anomaly_events(models, later, load_tariff_config()) == []
 
 
+def test_a_slot_scored_once_is_not_scored_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    # Live mode looks back over the same slots after every 15-minute window.
+    models = train_anomaly(air_slots(1, 14), SEED)
+    later = with_level(air_slots(15, 1), day_start_ts(15) + 14 * HOUR, 3, 31.0)
+    first = anomaly_events(models, later, load_tariff_config())
+    forest = models.channels["AIR"].forest
+    scored: list[int] = []
+    score_samples = forest.score_samples
+    monkeypatch.setattr(
+        forest, "score_samples", lambda rows: scored.append(len(rows)) or score_samples(rows)
+    )
+
+    again = anomaly_events(models, later, load_tariff_config())
+
+    assert again == first
+    assert scored == []
+
+
 @pytest.mark.slow
 def test_e1_detected(demo_story: Path) -> None:
     leak_day = day_start_ts(38)

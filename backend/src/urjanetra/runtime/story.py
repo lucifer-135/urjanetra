@@ -22,6 +22,7 @@ from urjanetra.domain.time import (
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
 from urjanetra.runtime.autopilot import apply_scripted_decisions
 from urjanetra.runtime.clock import SimClock, set_state
+from urjanetra.runtime.learned import LearnedModels, save_learned
 from urjanetra.runtime.pipeline import (
     RULE_REFERENCES_KEY,
     Pipeline,
@@ -80,8 +81,11 @@ def seed_story(
     out_dir.mkdir(parents=True, exist_ok=True)
     story_path = out_dir / STORY_FILE
     counterfactual_path = out_dir / COUNTERFACTUAL_FILE
-    seeded_days, skipped = _seed_database(story_path, seed, scenario, days, counterfactual=False)
+    seeded_days, skipped, learned = _seed_database(
+        story_path, seed, scenario, days, counterfactual=False
+    )
     _seed_database(counterfactual_path, seed, scenario, days, counterfactual=True)
+    save_learned(out_dir, learned)
     return SeedReport(
         days=seeded_days,
         story_path=story_path,
@@ -191,8 +195,9 @@ def restore_runtime(data_dir: Path) -> Path:
 
 def _seed_database(
     path: Path, seed: int, scenario: str, days: int | None, counterfactual: bool
-) -> tuple[int, list[str]]:
-    """Seed one database; return the days seeded and the scripted decisions skipped."""
+) -> tuple[int, list[str], LearnedModels]:
+    """Seed one database; return the days seeded, the scripted decisions skipped and the
+    models learned from days 1-28 (none when the seed ends before day 29)."""
     _remove_database(path)
     engine = make_engine(path)
     create_schema(engine)
@@ -216,11 +221,12 @@ def _seed_database(
         clock = SimClock(conn)
         clock.set_now(end)
         clock.set_mode("story")
+        learned = LearnedModels(anomaly_models=ctx.anomaly_models, healthy_refs=ctx.healthy_refs)
     # Fold the write-ahead log into the main file so a plain file copy is complete.
     with engine.connect() as conn:
         conn.exec_driver_sql("PRAGMA wal_checkpoint(TRUNCATE)")
     engine.dispose()
-    return total_days, skipped
+    return total_days, skipped, learned
 
 
 def _delete_shifts_ending_after(conn: Connection, table: Table, ts: int) -> None:

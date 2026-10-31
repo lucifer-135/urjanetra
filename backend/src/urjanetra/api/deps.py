@@ -7,6 +7,7 @@ from fastapi import Depends, FastAPI, Request
 from sqlalchemy import Connection, Engine
 
 from urjanetra.api.errors import ApiError
+from urjanetra.runtime.learned import load_learned
 from urjanetra.runtime.pipeline import RuntimeContext, load_context
 from urjanetra.runtime.story import RUNTIME_FILE, STORY_FILE, reset_runtime
 from urjanetra.settings import Settings
@@ -45,9 +46,12 @@ def get_conn(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Connect
         yield conn
 
 
-def forget_learned_models(app: FastAPI) -> None:
-    app.state.anomaly_models = None
-    app.state.healthy_refs = None
+def restore_learned_models(app: FastAPI) -> None:
+    """Go back to the models the seed saved, as the story is restored as seeded."""
+    settings: Settings = app.state.settings
+    learned = load_learned(settings.data_dir)
+    app.state.anomaly_models = learned.anomaly_models
+    app.state.healthy_refs = learned.healthy_refs
 
 
 def get_context(
@@ -59,7 +63,7 @@ def get_context(
     learns them again, and training the anomaly forests takes seconds on the hosted server,
     which made every step forward in Live mode slow. A request that changes what they were
     learned from (a branch inside the learning phase) clears them on its context, and a reset
-    clears them in the app.
+    brings back the ones the seed saved.
     """
     state = request.app.state
     try:

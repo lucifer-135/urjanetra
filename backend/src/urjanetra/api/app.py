@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from urjanetra.api.deps import close_database, forget_learned_models, open_database
+from urjanetra.api.deps import close_database, open_database, restore_learned_models
 from urjanetra.api.errors import ApiError, install_error_handlers
 from urjanetra.api.routers import (
     alerts,
@@ -48,6 +48,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         if (settings.data_dir / STORY_FILE).exists():
             restore_runtime(settings.data_dir)
         open_database(app)
+        restore_learned_models(app)
         subscriber = None
         if settings.mqtt_url is not None:
             subscriber = MqttSubscriber(settings.mqtt_url, lambda: app.state.engine)
@@ -70,7 +71,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.alert_channel = alert_channel(settings)
     app.state.whatsapp_messages = SeenMessages()
     app.state.engine = None
-    forget_learned_models(app)
+    # Loaded from the seed's file when the server starts.
+    app.state.anomaly_models = None
+    app.state.healthy_refs = None
     install_error_handlers(app)
 
     @app.get("/api/health", response_model=HealthResponse, tags=["health"])

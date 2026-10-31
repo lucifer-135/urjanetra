@@ -14,7 +14,7 @@ on purpose, and the incomer because it is the sum of the others.
 """
 
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 import numpy as np
 import numpy.typing as npt
@@ -65,6 +65,10 @@ class ChannelModel:
     forest: IsolationForest
     medium_threshold: float
     high_threshold: float
+    # Forest scores by deviation. Live mode looks back over the same slots after every
+    # 15-minute window, and each call to the forest costs about the same however few slots it
+    # grades, so a slot is graded once.
+    scored: dict[tuple[float, ...], float] = field(default_factory=dict, compare=False, repr=False)
 
 
 @dataclass(frozen=True)
@@ -228,9 +232,13 @@ def _scores(model: ChannelModel, deviations: FloatArray) -> FloatArray:
     """
     scores = np.zeros(len(deviations))
     extra_load = deviations[:, 0] > 0
-    candidates = extra_load & (np.abs(deviations).max(axis=1) >= CANDIDATE_UNITS)
-    if candidates.any():
-        scores[candidates] = model.forest.score_samples(deviations[candidates])
+    candidates = np.flatnonzero(extra_load & (np.abs(deviations).max(axis=1) >= CANDIDATE_UNITS))
+    keys = [tuple(row) for row in deviations[candidates].tolist()]
+    new = [position for position, key in enumerate(keys) if key not in model.scored]
+    if new:
+        graded = model.forest.score_samples(deviations[candidates[new]])
+        model.scored.update(zip((keys[position] for position in new), graded.tolist(), strict=True))
+    scores[candidates] = [model.scored[key] for key in keys]
     return scores
 
 

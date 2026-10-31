@@ -8,9 +8,9 @@ from urjanetra.api.deps import (
     NOT_SEEDED,
     Context,
     close_database,
-    forget_learned_models,
     get_engine,
     open_database,
+    restore_learned_models,
 )
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
 from urjanetra.api.schemas import Chapter, ModeRequest, SeekRequest, SimStatus, StepRequest
@@ -72,14 +72,15 @@ def reset(request: Request) -> SimStatus:
     """Restore the seeded story at its landing day, for everyone viewing the demo."""
     settings: Settings = request.app.state.settings
     close_database(request.app)
-    # The story comes back as seeded, so what Live mode learned from its own days 1-28 is stale.
-    forget_learned_models(request.app)
     try:
         restore_runtime(settings.data_dir)
     except FileNotFoundError as error:
         raise ApiError(503, NOT_SEEDED) from error
     finally:
         open_database(request.app)
+        # The story comes back as seeded, so what Live mode learned from its own days 1-28 is
+        # stale.
+        restore_learned_models(request.app)
     with get_engine(request).begin() as conn:
         return sim_status(load_context(conn))
 

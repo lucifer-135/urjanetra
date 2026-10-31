@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse
 
-from urjanetra.api.deps import close_database, open_database
+from urjanetra.api.deps import close_database, forget_learned_models, open_database
 from urjanetra.api.errors import ApiError, install_error_handlers
 from urjanetra.api.routers import (
     alerts,
@@ -70,6 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.alert_channel = alert_channel(settings)
     app.state.whatsapp_messages = SeenMessages()
     app.state.engine = None
+    forget_learned_models(app)
     install_error_handlers(app)
 
     @app.get("/api/health", response_model=HealthResponse, tags=["health"])

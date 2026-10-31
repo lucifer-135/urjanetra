@@ -4,7 +4,14 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Request
 
-from urjanetra.api.deps import NOT_SEEDED, Context, close_database, get_engine, open_database
+from urjanetra.api.deps import (
+    NOT_SEEDED,
+    Context,
+    close_database,
+    forget_learned_models,
+    get_engine,
+    open_database,
+)
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
 from urjanetra.api.schemas import Chapter, ModeRequest, SeekRequest, SimStatus, StepRequest
 from urjanetra.domain.time import (
@@ -65,6 +72,8 @@ def reset(request: Request) -> SimStatus:
     """Restore the seeded story at its landing day, for everyone viewing the demo."""
     settings: Settings = request.app.state.settings
     close_database(request.app)
+    # The story comes back as seeded, so what Live mode learned from its own days 1-28 is stale.
+    forget_learned_models(request.app)
     try:
         restore_runtime(settings.data_dir)
     except FileNotFoundError as error:

@@ -45,11 +45,33 @@ def get_conn(engine: Annotated[Engine, Depends(get_engine)]) -> Iterator[Connect
         yield conn
 
 
-def get_context(request: Request, conn: Annotated[Connection, Depends(get_conn)]) -> RuntimeContext:
+def forget_learned_models(app: FastAPI) -> None:
+    app.state.anomaly_models = None
+    app.state.healthy_refs = None
+
+
+def get_context(
+    request: Request, conn: Annotated[Connection, Depends(get_conn)]
+) -> Iterator[RuntimeContext]:
+    """The runtime context for one request.
+
+    The models learned from days 1-28 are handed on from request to request. A fresh context
+    learns them again, and training the anomaly forests takes seconds on the hosted server,
+    which made every step forward in Live mode slow. A request that changes what they were
+    learned from (a branch inside the learning phase) clears them on its context, and a reset
+    clears them in the app.
+    """
+    state = request.app.state
     try:
-        return load_context(conn, request.app.state.alert_channel)
+        ctx = load_context(conn, state.alert_channel)
     except RuntimeError as error:
         raise ApiError(503, NOT_SEEDED) from error
+    ctx.anomaly_models = state.anomaly_models
+    ctx.healthy_refs = state.healthy_refs
+    yield ctx
+    # Only a request that succeeded gets here, so a rolled-back one hands nothing on.
+    state.anomaly_models = ctx.anomaly_models
+    state.healthy_refs = ctx.healthy_refs
 
 
 Conn = Annotated[Connection, Depends(get_conn)]

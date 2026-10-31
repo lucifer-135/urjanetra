@@ -10,9 +10,12 @@ import { DecisionDialog } from "./DecisionDialog";
 // Play moves the story a day, or the live plant an hour, every 2 seconds.
 const PLAY_STEP_MS = 2_000;
 const PLAY_LIVE_MINUTES = 60;
-// +1 day runs as one-hour steps. One request for a whole day kept the hosted demo busy for half
-// a minute with nothing moving; hour by hour, the clock and the screens follow it.
+// +1 day runs as 3-hour steps. One request for a whole day kept the hosted demo busy for half
+// a minute with nothing moving. One-hour steps moved the screens every 3 seconds but took 80
+// seconds in all there, because each step has a fixed cost and the open screens fetch their
+// data again after every step.
 const HOURS_PER_DAY = 24;
+const HOURS_PER_DAY_STEP = 3;
 // The scrubber seeks once the day has stopped changing, not on every day it passes.
 const SCRUB_SETTLE_MS = 300;
 
@@ -72,9 +75,13 @@ function Dock({ sim }: { sim: SimStatusDto }) {
     dayRun.current = run;
     setDayHoursDone(0);
     try {
-      for (let hour = 1; hour <= HOURS_PER_DAY && !run.stopped; hour += 1) {
-        await mutateAsync({ kind: "step", minutes: 60 });
-        if (!run.stopped) setDayHoursDone(hour);
+      for (
+        let hours = HOURS_PER_DAY_STEP;
+        hours <= HOURS_PER_DAY && !run.stopped;
+        hours += HOURS_PER_DAY_STEP
+      ) {
+        await mutateAsync({ kind: "step", minutes: HOURS_PER_DAY_STEP * 60 });
+        if (!run.stopped) setDayHoursDone(hours);
       }
     } catch {
       // The run stops at the failed hour; the dock shows the error from the mutation.

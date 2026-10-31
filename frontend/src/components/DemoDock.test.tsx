@@ -106,7 +106,7 @@ describe("DemoDock", () => {
     expect(posts).toEqual([{ path: "/api/sim/step", body: '{"minutes":60}' }]);
   });
 
-  it("runs +1 day as 24 one-hour steps, so the screens follow the clock", async () => {
+  it("runs +1 day as eight 3-hour steps, so the screens follow the clock", async () => {
     // One request for a whole day kept the hosted demo busy for half a minute with nothing
     // moving on screen.
     const user = userEvent.setup();
@@ -114,8 +114,8 @@ describe("DemoDock", () => {
 
     await user.click(await screen.findByRole("button", { name: "+1 day" }));
 
-    await waitFor(() => expect(posts).toHaveLength(24));
-    expect(new Set(posts.map((post) => post.body))).toEqual(new Set(['{"minutes":60}']));
+    await waitFor(() => expect(posts).toHaveLength(8));
+    expect(new Set(posts.map((post) => post.body))).toEqual(new Set(['{"minutes":180}']));
     await waitFor(() => expect(screen.getByRole("button", { name: "+1 day" })).toBeInTheDocument());
   });
 
@@ -135,7 +135,7 @@ describe("DemoDock", () => {
     expect(screen.getByRole("button", { name: "+1 hour" })).toBeDisabled();
     release?.();
     expect(
-      await screen.findByText("Running the plant forward a day: 1 of 24 hours done."),
+      await screen.findByText("Running the plant forward a day: 3 of 24 hours done."),
     ).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Stop" }));

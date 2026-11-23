@@ -6,27 +6,27 @@
     {
       "description": "Baseline model accuracy",
       "details": {
-        "cv_rmse_pct": 2.4168,
+        "cv_rmse_pct": 2.3636,
         "held_out_days": 7.0,
-        "nmbe_pct": -0.7765,
-        "r2": 0.9932
+        "nmbe_pct": -0.6524,
+        "r2": 0.9934
       },
       "id": "R1",
       "passed": true,
       "target": "CV(RMSE) at most 10% and NMBE within ±2% on held-out days 22–28",
       "unit": "% CV(RMSE)",
-      "value": 2.4168
+      "value": 2.3636
     },
     {
       "description": "Waste and fault detection",
       "details": {
         "L1_estimate_error_pct": -0.4269,
         "L1_recommended": 1.0,
-        "L2_estimate_error_pct": -4.2215,
+        "L2_estimate_error_pct": -4.1731,
         "L2_recommended": 1.0,
-        "L3_estimate_error_pct": 0.0005,
+        "L3_estimate_error_pct": -0.0007,
         "L3_recommended": 1.0,
-        "L4_estimate_error_pct": 0.8874,
+        "L4_estimate_error_pct": 0.8234,
         "L4_recommended": 1.0,
         "L5_estimate_error_pct": -0.0091,
         "L5_recommended": 1.0,
@@ -59,9 +59,9 @@
       "details": {
         "days_above_12_pct": 3.0,
         "demand_limit_kw": 1187.0,
-        "max_day_peak_share_pct": 13.8082,
-        "max_demand_kw": 1151.0647,
-        "max_solve_seconds": 6.96,
+        "max_day_peak_share_pct": 14.34,
+        "max_demand_kw": 1034.7801,
+        "max_solve_seconds": 5.5,
         "planned_days": 69.0,
         "plans_feasible": 1.0,
         "smallest_plan_margin": 0.0
@@ -70,20 +70,20 @@
       "passed": true,
       "target": "every plan keeps every hard limit in replay; furnace energy in peak hours at most 12% over the planned days; each plan solved within 20 seconds",
       "unit": "% of furnace energy in peak hours",
-      "value": 4.3503
+      "value": 4.4228
     },
     {
       "description": "Accuracy of verified savings",
       "details": {
         "counted_days": 77.0,
-        "true_avoided_kwh": 66920.0473,
-        "verified_kwh": 66757.5476
+        "true_avoided_kwh": 66753.6354,
+        "verified_kwh": 67645.8194
       },
       "id": "R5",
       "passed": true,
       "target": "verified avoided energy on counted days in weeks 5–16 within ±5% of the counterfactual's",
       "unit": "% error",
-      "value": -0.2428
+      "value": 1.3365
     },
     {
       "description": "Guardrail",
@@ -112,7 +112,7 @@
       "passed": true,
       "target": "plant SEC in weeks 13–16 at least 10% below the adjusted baseline, output at least 98% of plan, rejection rate within 0.5 points of baseline outside E5",
       "unit": "% below the adjusted baseline",
-      "value": 11.1238
+      "value": 11.3786
     }
   ]
 }

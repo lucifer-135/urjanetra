@@ -63,7 +63,7 @@ Then open http://localhost:7860. Everyone who opens the demo shares one state; "
 
 The public demo at https://urjanetra.onrender.com runs on Render's free web service, set up by [`render.yaml`](render.yaml). Render builds `deploy/Dockerfile` for each commit on `main` once CI has passed on it; a deploy takes about eight minutes, most of it seeding. A free service sleeps after 15 minutes without visitors. The next visit wakes it in about a minute, and the dashboard says so while it waits. Waking starts the story again at day 66, so decisions made in Live mode do not outlast a sleep.
 
-The same seed always gives the same story on the same platform; only the measured solve time changes between runs. [`docs/results/`](docs/results/results.md) comes from the story seeded in this image, the same one Render builds, so the hosted demo shows the same figures. A seed on Windows gives slightly different melting plans, because the Windows and Linux builds of the CBC solver search in a different order, and so slightly different R4, R5 and R7 (for example 11.20% against 11.12% for R7). Take screenshots and quoted figures from the hosted demo or this image. To measure the image's story:
+The same seed always gives the same story on the same platform; only the measured solve time changes between runs. [`docs/results/`](docs/results/results.md) comes from the story seeded in this image, the same one Render builds, so the hosted demo shows the same figures. A seed on Windows gives slightly different melting plans, because the Windows and Linux builds of the CBC solver search in a different order, and so slightly different R4, R5 and R7 (for example 11.41% against 11.38% for R7). Take screenshots and quoted figures from the hosted demo or this image. To measure the image's story:
 
 ```bash
 docker run --rm -v "$PWD/docs/results:/out" urjanetra /opt/venv/bin/urjanetra eval --data /app/data --out /out
@@ -121,4 +121,4 @@ Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from any 
 
 ## Edge demo
 
-`docker compose -f deploy/compose.yaml up -d` runs the edge path locally: emulated Modbus meters, the edge gateway with its outbox, the MQTT broker and the backend. [`docs/submission/edge-demo.md`](docs/submission/edge-demo.md) walks through cutting the gateway's link without losing data.
+`docker compose -f deploy/compose.yaml up -d` runs the edge path locally: emulated Modbus meters, the edge gateway with its outbox, the MQTT broker and the backend. [`docs/submission/edge-demo.md`](docs/submission/edge-demo.md) walks through cutting the gateway's link without losing data. The story is seeded into a Docker volume on the first start. After an update that changes the stored data, remove the old story with `docker compose -f deploy/compose.yaml down -v` before starting again.

@@ -8,7 +8,7 @@ the simulated plant starts each heat when the plan says.
 import json
 import time
 from collections.abc import Mapping
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from sqlalchemy import Connection, insert, select
 
@@ -27,6 +27,7 @@ from urjanetra.domain.time import day_date, day_index, day_start_ts, is_working_
 from urjanetra.sim.heats import FurnacePractice, HeatSpec, ScheduledHeat, split_into_heats
 from urjanetra.sim.production import plan_day
 from urjanetra.sim.rng import Stream, rng_for
+from urjanetra.sim.scenario import DemandResponse
 from urjanetra.store.tables import channel, interval_15min, schedule_plan
 from urjanetra.workflow.catalogue import ActionSpec
 from urjanetra.workflow.constraints import constraint_context
@@ -69,16 +70,12 @@ def schedule_request(
     ts: int,
     time_limit_s: int,
     max_nodes: int | None,
+    demand_request: DemandResponse | None = None,
 ) -> ScheduleRequest:
     """Plan `day` as known at `ts`: its heats, prices, the auxiliary forecast and the limits."""
     production = plan_day(day, plant, seed)
     heats = split_into_heats(production, practice, plant, rng_for(seed, day, Stream.HEAT_PRACTICE))
-    prices: list[float] = []
-    kinds: list[TariffKind] = []
-    for segment in day_segments(tariff):
-        for _ in range(segment.start_minute, segment.end_minute, SLOT_SECONDS // 60):
-            prices.append(price_inr_per_kwh(segment.slot, tariff))
-            kinds.append(TARIFF_KINDS[segment.slot])
+    prices, kinds = tariff_prices(tariff)
     return ScheduleRequest(
         day=day,
         heats=heats,
@@ -102,7 +99,29 @@ def schedule_request(
         time_limit_s=time_limit_s,
         max_nodes=max_nodes,
         demand_headroom_kw=DEMAND_HEADROOM_KW,
+        slot_demand_limit_kw=(
+            {}
+            if demand_request is None
+            else dict.fromkeys(demand_request.slots, demand_request.limit_kw)
+        ),
     )
+
+
+def tariff_prices(tariff: TariffConfig) -> tuple[list[float], list[TariffKind]]:
+    """The price and the tariff slot of each 15-minute slot of the day."""
+    prices: list[float] = []
+    kinds: list[TariffKind] = []
+    for segment in day_segments(tariff):
+        for _ in range(segment.start_minute, segment.end_minute, SLOT_SECONDS // 60):
+            prices.append(price_inr_per_kwh(segment.slot, tariff))
+            kinds.append(TARIFF_KINDS[segment.slot])
+    return prices, kinds
+
+
+def with_tariff(req: ScheduleRequest, tariff: TariffConfig) -> ScheduleRequest:
+    """The same day's request, priced with another tariff's hours."""
+    prices, kinds = tariff_prices(tariff)
+    return replace(req, prices_inr_per_kwh=prices, slot_tariff=kinds)
 
 
 def aux_forecast(conn: Connection, ts: int) -> list[float]:
@@ -144,16 +163,17 @@ def plan_day_ahead(
     ts: int,
     time_limit_s: int = DAILY_TIME_LIMIT_S,
     max_nodes: int | None = DAILY_MAX_NODES,
+    demand_request: DemandResponse | None = None,
 ) -> int:
     """Plan `target_day`, store the plan and propose it (A6); return the plan's id."""
     req = schedule_request(
-        conn, plant, tariff, seed, practice, target_day, ts, time_limit_s, max_nodes
+        conn, plant, tariff, seed, practice, target_day, ts, time_limit_s, max_nodes, demand_request
     )
     started = time.perf_counter()
     plan = build_plan(req)
     solve_seconds = time.perf_counter() - started
     habit = habit_plan(req)
-    plan_id = _store_plan(conn, req, plan, habit, ts, solve_seconds)
+    plan_id = _store_plan(conn, req, plan, habit, ts, solve_seconds, demand_request)
     if plan.status == "infeasible":
         return plan_id
     finding = Finding(
@@ -216,6 +236,7 @@ def _store_plan(
     habit: SchedulePlan,
     ts: int,
     solve_seconds: float,
+    demand_request: DemandResponse | None,
 ) -> int:
     def shares(p: SchedulePlan) -> dict[str, float]:
         return {"peak": p.peak_share, "solar": p.solar_share, "normal": p.normal_share}
@@ -241,6 +262,17 @@ def _store_plan(
                     "kw_by_slot": plan_kw_by_slot(req, plan) if plan.heats else [],
                     # Wall time to build the plan, for target R4's 20-second limit.
                     "solve_seconds": round(solve_seconds, 2),
+                    "demand_response": (
+                        None
+                        if demand_request is None
+                        else {
+                            "code": demand_request.code,
+                            "start_minute": demand_request.start_minute,
+                            "end_minute": demand_request.end_minute,
+                            "limit_kw": demand_request.limit_kw,
+                            "reason": demand_request.reason,
+                        }
+                    ),
                 }
             ),
         )

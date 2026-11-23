@@ -70,6 +70,8 @@ class ScheduleRequest:
     max_nodes: int | None = None
     # Power kept free below the demand limit for what the plan cannot know exactly.
     demand_headroom_kw: float = 0.0
+    # A lower limit for some slots, from a DISCOM's demand-response request.
+    slot_demand_limit_kw: dict[int, float] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -251,7 +253,7 @@ def _solve(
         if "demand" not in relaxed:
             problem += (
                 pulp.lpSum(power) + req.aux_forecast_kw[slot]
-                <= req.demand_limit_kw - req.demand_headroom_kw,
+                <= _demand_limit(req, slot) - req.demand_headroom_kw,
                 f"demand_{slot}",
             )
         if one_melting:
@@ -291,6 +293,10 @@ def _solve(
     }
     status: PlanStatus = "optimal" if problem.sol_status == pulp.LpSolutionOptimal else "feasible"
     return chosen, status
+
+
+def _demand_limit(req: ScheduleRequest, slot: int) -> float:
+    return min(req.demand_limit_kw, req.slot_demand_limit_kw.get(slot, req.demand_limit_kw))
 
 
 def _cost_inr(req: ScheduleRequest, shape: _HeatShape, start: int) -> float:
@@ -371,6 +377,20 @@ def _evaluate(
             SHIFT_SLOTS[tightest_shift][0],
         ),
     ]
+    if req.slot_demand_limit_kw:
+        response_left = {
+            slot: limit - furnace_kw[slot] - req.aux_forecast_kw[slot]
+            for slot, limit in req.slot_demand_limit_kw.items()
+        }
+        tightest = min(response_left, key=lambda slot: (response_left[slot], slot))
+        margins.append(
+            Margin(
+                "demand_response_kw",
+                min(req.slot_demand_limit_kw.values()),
+                response_left[tightest],
+                tightest,
+            )
+        )
     return SchedulePlan(
         status=status,
         heats=sorted(heats, key=lambda heat: heat.heat_no),

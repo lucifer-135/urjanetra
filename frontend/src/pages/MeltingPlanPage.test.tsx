@@ -7,11 +7,13 @@ import type { SchedulePlanDto } from "../api/types";
 import { RoleProvider, type Role } from "../app/role";
 import {
   jsonResponse,
+  ODISHA_COMPARISON,
   PLANT,
   recommendation,
   schedulePlan,
   SIM_LIVE_DAY_31_EVENING,
   stubApi,
+  TARIFF_OPTIONS,
 } from "../test/fixtures";
 import { MeltingPlanPage } from "./MeltingPlanPage";
 
@@ -29,6 +31,8 @@ function renderPlan(plan: SchedulePlanDto = schedulePlan(), role: Role = "superv
           "/api/sim": SIM_LIVE_DAY_31_EVENING,
           "/api/plant": PLANT,
           "/api/schedule/2026-02-05": plan,
+          "/api/schedule/tariffs": TARIFF_OPTIONS,
+          "/api/schedule/2026-02-05/tariffs/odisha": ODISHA_COMPARISON,
         },
         {
           "/api/recommendations/50/decision": (init) => {
@@ -91,6 +95,57 @@ describe("MeltingPlanPage", () => {
     expect(within(limits).getByRole("row", { name: /Crew in shift A/ })).toHaveTextContent(
       "Crew in shift A5 heats0 left",
     );
+  });
+
+  it("says when the DISCOM asked for less load and shows the margin left on that request", async () => {
+    renderPlan(
+      schedulePlan({
+        demand_response: {
+          code: "DR1",
+          start_minute: 840,
+          end_minute: 960,
+          limit_kw: 400,
+          reason: "the grid is short of power on a hot afternoon",
+        },
+        margins: [
+          ...schedulePlan().margins,
+          { limit: "demand_response_kw", value: 400, smallest_margin: 96.5, at_slot: 58 },
+        ],
+      }),
+    );
+
+    expect(
+      await screen.findByText(
+        "The DISCOM asked the plant to keep its load under 400 kW from 14:00 to 16:00, " +
+          "because the grid is short of power on a hot afternoon. This plan keeps melting out " +
+          "of those hours.",
+      ),
+    ).toBeInTheDocument();
+    const limits = screen.getByRole("table", { name: "Limits and smallest margins" });
+    expect(within(limits).getByRole("row", { name: /Demand-response request/ })).toHaveTextContent(
+      "Demand-response request400 kW97 kW left at 14:30",
+    );
+  });
+
+  it("plans the same heats under another state's tariff hours", async () => {
+    const user = userEvent.setup();
+    renderPlan();
+
+    await user.selectOptions(await screen.findByLabelText("Tariff hours"), "Odisha");
+    await user.click(screen.getByRole("button", { name: "Compare" }));
+
+    const table = await screen.findByRole("table", {
+      name: "The same heats under Odisha's tariff hours",
+    });
+    expect(within(table).getByRole("row", { name: /Energy cost/ })).toHaveTextContent(
+      "Energy cost₹48,000₹44,100₹3,900 less",
+    );
+    expect(within(table).getByRole("row", { name: /Peak-hour share/ })).toHaveTextContent(
+      "Peak-hour share32.0%0.0%",
+    );
+    expect(
+      screen.getByText("Odisha: solar hours 08:00 to 16:00; peak hours 18:00 to 24:00."),
+    ).toBeInTheDocument();
   });
 
   it("explains an impossible plan and offers no approval", async () => {

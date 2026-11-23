@@ -3,10 +3,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from urjanetra.domain.config import TariffConfig
-from urjanetra.domain.time import minute_of_day, minutes_since_midnight
-
-MINUTES_PER_DAY = 24 * 60
+from urjanetra.domain.config import MINUTES_PER_DAY, TariffConfig
+from urjanetra.domain.time import minute_of_day
 
 
 class TariffSlot(StrEnum):
@@ -27,7 +25,7 @@ def day_segments(tariff: TariffConfig) -> list[TariffSegment]:
     segments = []
     cursor = 0
     for window in sorted(tariff.windows, key=lambda w: w.start):
-        start, end = minutes_since_midnight(window.start), minutes_since_midnight(window.end)
+        start, end = window.start_minute, window.end_minute
         if start > cursor:
             segments.append(TariffSegment(TariffSlot.NORMAL, cursor, start))
         segments.append(TariffSegment(TariffSlot(window.slot), start, end))
@@ -41,7 +39,7 @@ def slot_of(ts: int, tariff: TariffConfig) -> TariffSlot:
     """Tariff slot for a timestamp. Times outside every configured window are normal."""
     minute = minute_of_day(ts)
     for window in tariff.windows:
-        if minutes_since_midnight(window.start) <= minute < minutes_since_midnight(window.end):
+        if window.start_minute <= minute < window.end_minute:
             return TariffSlot(window.slot)
     return TariffSlot.NORMAL
 

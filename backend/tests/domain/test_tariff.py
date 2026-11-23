@@ -2,7 +2,7 @@ from collections.abc import Callable
 
 import pytest
 
-from urjanetra.domain.config import load_tariff_config
+from urjanetra.domain.config import load_tariff_config, load_tariff_presets
 from urjanetra.domain.tariff import TariffSlot, day_segments, price_inr_per_kwh, slot_of
 
 PlantTs = Callable[[int, int, int, int, int], int]
@@ -38,6 +38,19 @@ def test_day_segments() -> None:
         (TariffSlot.NORMAL, 1020, 1080),
         (TariffSlot.PEAK, 1080, 1320),
         (TariffSlot.NORMAL, 1320, 1440),
+    ]
+
+
+def test_a_peak_window_that_ends_at_midnight(plant_ts: PlantTs) -> None:
+    odisha = next(preset for preset in load_tariff_presets() if preset.id == "odisha").tariff
+
+    assert slot_of(plant_ts(2026, 1, 5, 23, 45), odisha) is TariffSlot.PEAK
+    assert slot_of(plant_ts(2026, 1, 5, 0, 0), odisha) is TariffSlot.NORMAL
+    assert [(s.slot, s.start_minute, s.end_minute) for s in day_segments(odisha)] == [
+        (TariffSlot.NORMAL, 0, 480),
+        (TariffSlot.SOLAR, 480, 960),
+        (TariffSlot.NORMAL, 960, 1080),
+        (TariffSlot.PEAK, 1080, 1440),
     ]
 
 

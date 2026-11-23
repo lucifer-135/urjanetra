@@ -51,6 +51,9 @@ templates:
   plan_for_approval: |-
     Melting plan for {plan_date}: {peak_share_pct} of furnace energy in peak hours, instead of the usual {habit_peak_share_pct}. Expected saving: about {inr_per_day} for the day. All production limits were checked.
     Reply 1 to approve, 2 to reject, 3 to decide later.
+  plan_for_approval_demand_response: |-
+    Melting plan for {plan_date}: the DISCOM has asked the plant to keep its load under {limit_kw} kW from {start} to {end}. The plan keeps melting out of these hours, and {peak_share_pct} of furnace energy is in peak hours, instead of the usual {habit_peak_share_pct}. Expected saving: about {inr_per_day} for the day. All production limits were checked.
+    Reply 1 to approve, 2 to reject, 3 to decide later.
   work_instruction: |-
     Instruction approved by the supervisor for {machine}: {action}.
     Reply 1 when done, 2 if you cannot do it now, 3 if you need help.

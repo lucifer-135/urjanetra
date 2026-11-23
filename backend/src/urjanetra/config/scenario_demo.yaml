@@ -54,6 +54,18 @@ scripted_decisions:
 # From day 31, the supervisor approves each next-day melting plan (A6) at this time.
 daily_plan_approval: {from_day: 31, time: "18:30"}
 
+# A hot April afternoon: the DISCOM asks the plant on Monday to keep its load under 400 kW
+# from 14:00 to 16:00 on Tuesday. The melting plan for Tuesday keeps melting out of those hours.
+demand_response:
+  - code: DR1
+    day: 100
+    notice_day: 99
+    notice_time: "11:00"
+    start: "14:00"
+    end: "16:00"
+    limit_kw: 400.0
+    reason: the grid is short of power on a hot afternoon
+
 chapters:
   - {day: 1, title: "The kit is installed and baseline learning starts."}
   - {day: 7, title: "The compressor was left on all Sunday."}

@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 ShiftName = Literal["A", "B", "C"]
 Alloy = Literal["grey", "sg"]
 LoadGroup = Literal["incomer", "furnace", "air", "sand_fettling", "pumps", "lighting_misc"]
+MINUTES_PER_DAY = 1440
 
 
 class _Config(BaseModel):
@@ -113,11 +114,22 @@ class PlantConfig(_Config):
 class TariffWindow(_Config):
     slot: Literal["peak", "solar"]
     start: time
+    # 00:00 as an end means midnight at the end of the day, as in an 18:00 to 24:00 peak.
     end: time
+
+    @property
+    def start_minute(self) -> int:
+        return self.start.hour * 60 + self.start.minute
+
+    @property
+    def end_minute(self) -> int:
+        if self.end == time(0, 0):
+            return MINUTES_PER_DAY
+        return self.end.hour * 60 + self.end.minute
 
     @model_validator(mode="after")
     def check_window(self) -> Self:
-        if self.end <= self.start:
+        if self.end_minute <= self.start_minute:
             raise ValueError(f"tariff window {self.start}-{self.end} must end after it starts")
         # Demand and Time-of-Day billing use 15-minute intervals, so every interval
         # must fall inside exactly one tariff slot.
@@ -137,7 +149,7 @@ class TariffConfig(_Config):
     def check_no_overlap(self) -> Self:
         ordered = sorted(self.windows, key=lambda window: window.start)
         for earlier, later in pairwise(ordered):
-            if later.start < earlier.end:
+            if later.start_minute < earlier.end_minute:
                 raise ValueError(
                     f"tariff windows overlap: {earlier.slot} {earlier.start}-{earlier.end} "
                     f"and {later.slot} {later.start}-{later.end}"
@@ -177,6 +189,23 @@ def load_plant_config(path: Path | None = None) -> PlantConfig:
 def load_tariff_config(path: Path | None = None) -> TariffConfig:
     """Load the tariff configuration; by default the packaged `config/tariff.yaml`."""
     return TariffConfig.model_validate(_load_yaml(path, "tariff.yaml"))
+
+
+class TariffPreset(_Config):
+    id: str
+    name: str
+    # Where the hours come from, for anyone checking them.
+    source: str
+    tariff: TariffConfig
+
+
+class _TariffPresets(_Config):
+    presets: tuple[TariffPreset, ...]
+
+
+def load_tariff_presets(path: Path | None = None) -> tuple[TariffPreset, ...]:
+    """Other states' Time-of-Day hours to compare plans with; `config/tariff_presets.yaml`."""
+    return _TariffPresets.model_validate(_load_yaml(path, "tariff_presets.yaml")).presets
 
 
 def load_meter_map(path: Path | None = None) -> MeterMapConfig:

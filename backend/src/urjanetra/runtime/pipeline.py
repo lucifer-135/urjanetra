@@ -194,6 +194,7 @@ def plan_melting(ctx: RuntimeContext, day: int) -> None:
         return
     ts = day_start_ts(day) + PLANNING_HOUR * 3600
     practice = behaviour_at(ctx, ts).practice
+    target_day = next_working_day(day)
     plan_day_ahead(
         ctx.conn,
         ctx.plant,
@@ -201,8 +202,9 @@ def plan_melting(ctx: RuntimeContext, day: int) -> None:
         ctx.seed,
         practice,
         ctx.catalogue,
-        next_working_day(day),
+        target_day,
         ts,
+        demand_request=ctx.scenario.demand_request(target_day, ts),
     )
 
 

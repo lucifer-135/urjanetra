@@ -380,7 +380,21 @@ def _plan_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | None
         "habit_peak_share_pct": 100 * stored["habit_shares"]["peak"],
         "inr_per_day": plan["habit_cost_inr"] - plan["plan_cost_inr"],
     }
-    return _send_once(conn, "plan_for_approval", "supervisor", values, ts, rec_id, None, out)
+    request = stored.get("demand_response")
+    if request is None:
+        return _send_once(conn, "plan_for_approval", "supervisor", values, ts, rec_id, None, out)
+    values |= {
+        "limit_kw": request["limit_kw"],
+        "start": _clock(request["start_minute"]),
+        "end": _clock(request["end_minute"]),
+    }
+    return _send_once(
+        conn, "plan_for_approval_demand_response", "supervisor", values, ts, rec_id, None, out
+    )
+
+
+def _clock(minute: int) -> str:
+    return f"{minute // 60:02d}:{minute % 60:02d}"
 
 
 def _health_alert(

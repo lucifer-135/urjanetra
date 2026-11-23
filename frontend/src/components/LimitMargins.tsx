@@ -46,6 +46,13 @@ function describe(margin: MarginDto): LimitText {
       margin: `${Math.round(margin.smallest_margin)} kW left at ${at}`,
     };
   }
+  if (margin.limit === "demand_response_kw") {
+    return {
+      name: "Demand-response request",
+      value: `${margin.value.toLocaleString("en-IN")} kW`,
+      margin: `${Math.round(margin.smallest_margin)} kW left at ${at}`,
+    };
+  }
   if (margin.limit === "mould_store_t") {
     return {
       name: "Mould store",

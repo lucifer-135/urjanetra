@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict
 
 from urjanetra.domain.time import day_index, day_start_ts, minutes_since_midnight
 
+SLOT_MINUTES = 15
+
 EventKind = Literal[
     "air_leak", "bearing_wear", "pump_wear", "sand_left_running", "extra_fettling_shift"
 ]
@@ -46,6 +48,36 @@ class ScriptedDecision(_ScenarioModel):
     propose: bool = False
 
 
+class DemandResponse(_ScenarioModel):
+    """A DISCOM's request to keep the plant's load under a limit for some hours of a day."""
+
+    code: str
+    day: int
+    notice_day: int
+    notice_time: dt.time
+    start: dt.time
+    end: dt.time
+    limit_kw: float
+    reason: str
+
+    @property
+    def notice_ts(self) -> int:
+        return day_start_ts(self.notice_day) + minutes_since_midnight(self.notice_time) * 60
+
+    @property
+    def start_minute(self) -> int:
+        return minutes_since_midnight(self.start)
+
+    @property
+    def end_minute(self) -> int:
+        return minutes_since_midnight(self.end)
+
+    @property
+    def slots(self) -> range:
+        """The day's 15-minute slots the request covers."""
+        return range(self.start_minute // SLOT_MINUTES, self.end_minute // SLOT_MINUTES)
+
+
 class DailyPlanApproval(_ScenarioModel):
     from_day: int
     time: dt.time
@@ -75,6 +107,18 @@ class Scenario(_ScenarioModel):
     scripted_decisions: tuple[ScriptedDecision, ...]
     daily_plan_approval: DailyPlanApproval
     chapters: tuple[Chapter, ...]
+    demand_response: tuple[DemandResponse, ...] = ()
+
+    def demand_request(self, day: int, ts: int) -> DemandResponse | None:
+        """The demand-response request for `day` that the plant has been told of by `ts`."""
+        return next(
+            (
+                request
+                for request in self.demand_response
+                if request.day == day and request.notice_ts <= ts
+            ),
+            None,
+        )
 
     def active_events(self, ts: int) -> list[ActiveEvent]:
         """Events that have started by `ts` and whose last day has not passed.

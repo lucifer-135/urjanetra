@@ -1,0 +1,31 @@
+# Other states' Time-of-Day hours, to see how the melting plan would change under them
+# (Melting plan screen). Only the hours come from each state's order. The prices use the model
+# plant's normal rate with the national rule's minimum differences (peak at least 1.2 times
+# normal, solar hours at least 20% cheaper), because each state's rates differ by category.
+# Check the state commission's current order before quoting these hours.
+presets:
+  - id: odisha
+    name: Odisha
+    source: >-
+      OERC tariff order for FY 2026-27: Time-of-Day billing from 1 July 2026, solar hours 08:00
+      to 16:00, peak 18:00 to 24:00 (reported by Mercom India).
+    tariff:
+      normal_inr_per_kwh: 7.50
+      peak_multiplier: 1.2
+      solar_multiplier: 0.8
+      windows:
+        - {slot: solar, start: "08:00", end: "16:00"}
+        - {slot: peak, start: "18:00", end: "00:00"}
+  - id: jammu_kashmir
+    name: Jammu and Kashmir
+    source: >-
+      JERC tariff for Jammu and Kashmir, 2026: solar hours 09:00 to 17:00, peak 06:00 to 09:00
+      and 17:00 to 22:00 (reported by Daily Excelsior).
+    tariff:
+      normal_inr_per_kwh: 7.50
+      peak_multiplier: 1.2
+      solar_multiplier: 0.8
+      windows:
+        - {slot: peak, start: "06:00", end: "09:00"}
+        - {slot: solar, start: "09:00", end: "17:00"}
+        - {slot: peak, start: "17:00", end: "22:00"}

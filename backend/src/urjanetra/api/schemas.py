@@ -343,6 +343,43 @@ class MarginInfo(BaseModel):
     at_slot: int
 
 
+class DemandResponseInfo(BaseModel):
+    """A DISCOM's request to keep the plant's load under a limit for some hours of the day."""
+
+    code: str
+    start_minute: int
+    end_minute: int
+    limit_kw: float
+    reason: str
+
+
+class TariffOptionInfo(BaseModel):
+    """Time-of-Day hours that a day's melting plan can be compared under."""
+
+    id: str
+    name: str
+    # Where the hours come from.
+    source: str
+    segments: list[TariffSegmentInfo]
+
+
+class PlanOutcomeInfo(BaseModel):
+    status: Literal["optimal", "feasible", "infeasible"]
+    cost_inr: float
+    shares: TariffShares
+
+
+class TariffComparisonInfo(BaseModel):
+    """A day's heats planned under another tariff's hours, and the usual pattern at its prices."""
+
+    plan_date: dt.date
+    tariff_id: str
+    name: str
+    plan: PlanOutcomeInfo
+    habit: PlanOutcomeInfo
+    demand_response: DemandResponseInfo | None
+
+
 class SchedulePlanInfo(BaseModel):
     plan_date: dt.date
     day: int
@@ -361,6 +398,8 @@ class SchedulePlanInfo(BaseModel):
     kw_by_slot: list[float]
     recommendation_id: int | None
     recommendation_status: RecStatusName | None
+    # Plans made before a request, or for a day without one, have none.
+    demand_response: DemandResponseInfo | None
 
 
 GuardrailStateName = Literal["checking", "holds", "drifts", "not_applicable"]

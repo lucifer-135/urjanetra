@@ -5,7 +5,12 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from urjanetra.domain.config import PlantConfig, load_plant_config, load_tariff_config
+from urjanetra.domain.config import (
+    PlantConfig,
+    load_plant_config,
+    load_tariff_config,
+    load_tariff_presets,
+)
 
 TARIFF_HEADER = """\
 normal_inr_per_kwh: 7.50
@@ -37,6 +42,26 @@ def test_window_must_end_after_start(tmp_path: Path) -> None:
 
     with pytest.raises(ValidationError, match="end after"):
         load_tariff_config(path)
+
+
+def test_window_may_end_at_midnight(tmp_path: Path) -> None:
+    path = write_tariff(tmp_path, '  - {slot: peak, start: "18:00", end: "00:00"}\n')
+
+    window = load_tariff_config(path).windows[0]
+
+    assert (window.start_minute, window.end_minute) == (1080, 1440)
+
+
+def test_tariff_presets_name_their_source() -> None:
+    presets = load_tariff_presets()
+    odisha = presets[0]
+
+    assert [preset.id for preset in presets] == ["odisha", "jammu_kashmir"]
+    assert all(preset.name and preset.source for preset in presets)
+    assert [(w.slot, w.start_minute, w.end_minute) for w in odisha.tariff.windows] == [
+        ("solar", 480, 960),
+        ("peak", 1080, 1440),
+    ]
 
 
 def test_window_on_quarter_hours(tmp_path: Path) -> None:

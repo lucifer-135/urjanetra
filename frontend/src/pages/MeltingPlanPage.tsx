@@ -2,10 +2,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useCallback, useId, useState } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, useDecision, usePlant, useSim } from "../api/queries";
-import type { SchedulePlanDto, SimStatusDto } from "../api/types";
+import type { DemandResponseDto, SchedulePlanDto, SimStatusDto } from "../api/types";
 import { ROLE_NAMES, useRole } from "../app/role";
 import { LimitMargins } from "../components/LimitMargins";
 import { PlanComparison } from "../components/PlanComparison";
+import { TariffHoursCompare } from "../components/TariffHoursCompare";
 import { Toast } from "../components/Toast";
 import { tariffSegments } from "../lib/dayStrip";
 import { formatPlantDate, plantMidnight } from "../lib/format";
@@ -86,6 +87,7 @@ function Plan({
 
   return (
     <div className="space-y-8">
+      {plan.demand_response !== null && <DemandResponseNotice request={plan.demand_response} />}
       {plan.explanation !== null && <p className="max-w-[72ch]">{plan.explanation}</p>}
       {!feasible && <p className="max-w-[72ch] font-medium">The usual pattern stays in force.</p>}
       <PlanComparison plan={plan} segments={segments} nowTs={sim.now_ts} />
@@ -95,6 +97,7 @@ function Plan({
           <LimitMargins margins={plan.margins} heats={plan.heats.length} />
         </section>
       )}
+      <TariffHoursCompare planDate={plan.plan_date} asOf={sim.now_ts} />
       {feasible && (
         <section className="space-y-3">
           {status !== null && (
@@ -138,6 +141,22 @@ function Plan({
       <Toast message={toast} onDone={clearToast} />
     </div>
   );
+}
+
+/** A DISCOM's request to keep the load down for some hours, which the plan has to respect. */
+function DemandResponseNotice({ request }: { request: DemandResponseDto }) {
+  return (
+    <p className="max-w-[72ch] rounded-panel border border-molten bg-paper p-4">
+      The DISCOM asked the plant to keep its load under {request.limit_kw.toLocaleString("en-IN")}{" "}
+      kW from {clock(request.start_minute)} to {clock(request.end_minute)}, because {request.reason}
+      . This plan keeps melting out of those hours.
+    </p>
+  );
+}
+
+function clock(minute: number): string {
+  const hours = String(Math.floor(minute / 60)).padStart(2, "0");
+  return `${hours}:${String(minute % 60).padStart(2, "0")}`;
 }
 
 function DatePicker({

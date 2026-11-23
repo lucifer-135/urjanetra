@@ -422,6 +422,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/schedule/tariffs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tariffs
+         * @description The model plant's tariff hours and other states' hours to compare a plan under.
+         */
+        get: operations["list_tariffs_api_schedule_tariffs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/schedule/{plan_date}/tariffs/{tariff_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Tariff
+         * @description Plan a working day's heats under another tariff's hours, as known the evening before.
+         *
+         *     The plan stops after the same fixed search as the daily plans, so it is only a comparison
+         *     and is not stored or proposed.
+         */
+        get: operations["compare_tariff_api_schedule__plan_date__tariffs__tariff_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/schedule/{plan_date}": {
         parameters: {
             query?: never;
@@ -786,6 +829,22 @@ export interface components {
              */
             name: string;
         };
+        /**
+         * DemandResponseInfo
+         * @description A DISCOM's request to keep the plant's load under a limit for some hours of the day.
+         */
+        DemandResponseInfo: {
+            /** Code */
+            code: string;
+            /** Start Minute */
+            start_minute: number;
+            /** End Minute */
+            end_minute: number;
+            /** Limit Kw */
+            limit_kw: number;
+            /** Reason */
+            reason: string;
+        };
         /** DoneRequest */
         DoneRequest: {
             /**
@@ -1060,6 +1119,17 @@ export interface components {
             guardrail: components["schemas"]["GuardrailInfo"] | null;
             model_quality: components["schemas"]["ModelQuality"] | null;
         };
+        /** PlanOutcomeInfo */
+        PlanOutcomeInfo: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "optimal" | "feasible" | "infeasible";
+            /** Cost Inr */
+            cost_inr: number;
+            shares: components["schemas"]["TariffShares"];
+        };
         /** PlannedHeatInfo */
         PlannedHeatInfo: {
             /** Heat No */
@@ -1239,6 +1309,7 @@ export interface components {
             recommendation_id: number | null;
             /** Recommendation Status */
             recommendation_status: ("new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted") | null;
+            demand_response: components["schemas"]["DemandResponseInfo"] | null;
         };
         /** SeekRequest */
         SeekRequest: {
@@ -1346,6 +1417,38 @@ export interface components {
         StepRequest: {
             /** Minutes */
             minutes: number;
+        };
+        /**
+         * TariffComparisonInfo
+         * @description A day's heats planned under another tariff's hours, and the usual pattern at its prices.
+         */
+        TariffComparisonInfo: {
+            /**
+             * Plan Date
+             * Format: date
+             */
+            plan_date: string;
+            /** Tariff Id */
+            tariff_id: string;
+            /** Name */
+            name: string;
+            plan: components["schemas"]["PlanOutcomeInfo"];
+            habit: components["schemas"]["PlanOutcomeInfo"];
+            demand_response: components["schemas"]["DemandResponseInfo"] | null;
+        };
+        /**
+         * TariffOptionInfo
+         * @description Time-of-Day hours that a day's melting plan can be compared under.
+         */
+        TariffOptionInfo: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source */
+            source: string;
+            /** Segments */
+            segments: components["schemas"]["TariffSegmentInfo"][];
         };
         /** TariffSegmentInfo */
         TariffSegmentInfo: {
@@ -2606,6 +2709,123 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AlertReplyResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_tariffs_api_schedule_tariffs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffOptionInfo"][];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_tariff_api_schedule__plan_date__tariffs__tariff_id__get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path: {
+                plan_date: string;
+                tariff_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TariffComparisonInfo"];
                 };
             };
             /** @description Not Found */

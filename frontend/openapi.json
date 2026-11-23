@@ -1867,6 +1867,171 @@
         }
       }
     },
+    "/api/schedule/tariffs": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "List Tariffs",
+        "description": "The model plant's tariff hours and other states' hours to compare a plan under.",
+        "operationId": "list_tariffs_api_schedule_tariffs_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TariffOptionInfo"
+                  },
+                  "type": "array",
+                  "title": "Response List Tariffs Api Schedule Tariffs Get"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schedule/{plan_date}/tariffs/{tariff_id}": {
+      "get": {
+        "tags": [
+          "schedule"
+        ],
+        "summary": "Compare Tariff",
+        "description": "Plan a working day's heats under another tariff's hours, as known the evening before.\n\nThe plan stops after the same fixed search as the daily plans, so it is only a comparison\nand is not stored or proposed.",
+        "operationId": "compare_tariff_api_schedule__plan_date__tariffs__tariff_id__get",
+        "parameters": [
+          {
+            "name": "plan_date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "title": "Plan Date"
+            }
+          },
+          {
+            "name": "tariff_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Tariff Id"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TariffComparisonInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/schedule/{plan_date}": {
       "get": {
         "tags": [
@@ -3154,6 +3319,40 @@
         ],
         "title": "DecisionRequest"
       },
+      "DemandResponseInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "start_minute": {
+            "type": "integer",
+            "title": "Start Minute"
+          },
+          "end_minute": {
+            "type": "integer",
+            "title": "End Minute"
+          },
+          "limit_kw": {
+            "type": "number",
+            "title": "Limit Kw"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "start_minute",
+          "end_minute",
+          "limit_kw",
+          "reason"
+        ],
+        "title": "DemandResponseInfo",
+        "description": "A DISCOM's request to keep the plant's load under a limit for some hours of the day."
+      },
       "DoneRequest": {
         "properties": {
           "name": {
@@ -3911,6 +4110,33 @@
         ],
         "title": "MvSummary"
       },
+      "PlanOutcomeInfo": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "optimal",
+              "feasible",
+              "infeasible"
+            ],
+            "title": "Status"
+          },
+          "cost_inr": {
+            "type": "number",
+            "title": "Cost Inr"
+          },
+          "shares": {
+            "$ref": "#/components/schemas/TariffShares"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "cost_inr",
+          "shares"
+        ],
+        "title": "PlanOutcomeInfo"
+      },
       "PlannedHeatInfo": {
         "properties": {
           "heat_no": {
@@ -4432,6 +4658,16 @@
               }
             ],
             "title": "Recommendation Status"
+          },
+          "demand_response": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemandResponseInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -4450,7 +4686,8 @@
           "margins",
           "kw_by_slot",
           "recommendation_id",
-          "recommendation_status"
+          "recommendation_status",
+          "demand_response"
         ],
         "title": "SchedulePlanInfo"
       },
@@ -4745,6 +4982,82 @@
           "minutes"
         ],
         "title": "StepRequest"
+      },
+      "TariffComparisonInfo": {
+        "properties": {
+          "plan_date": {
+            "type": "string",
+            "format": "date",
+            "title": "Plan Date"
+          },
+          "tariff_id": {
+            "type": "string",
+            "title": "Tariff Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/PlanOutcomeInfo"
+          },
+          "habit": {
+            "$ref": "#/components/schemas/PlanOutcomeInfo"
+          },
+          "demand_response": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DemandResponseInfo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "plan_date",
+          "tariff_id",
+          "name",
+          "plan",
+          "habit",
+          "demand_response"
+        ],
+        "title": "TariffComparisonInfo",
+        "description": "A day's heats planned under another tariff's hours, and the usual pattern at its prices."
+      },
+      "TariffOptionInfo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/TariffSegmentInfo"
+            },
+            "type": "array",
+            "title": "Segments"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "source",
+          "segments"
+        ],
+        "title": "TariffOptionInfo",
+        "description": "Time-of-Day hours that a day's melting plan can be compared under."
       },
       "TariffSegmentInfo": {
         "properties": {

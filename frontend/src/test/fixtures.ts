@@ -16,6 +16,8 @@ import type {
   RecommendationDto,
   SchedulePlanDto,
   SimStatusDto,
+  TariffComparisonDto,
+  TariffOptionDto,
   TariffSegmentDto,
 } from "../api/types";
 import { doneHeat, plannedHeat, type StripHeat } from "../lib/dayStrip";
@@ -349,9 +351,43 @@ export function schedulePlan(overrides: Partial<SchedulePlanDto> = {}): Schedule
     kw_by_slot: [],
     recommendation_id: 50,
     recommendation_status: "proposed",
+    demand_response: null,
     ...overrides,
   };
 }
+
+export const TARIFF_OPTIONS: TariffOptionDto[] = [
+  {
+    id: "model",
+    name: "Model plant",
+    source: "The hours assumed for the simulated plant (PRD.md section 7.2).",
+    segments: [],
+  },
+  {
+    id: "odisha",
+    name: "Odisha",
+    source: "OERC tariff order for FY 2026-27.",
+    segments: [
+      { slot: "normal", start_minute: 0, end_minute: 480, price_inr_per_kwh: 7.5 },
+      { slot: "solar", start_minute: 480, end_minute: 960, price_inr_per_kwh: 6 },
+      { slot: "normal", start_minute: 960, end_minute: 1080, price_inr_per_kwh: 7.5 },
+      { slot: "peak", start_minute: 1080, end_minute: 1440, price_inr_per_kwh: 9 },
+    ],
+  },
+];
+
+export const ODISHA_COMPARISON: TariffComparisonDto = {
+  plan_date: "2026-02-05",
+  tariff_id: "odisha",
+  name: "Odisha",
+  plan: { status: "optimal", cost_inr: 44_100, shares: { peak: 0, solar: 0.71, normal: 0.29 } },
+  habit: {
+    status: "feasible",
+    cost_inr: 48_000,
+    shares: { peak: 0.32, solar: 0.4, normal: 0.28 },
+  },
+  demand_response: null,
+};
 
 export function machine(
   state: MotorHealthDayDto["state"],

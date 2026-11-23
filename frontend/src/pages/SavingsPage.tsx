@@ -71,6 +71,13 @@ export function SavingsPage() {
           >
             carbon
           </Link>
+          . For a loan application under the ADEETIE scheme:{" "}
+          <Link
+            to="/reports/adeetie"
+            className="font-medium text-field underline hover:decoration-2"
+          >
+            energy-efficiency loan pack
+          </Link>
           .
         </p>
       </div>

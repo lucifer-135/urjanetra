@@ -113,4 +113,10 @@ export const REPORTS = [
     parent: "/savings",
     hint: "A printable month of energy, emissions and carbon avoided.",
   },
+  {
+    path: "/reports/adeetie",
+    label: "Energy-efficiency loan pack",
+    parent: "/savings",
+    hint: "Verified savings and upgrade costs for an ADEETIE loan application.",
+  },
 ] as const;

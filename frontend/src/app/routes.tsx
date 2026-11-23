@@ -30,6 +30,9 @@ const SavingsReportPage = lazy(() =>
 const CarbonReportPage = lazy(() =>
   import("../pages/CarbonReportPage").then((module) => ({ default: module.CarbonReportPage })),
 );
+const AdeetieReportPage = lazy(() =>
+  import("../pages/AdeetieReportPage").then((module) => ({ default: module.AdeetieReportPage })),
+);
 
 const PAGES: Record<string, ReactElement> = {
   "/energy": (
@@ -84,6 +87,14 @@ export const appRoutes: RouteObject[] = [
         element: (
           <Suspense fallback={<PageLoading />}>
             <CarbonReportPage />
+          </Suspense>
+        ),
+      },
+      {
+        path: "reports/adeetie",
+        element: (
+          <Suspense fallback={<PageLoading />}>
+            <AdeetieReportPage />
           </Suspense>
         ),
       },

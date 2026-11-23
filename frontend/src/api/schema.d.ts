@@ -589,6 +589,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/upgrades": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Upgrades
+         * @description Each retrofit's yearly saving and payback, from the last 28 full days of meter data.
+         */
+        get: operations["list_upgrades_api_upgrades_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/upgrades/solar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Solar Option
+         * @description Rooftop solar and a battery replayed against the last 28 days of the plant's load.
+         */
+        get: operations["solar_option_api_upgrades_solar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/webhooks/whatsapp": {
         parameters: {
             query?: never;
@@ -722,6 +762,15 @@ export interface components {
             payload: {
                 [key: string]: unknown;
             };
+        };
+        /** BatteryAssumptionsInfo */
+        BatteryAssumptionsInfo: {
+            /** Cost Inr Per Kwh */
+            cost_inr_per_kwh: number;
+            /** Round Trip Efficiency */
+            round_trip_efficiency: number;
+            /** Max C Rate */
+            max_c_rate: number;
         };
         /** BreakInfo */
         BreakInfo: {
@@ -1273,6 +1322,26 @@ export interface components {
              */
             status: "new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted";
         };
+        /**
+         * RetrofitInfo
+         * @description An equipment upgrade, priced from its load group's measured energy.
+         */
+        RetrofitInfo: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Measured Kwh Per Year */
+            measured_kwh_per_year: number;
+            /** Saving Kwh Per Year */
+            saving_kwh_per_year: number;
+            /** Saving Inr Per Year */
+            saving_inr_per_year: number;
+            /** Cost Inr */
+            cost_inr: number;
+            /** Payback Years */
+            payback_years: number | null;
+        };
         /** SchedulePlanInfo */
         SchedulePlanInfo: {
             /**
@@ -1413,6 +1482,63 @@ export interface components {
             /** Chapters */
             chapters: components["schemas"]["Chapter"][];
         };
+        /** SolarAssumptionsInfo */
+        SolarAssumptionsInfo: {
+            /** Kwh Per Kwp Per Day */
+            kwh_per_kwp_per_day: number;
+            /** Cost Inr Per Kwp */
+            cost_inr_per_kwp: number;
+        };
+        /**
+         * SolarOptionInfo
+         * @description Rooftop solar and a battery replayed against the plant's own 15-minute load.
+         */
+        SolarOptionInfo: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Kwp */
+            kwp: number;
+            /** Battery Kwh */
+            battery_kwh: number;
+            /** Grid Kwh Before */
+            grid_kwh_before: number;
+            /** Grid Kwh After */
+            grid_kwh_after: number;
+            /** Cost Inr Before */
+            cost_inr_before: number;
+            /** Cost Inr After */
+            cost_inr_after: number;
+            /** Solar Kwh */
+            solar_kwh: number;
+            /** Solar Used Kwh */
+            solar_used_kwh: number;
+            /** Battery Discharged Kwh */
+            battery_discharged_kwh: number;
+            /** Peak Kwh Before */
+            peak_kwh_before: number;
+            /** Peak Kwh After */
+            peak_kwh_after: number;
+            /** Max Kw Before */
+            max_kw_before: number;
+            /** Max Kw After */
+            max_kw_after: number;
+            /** Saving Inr Per Year */
+            saving_inr_per_year: number;
+            /** Investment Inr */
+            investment_inr: number;
+            /** Payback Years */
+            payback_years: number | null;
+            /** Co2 T Per Year */
+            co2_t_per_year: number;
+        };
         /** StepRequest */
         StepRequest: {
             /** Minutes */
@@ -1472,6 +1598,28 @@ export interface components {
             solar: number;
             /** Normal */
             normal: number;
+        };
+        /**
+         * UpgradesInfo
+         * @description Retrofits priced from the last four weeks of meter data, and the solar assumptions.
+         */
+        UpgradesInfo: {
+            /**
+             * From Date
+             * Format: date
+             */
+            from_date: string;
+            /**
+             * To Date
+             * Format: date
+             */
+            to_date: string;
+            /** Days */
+            days: number;
+            /** Retrofits */
+            retrofits: components["schemas"]["RetrofitInfo"][];
+            solar: components["schemas"]["SolarAssumptionsInfo"];
+            battery: components["schemas"]["BatteryAssumptionsInfo"];
         };
         /** WasteEventInfo */
         WasteEventInfo: {
@@ -3183,6 +3331,124 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_upgrades_api_upgrades_get: {
+        parameters: {
+            query?: {
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UpgradesInfo"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    solar_option_api_upgrades_solar_get: {
+        parameters: {
+            query: {
+                kwp: number;
+                battery_kwh: number;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SolarOptionInfo"];
                 };
             };
             /** @description Not Found */

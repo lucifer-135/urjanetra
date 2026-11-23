@@ -208,6 +208,37 @@ def load_tariff_presets(path: Path | None = None) -> tuple[TariffPreset, ...]:
     return _TariffPresets.model_validate(_load_yaml(path, "tariff_presets.yaml")).presets
 
 
+class RetrofitSpec(_Config):
+    code: str
+    name: str
+    # The load group whose measured energy the retrofit reduces.
+    group: LoadGroup
+    saving_share: float = Field(gt=0, lt=1)
+    cost_inr: float = Field(gt=0)
+
+
+class SolarSpec(_Config):
+    kwh_per_kwp_per_day: float = Field(gt=0)
+    cost_inr_per_kwp: float = Field(gt=0)
+
+
+class BatterySpec(_Config):
+    cost_inr_per_kwh: float = Field(gt=0)
+    round_trip_efficiency: float = Field(gt=0, le=1)
+    max_c_rate: float = Field(gt=0)
+
+
+class UpgradeConfig(_Config):
+    retrofits: tuple[RetrofitSpec, ...]
+    solar: SolarSpec
+    battery: BatterySpec
+
+
+def load_upgrade_config(path: Path | None = None) -> UpgradeConfig:
+    """Prices and savings for the upgrade options; by default `config/upgrades.yaml`."""
+    return UpgradeConfig.model_validate(_load_yaml(path, "upgrades.yaml"))
+
+
 def load_meter_map(path: Path | None = None) -> MeterMapConfig:
     """Load the emulated meters' register map; by default the packaged `config/meter_map.yaml`."""
     return MeterMapConfig.model_validate(_load_yaml(path, "meter_map.yaml"))

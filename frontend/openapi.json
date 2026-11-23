@@ -2595,6 +2595,188 @@
         }
       }
     },
+    "/api/upgrades": {
+      "get": {
+        "tags": [
+          "upgrades"
+        ],
+        "summary": "List Upgrades",
+        "description": "Each retrofit's yearly saving and payback, from the last 28 full days of meter data.",
+        "operationId": "list_upgrades_api_upgrades_get",
+        "parameters": [
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UpgradesInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
+    "/api/upgrades/solar": {
+      "get": {
+        "tags": [
+          "upgrades"
+        ],
+        "summary": "Solar Option",
+        "description": "Rooftop solar and a battery replayed against the last 28 days of the plant's load.",
+        "operationId": "solar_option_api_upgrades_solar_get",
+        "parameters": [
+          {
+            "name": "kwp",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 5000,
+              "minimum": 0,
+              "title": "Kwp"
+            }
+          },
+          {
+            "name": "battery_kwh",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 20000,
+              "minimum": 0,
+              "title": "Battery Kwh"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SolarOptionInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/webhooks/whatsapp": {
       "get": {
         "tags": [
@@ -3056,6 +3238,29 @@
           "payload"
         ],
         "title": "AuditEvent"
+      },
+      "BatteryAssumptionsInfo": {
+        "properties": {
+          "cost_inr_per_kwh": {
+            "type": "number",
+            "title": "Cost Inr Per Kwh"
+          },
+          "round_trip_efficiency": {
+            "type": "number",
+            "title": "Round Trip Efficiency"
+          },
+          "max_c_rate": {
+            "type": "number",
+            "title": "Max C Rate"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cost_inr_per_kwh",
+          "round_trip_efficiency",
+          "max_c_rate"
+        ],
+        "title": "BatteryAssumptionsInfo"
       },
       "BreakInfo": {
         "properties": {
@@ -4547,6 +4752,57 @@
         ],
         "title": "RecommendationInfo"
       },
+      "RetrofitInfo": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "measured_kwh_per_year": {
+            "type": "number",
+            "title": "Measured Kwh Per Year"
+          },
+          "saving_kwh_per_year": {
+            "type": "number",
+            "title": "Saving Kwh Per Year"
+          },
+          "saving_inr_per_year": {
+            "type": "number",
+            "title": "Saving Inr Per Year"
+          },
+          "cost_inr": {
+            "type": "number",
+            "title": "Cost Inr"
+          },
+          "payback_years": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Years"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "name",
+          "measured_kwh_per_year",
+          "saving_kwh_per_year",
+          "saving_inr_per_year",
+          "cost_inr",
+          "payback_years"
+        ],
+        "title": "RetrofitInfo",
+        "description": "An equipment upgrade, priced from its load group's measured energy."
+      },
       "SchedulePlanInfo": {
         "properties": {
           "plan_date": {
@@ -4968,6 +5224,137 @@
         ],
         "title": "SimStatus"
       },
+      "SolarAssumptionsInfo": {
+        "properties": {
+          "kwh_per_kwp_per_day": {
+            "type": "number",
+            "title": "Kwh Per Kwp Per Day"
+          },
+          "cost_inr_per_kwp": {
+            "type": "number",
+            "title": "Cost Inr Per Kwp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kwh_per_kwp_per_day",
+          "cost_inr_per_kwp"
+        ],
+        "title": "SolarAssumptionsInfo"
+      },
+      "SolarOptionInfo": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "kwp": {
+            "type": "number",
+            "title": "Kwp"
+          },
+          "battery_kwh": {
+            "type": "number",
+            "title": "Battery Kwh"
+          },
+          "grid_kwh_before": {
+            "type": "number",
+            "title": "Grid Kwh Before"
+          },
+          "grid_kwh_after": {
+            "type": "number",
+            "title": "Grid Kwh After"
+          },
+          "cost_inr_before": {
+            "type": "number",
+            "title": "Cost Inr Before"
+          },
+          "cost_inr_after": {
+            "type": "number",
+            "title": "Cost Inr After"
+          },
+          "solar_kwh": {
+            "type": "number",
+            "title": "Solar Kwh"
+          },
+          "solar_used_kwh": {
+            "type": "number",
+            "title": "Solar Used Kwh"
+          },
+          "battery_discharged_kwh": {
+            "type": "number",
+            "title": "Battery Discharged Kwh"
+          },
+          "peak_kwh_before": {
+            "type": "number",
+            "title": "Peak Kwh Before"
+          },
+          "peak_kwh_after": {
+            "type": "number",
+            "title": "Peak Kwh After"
+          },
+          "max_kw_before": {
+            "type": "number",
+            "title": "Max Kw Before"
+          },
+          "max_kw_after": {
+            "type": "number",
+            "title": "Max Kw After"
+          },
+          "saving_inr_per_year": {
+            "type": "number",
+            "title": "Saving Inr Per Year"
+          },
+          "investment_inr": {
+            "type": "number",
+            "title": "Investment Inr"
+          },
+          "payback_years": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Payback Years"
+          },
+          "co2_t_per_year": {
+            "type": "number",
+            "title": "Co2 T Per Year"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "kwp",
+          "battery_kwh",
+          "grid_kwh_before",
+          "grid_kwh_after",
+          "cost_inr_before",
+          "cost_inr_after",
+          "solar_kwh",
+          "solar_used_kwh",
+          "battery_discharged_kwh",
+          "peak_kwh_before",
+          "peak_kwh_after",
+          "max_kw_before",
+          "max_kw_after",
+          "saving_inr_per_year",
+          "investment_inr",
+          "payback_years",
+          "co2_t_per_year"
+        ],
+        "title": "SolarOptionInfo",
+        "description": "Rooftop solar and a battery replayed against the plant's own 15-minute load."
+      },
       "StepRequest": {
         "properties": {
           "minutes": {
@@ -5114,6 +5501,48 @@
           "normal"
         ],
         "title": "TariffShares"
+      },
+      "UpgradesInfo": {
+        "properties": {
+          "from_date": {
+            "type": "string",
+            "format": "date",
+            "title": "From Date"
+          },
+          "to_date": {
+            "type": "string",
+            "format": "date",
+            "title": "To Date"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          },
+          "retrofits": {
+            "items": {
+              "$ref": "#/components/schemas/RetrofitInfo"
+            },
+            "type": "array",
+            "title": "Retrofits"
+          },
+          "solar": {
+            "$ref": "#/components/schemas/SolarAssumptionsInfo"
+          },
+          "battery": {
+            "$ref": "#/components/schemas/BatteryAssumptionsInfo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_date",
+          "to_date",
+          "days",
+          "retrofits",
+          "solar",
+          "battery"
+        ],
+        "title": "UpgradesInfo",
+        "description": "Retrofits priced from the last four weeks of meter data, and the solar assumptions."
       },
       "WasteEventInfo": {
         "properties": {

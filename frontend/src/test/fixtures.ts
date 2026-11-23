@@ -16,9 +16,11 @@ import type {
   RecommendationDto,
   SchedulePlanDto,
   SimStatusDto,
+  SolarOptionDto,
   TariffComparisonDto,
   TariffOptionDto,
   TariffSegmentDto,
+  UpgradesDto,
 } from "../api/types";
 import { doneHeat, plannedHeat, type StripHeat } from "../lib/dayStrip";
 
@@ -355,6 +357,56 @@ export function schedulePlan(overrides: Partial<SchedulePlanDto> = {}): Schedule
     ...overrides,
   };
 }
+
+export const UPGRADES: UpgradesDto = {
+  from_date: "2026-02-11",
+  to_date: "2026-03-10",
+  days: 28,
+  retrofits: [
+    {
+      code: "U1",
+      name: "Variable-speed drive on the air compressor",
+      measured_kwh_per_year: 145_943,
+      saving_kwh_per_year: 29_189,
+      saving_inr_per_year: 216_862,
+      cost_inr: 250_000,
+      payback_years: 1.153,
+    },
+    {
+      code: "U4",
+      name: "LED lighting in the shed",
+      measured_kwh_per_year: 58_460,
+      saving_kwh_per_year: 20_461,
+      saving_inr_per_year: 155_740,
+      cost_inr: 120_000,
+      payback_years: 0.77,
+    },
+  ],
+  solar: { kwh_per_kwp_per_day: 4.5, cost_inr_per_kwp: 40_000 },
+  battery: { cost_inr_per_kwh: 20_000, round_trip_efficiency: 0.9, max_c_rate: 0.5 },
+};
+
+export const SOLAR_OPTION: SolarOptionDto = {
+  from_date: "2026-02-11",
+  to_date: "2026-03-10",
+  kwp: 200,
+  battery_kwh: 0,
+  grid_kwh_before: 197_145,
+  grid_kwh_after: 172_100,
+  cost_inr_before: 1_352_929,
+  cost_inr_after: 1_203_000,
+  solar_kwh: 25_204,
+  solar_used_kwh: 25_045,
+  battery_discharged_kwh: 0,
+  peak_kwh_before: 19_099,
+  peak_kwh_after: 18_700,
+  max_kw_before: 1127.5,
+  max_kw_after: 1120.1,
+  saving_inr_per_year: 1_954_000,
+  investment_inr: 8_000_000,
+  payback_years: 4.09,
+  co2_t_per_year: 237.6,
+};
 
 export const TARIFF_OPTIONS: TariffOptionDto[] = [
   {

@@ -1,0 +1,42 @@
+# Upgrade options (PRD.md F24): equipment retrofits, and rooftop solar with a battery.
+# Every price and saving share here is a team assumption taken from typical published ranges,
+# for a first look only. A plant should replace them with vendor quotes before deciding.
+
+retrofits:
+  - code: U1
+    name: Variable-speed drive on the air compressor
+    group: air
+    # A compressor that runs unloaded or at part load uses less with a variable-speed drive;
+    # typical savings are 20 to 35%.
+    saving_share: 0.20
+    cost_inr: 250000
+  - code: U2
+    name: Premium-efficiency (IE3) motors for the sand plant and fettling
+    group: sand_fettling
+    # An IE3 motor loses 2 to 4% less than the older IE1 or IE2 motor it replaces.
+    saving_share: 0.03
+    cost_inr: 300000
+  - code: U3
+    name: Variable-speed drives on the cooling pumps
+    group: pumps
+    # Pump power falls steeply with speed, so matching the flow to the furnace saves 20 to 30%.
+    saving_share: 0.25
+    cost_inr: 150000
+  - code: U4
+    name: LED lighting in the shed
+    group: lighting_misc
+    # The group also holds small loads, so the saving is set below LED's usual 50 to 60%.
+    saving_share: 0.35
+    cost_inr: 120000
+
+solar:
+  # An average day for a fixed rooftop array in India; the hours follow the sun from 06:00 to
+  # 18:00 with a midday peak. Weather and seasons are not modelled.
+  kwh_per_kwp_per_day: 4.5
+  cost_inr_per_kwp: 40000
+
+battery:
+  cost_inr_per_kwh: 20000
+  round_trip_efficiency: 0.90
+  # The battery can charge or discharge its whole capacity in two hours.
+  max_c_rate: 0.5

@@ -25,6 +25,7 @@ from urjanetra.api.routers import (
     recommendations,
     schedule,
     sim,
+    upgrades,
     webhooks,
 )
 from urjanetra.api.routers.webhooks import SeenMessages
@@ -95,6 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         mv,
         carbon,
         export,
+        upgrades,
         webhooks,
     ):
         app.include_router(module.router)

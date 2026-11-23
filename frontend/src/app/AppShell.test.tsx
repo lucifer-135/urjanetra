@@ -98,6 +98,7 @@ describe("AppShell", () => {
       "/machines",
       "/approvals",
       "/melting-plan",
+      "/upgrades",
       "/savings",
       "/alerts",
     ]);

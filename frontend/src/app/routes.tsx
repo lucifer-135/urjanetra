@@ -3,6 +3,7 @@ import type { RouteObject } from "react-router";
 import { AlertsPage } from "../pages/AlertsPage";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { MeltingPlanPage } from "../pages/MeltingPlanPage";
+import { UpgradesPage } from "../pages/UpgradesPage";
 import { HomePage } from "../pages/HomePage";
 import { OverviewPage } from "../pages/OverviewPage";
 import { AppShell } from "./AppShell";
@@ -43,6 +44,7 @@ const PAGES: Record<string, ReactElement> = {
   ),
   "/approvals": <ApprovalsPage />,
   "/melting-plan": <MeltingPlanPage />,
+  "/upgrades": <UpgradesPage />,
   "/machines": (
     <Suspense fallback={<PageLoading />}>
       <MachinesPage />

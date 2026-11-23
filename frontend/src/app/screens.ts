@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   MessageSquare,
   PiggyBank,
+  Wrench,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -74,6 +75,13 @@ export const SCREENS: readonly Screen[] = [
     icon: CalendarClock,
     group: "Decide",
     hint: "The next day's heats moved into cheaper hours.",
+  },
+  {
+    path: "/upgrades",
+    label: "Upgrades",
+    icon: Wrench,
+    group: "Decide",
+    hint: "Equipment upgrades and rooftop solar, priced from this plant's meters.",
   },
   {
     path: "/savings",

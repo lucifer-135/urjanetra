@@ -46,6 +46,9 @@ export type MarginDto = Schemas["MarginInfo"];
 export type DemandResponseDto = Schemas["DemandResponseInfo"];
 export type TariffOptionDto = Schemas["TariffOptionInfo"];
 export type TariffComparisonDto = Schemas["TariffComparisonInfo"];
+export type UpgradesDto = Schemas["UpgradesInfo"];
+export type RetrofitDto = Schemas["RetrofitInfo"];
+export type SolarOptionDto = Schemas["SolarOptionInfo"];
 export type TariffSharesDto = Schemas["TariffShares"];
 
 export type MvDayDto = Schemas["MvDayInfo"];

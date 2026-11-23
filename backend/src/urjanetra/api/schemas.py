@@ -500,3 +500,62 @@ class CarbonReport(BaseModel):
     diesel_kg_per_litre: float
     weeks: list[CarbonWeekInfo]
     products: list[ProductCarbonInfo]
+
+
+class RetrofitInfo(BaseModel):
+    """An equipment upgrade, priced from its load group's measured energy."""
+
+    code: str
+    name: str
+    measured_kwh_per_year: float
+    saving_kwh_per_year: float
+    saving_inr_per_year: float
+    cost_inr: float
+    payback_years: float | None
+
+
+class SolarAssumptionsInfo(BaseModel):
+    kwh_per_kwp_per_day: float
+    cost_inr_per_kwp: float
+
+
+class BatteryAssumptionsInfo(BaseModel):
+    cost_inr_per_kwh: float
+    round_trip_efficiency: float
+    max_c_rate: float
+
+
+class UpgradesInfo(BaseModel):
+    """Retrofits priced from the last four weeks of meter data, and the solar assumptions."""
+
+    from_date: dt.date
+    to_date: dt.date
+    days: int
+    retrofits: list[RetrofitInfo]
+    solar: SolarAssumptionsInfo
+    battery: BatteryAssumptionsInfo
+
+
+class SolarOptionInfo(BaseModel):
+    """Rooftop solar and a battery replayed against the plant's own 15-minute load."""
+
+    from_date: dt.date
+    to_date: dt.date
+    kwp: float
+    battery_kwh: float
+    grid_kwh_before: float
+    grid_kwh_after: float
+    cost_inr_before: float
+    cost_inr_after: float
+    solar_kwh: float
+    solar_used_kwh: float
+    battery_discharged_kwh: float
+    peak_kwh_before: float
+    peak_kwh_after: float
+    max_kw_before: float
+    max_kw_after: float
+    saving_inr_per_year: float
+    investment_inr: float
+    # None when the option saves nothing.
+    payback_years: float | None
+    co2_t_per_year: float

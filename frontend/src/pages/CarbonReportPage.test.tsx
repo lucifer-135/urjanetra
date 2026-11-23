@@ -55,6 +55,29 @@ describe("CarbonReportPage", () => {
     expect(await screen.findByText(/1,234 records/)).toBeInTheDocument();
   });
 
+  it("gives the carbon in a tonne of good castings for each product, with the heats behind it", async () => {
+    renderReport();
+
+    const table = await screen.findByRole("table", {
+      name: "kg CO₂ per tonne of good castings, by product",
+    });
+    const rows = within(table).getAllByRole("row");
+    expect(rows.map((row) => row.querySelector("th")?.textContent)).toEqual([
+      "Product",
+      "Grey iron castings",
+      "SG iron castings",
+      "All castings",
+    ]);
+    expect(rows[1]).toHaveTextContent("1,049 kg");
+    expect(rows[1]).toHaveTextContent("1,443 kWh/t");
+    // 152,670 kg over 144.4 t of good castings.
+    expect(rows[3]).toHaveTextContent("1,057 kg");
+    expect(screen.getByRole("link", { name: "Download heat-by-heat CSV" })).toHaveAttribute(
+      "href",
+      expect.stringContaining("/api/export/heat-carbon.csv?from=2026-03-01&to=2026-03-31"),
+    );
+  });
+
   it("adds Scope 1 from the diesel the generator burned", async () => {
     const { requests } = renderReport();
 

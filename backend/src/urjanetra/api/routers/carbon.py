@@ -5,10 +5,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Query
 
-from urjanetra.analytics.carbon import DIESEL_KG_PER_LITRE, carbon_summary, weekly_intensity
+from urjanetra.analytics.carbon import (
+    DIESEL_KG_PER_LITRE,
+    carbon_summary,
+    heat_carbon,
+    product_carbon,
+    weekly_intensity,
+)
 from urjanetra.api.deps import Context
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
-from urjanetra.api.schemas import CarbonReport, CarbonWeekInfo
+from urjanetra.api.schemas import CarbonReport, CarbonWeekInfo, ProductCarbonInfo
 from urjanetra.domain.time import SIM_DAY_1, day_index
 from urjanetra.runtime.clock import SimClock
 
@@ -31,11 +37,15 @@ def carbon_report(
     now = as_of if as_of is not None else SimClock(ctx.conn).now()
     summary = carbon_summary(ctx.conn, ctx.plant, from_day, to_day, now, diesel_litres)
     weeks = weekly_intensity(ctx.conn, ctx.plant, min(day_index(now), ctx.scenario.days), now)
+    products = product_carbon(
+        heat_carbon(ctx.conn, ctx.plant, from_day, to_day, now), diesel_litres
+    )
     return CarbonReport(
         from_date=summary.from_date,
         to_date=summary.to_date,
         kwh=summary.kwh,
         liquid_t=summary.liquid_t,
+        good_t=summary.good_t,
         diesel_litres=diesel_litres,
         scope1_kg=summary.scope1_kg,
         scope2_kg=summary.scope2_kg,
@@ -45,6 +55,21 @@ def carbon_report(
         weeks=[
             CarbonWeekInfo(week=week.week, from_date=week.from_date, kg_per_t=week.kg_per_t)
             for week in weeks
+        ],
+        products=[
+            ProductCarbonInfo(
+                alloy=product.alloy,
+                heats=product.heats,
+                liquid_t=product.liquid_t,
+                good_t=product.good_t,
+                melting_kwh=product.melting_kwh,
+                shared_kwh=product.shared_kwh,
+                scope1_kg=product.scope1_kg,
+                scope2_kg=product.scope2_kg,
+                kg_per_good_t=product.kg_per_good_t,
+                kwh_per_good_t=product.kwh_per_good_t,
+            )
+            for product in products
         ],
     )
 

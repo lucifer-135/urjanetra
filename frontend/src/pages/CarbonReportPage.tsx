@@ -3,15 +3,17 @@ import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
-import type { CarbonReportDto, CarbonWeekDto } from "../api/types";
+import type { CarbonReportDto, CarbonWeekDto, ProductCarbonDto } from "../api/types";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { RecordCheck } from "../components/RecordCheck";
 import { ReportHeader } from "../components/ReportHeader";
-import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
+import { formatKwh, formatPlantDate, formatSec, plantMidnight } from "../lib/format";
 import { monthBounds, reportMonth } from "../lib/reports";
 import { PanelSkeleton } from "../components/Skeleton";
 
 const TREND_TITLE = "kg CO₂ per tonne of liquid metal, by week";
+const PRODUCTS_TITLE = "kg CO₂ per tonne of good castings, by product";
+const wholeNumber = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
 /** The monthly carbon ledger, printable (PRD.md F17, F18; DECISIONS.md D26). */
 export function CarbonReportPage() {
@@ -66,6 +68,7 @@ export function CarbonReportPage() {
       />
       <Totals report={report.data} />
       <DieselInput litres={diesel} onChange={setDiesel} />
+      <Products report={report.data} month={month} asOf={sim.now_ts} />
       <Trend weeks={report.data.weeks} />
       <RecordCheck />
     </article>
@@ -147,6 +150,113 @@ function DieselInput({ litres, onChange }: { litres: number; onChange: (litres: 
       {/* The typed-in figure, as text, for the printed report. */}
       <p className="hidden print:block">Diesel burned by the generator: {litres} litres.</p>
     </>
+  );
+}
+
+const PRODUCT_NAMES: Record<ProductCarbonDto["alloy"], string> = {
+  grey: "Grey iron castings",
+  sg: "SG iron castings",
+};
+
+/** Carbon per tonne of good castings by alloy, the figure export buyers ask suppliers for. */
+function Products({
+  report,
+  month,
+  asOf,
+}: {
+  report: CarbonReportDto;
+  month: string;
+  asOf: number;
+}) {
+  const { from, to } = monthBounds(month);
+  const csv = `/api/export/heat-carbon.csv?${new URLSearchParams({ from, to, as_of: String(asOf) })}`;
+  const goodT = report.products.reduce((sum, product) => sum + product.good_t, 0);
+  const kwh = report.products.reduce((sum, p) => sum + p.melting_kwh + p.shared_kwh, 0);
+  const kg = report.products.reduce((sum, p) => sum + p.scope1_kg + p.scope2_kg, 0);
+  const rows = [
+    ...report.products.map((product) => ({
+      name: PRODUCT_NAMES[product.alloy],
+      heats: product.heats,
+      goodT: product.good_t,
+      kwhPerT: product.kwh_per_good_t,
+      kgPerT: product.kg_per_good_t,
+    })),
+    {
+      name: "All castings",
+      heats: report.products.reduce((sum, product) => sum + product.heats, 0),
+      goodT,
+      kwhPerT: goodT > 0 ? kwh / goodT : null,
+      kgPerT: goodT > 0 ? kg / goodT : null,
+    },
+  ];
+  return (
+    <section aria-labelledby="carbon-products" className="space-y-3">
+      <h2 id="carbon-products" className="font-display text-[21px] leading-7 font-semibold">
+        Carbon per tonne of good castings
+      </h2>
+      {report.products.length === 0 ? (
+        <p className="text-lichen">No heats were melted in this month yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full max-w-[720px] text-sm">
+            <caption className="sr-only">{PRODUCTS_TITLE}</caption>
+            <thead className="text-left text-lichen">
+              <tr className="border-b border-rule">
+                <th scope="col" className="py-2 font-medium">
+                  Product
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Heats
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Good castings
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Electricity per tonne
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  CO₂ per tonne
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, index) => (
+                <tr
+                  key={row.name}
+                  className={index === rows.length - 1 ? "font-semibold" : "border-b border-rule"}
+                >
+                  <th scope="row" className="py-1 text-left font-[inherit]">
+                    {row.name}
+                  </th>
+                  <td className="py-1 text-right">{row.heats}</td>
+                  <td className="py-1 text-right">{row.goodT.toFixed(1)} t</td>
+                  <td className="py-1 text-right">{formatSec(row.kwhPerT)}</td>
+                  <td className="py-1 text-right">
+                    {row.kgPerT === null
+                      ? "No good castings"
+                      : `${wholeNumber.format(row.kgPerT)} kg`}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="max-w-[80ch] text-sm text-lichen">
+        Each heat carries the furnace energy it drew. The rest of the plant&apos;s electricity
+        (compressor, sand plant, pumps and lights) and any diesel are shared by tonnes of liquid
+        metal. Both alloys are assumed to give good castings at the same rate, because rejects are
+        counted per shift. Export buyers ask suppliers for this figure, for example for the EU
+        carbon border tax (CBAM).
+      </p>
+      <a
+        href={csv}
+        download
+        className="inline-flex min-h-11 items-center rounded-control border border-forest px-4 font-medium text-forest hover:bg-forest/5 print:hidden"
+      >
+        Download heat-by-heat CSV
+      </a>
+    </section>
   );
 }
 

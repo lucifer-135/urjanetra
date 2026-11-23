@@ -23,6 +23,34 @@ def test_carbon_report_for_the_seeded_days(client: TestClient) -> None:
     assert with_diesel["scope1_kg"] == pytest.approx(268.0)
 
 
+def test_carbon_report_splits_emissions_by_product(client: TestClient) -> None:
+    report = client.get("/api/carbon", params={**SEEDED, "diesel_litres": 100}).json()
+    products = report["products"]
+
+    assert products
+    assert {product["alloy"] for product in products} <= {"grey", "sg"}
+    assert sum(p["melting_kwh"] + p["shared_kwh"] for p in products) == pytest.approx(report["kwh"])
+    assert sum(p["scope1_kg"] for p in products) == pytest.approx(report["scope1_kg"])
+    assert sum(p["good_t"] for p in products) == pytest.approx(report["good_t"])
+    for product in products:
+        assert product["kg_per_good_t"] == pytest.approx(
+            (product["scope1_kg"] + product["scope2_kg"]) / product["good_t"]
+        )
+
+
+def test_heat_carbon_csv_has_a_row_per_heat(client: TestClient) -> None:
+    report = client.get("/api/carbon", params=SEEDED).json()
+    response = client.get("/api/export/heat-carbon.csv", params=SEEDED)
+    rows = list(csv.DictReader(io.StringIO(response.text)))
+
+    assert response.status_code == 200
+    assert len(rows) == sum(product["heats"] for product in report["products"])
+    assert {row["alloy"] for row in rows} <= {"grey", "sg"}
+    assert sum(float(row["melting_kwh"]) + float(row["shared_kwh"]) for row in rows) == (
+        pytest.approx(report["kwh"], abs=0.01 * len(rows))
+    )
+
+
 def test_carbon_report_needs_a_forward_period(client: TestClient) -> None:
     response = client.get("/api/carbon", params={"from": "2026-01-06", "to": "2026-01-05"})
 

@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from fastapi.responses import Response
 
-from urjanetra.analytics.carbon import carbon_days
+from urjanetra.analytics.carbon import carbon_days, heat_carbon
 from urjanetra.api.deps import Context
 from urjanetra.api.errors import ERROR_RESPONSES
 from urjanetra.api.routers.carbon import story_day_range
@@ -31,6 +31,17 @@ SAVINGS_COLUMNS = (
     "kg_co2_avoided",
 )
 CARBON_COLUMNS = ("date", "kwh", "liquid_t", "scope2_kg", "kg_co2_per_t")
+HEAT_CARBON_COLUMNS = (
+    "heat_id",
+    "date",
+    "furnace",
+    "alloy",
+    "liquid_t",
+    "good_castings_t",
+    "melting_kwh",
+    "shared_kwh",
+    "scope2_kg",
+)
 
 
 @router.get(
@@ -39,13 +50,16 @@ CARBON_COLUMNS = ("date", "kwh", "liquid_t", "scope2_kg", "kg_co2_per_t")
     responses={200: {"content": {"text/csv": {}}, "description": "The report as CSV"}},
 )
 def export_csv(
-    report: Literal["savings", "carbon"],
+    report: Literal["savings", "carbon", "heat-carbon"],
     ctx: Context,
     from_date: Annotated[dt.date | None, Query(alias="from")] = None,
     to_date: Annotated[dt.date | None, Query(alias="to")] = None,
     as_of: int | None = None,
 ) -> Response:
-    """One row per day, cut at the sim clock (or `as_of`); the whole story without a period."""
+    """One row per day (per heat for heat-carbon), cut at the sim clock (or `as_of`).
+
+    Without a period, the whole story.
+    """
     from_day, to_day = story_day_range(
         ctx.scenario.days,
         from_date or day_date(1),
@@ -70,6 +84,24 @@ def export_csv(
             if first <= day.date <= last
         ]
         text = _csv(SAVINGS_COLUMNS, rows)
+    elif report == "heat-carbon":
+        text = _csv(
+            HEAT_CARBON_COLUMNS,
+            [
+                (
+                    row.heat_id,
+                    row.date,
+                    row.furnace,
+                    row.alloy,
+                    row.liquid_t,
+                    row.good_t,
+                    row.melting_kwh,
+                    row.shared_kwh,
+                    row.scope2_kg,
+                )
+                for row in heat_carbon(ctx.conn, ctx.plant, from_day, to_day, now)
+            ],
+        )
     else:
         text = _csv(
             CARBON_COLUMNS,

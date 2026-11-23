@@ -533,7 +533,9 @@ export interface paths {
         };
         /**
          * Export Csv
-         * @description One row per day, cut at the sim clock (or `as_of`); the whole story without a period.
+         * @description One row per day (per heat for heat-carbon), cut at the sim clock (or `as_of`).
+         *
+         *     Without a period, the whole story.
          */
         get: operations["export_csv_api_export__report__csv_get"];
         put?: never;
@@ -704,6 +706,8 @@ export interface components {
             kwh: number;
             /** Liquid T */
             liquid_t: number;
+            /** Good T */
+            good_t: number;
             /** Diesel Litres */
             diesel_litres: number;
             /** Scope1 Kg */
@@ -718,6 +722,8 @@ export interface components {
             diesel_kg_per_litre: number;
             /** Weeks */
             weeks: components["schemas"]["CarbonWeekInfo"][];
+            /** Products */
+            products: components["schemas"]["ProductCarbonInfo"][];
         };
         /** CarbonWeekInfo */
         CarbonWeekInfo: {
@@ -1094,6 +1100,35 @@ export interface components {
             shifts: components["schemas"]["ShiftInfo"][];
             /** Breaks */
             breaks: components["schemas"]["BreakInfo"][];
+        };
+        /**
+         * ProductCarbonInfo
+         * @description One alloy's share of the period's emissions, per tonne of good castings.
+         */
+        ProductCarbonInfo: {
+            /**
+             * Alloy
+             * @enum {string}
+             */
+            alloy: "grey" | "sg";
+            /** Heats */
+            heats: number;
+            /** Liquid T */
+            liquid_t: number;
+            /** Good T */
+            good_t: number;
+            /** Melting Kwh */
+            melting_kwh: number;
+            /** Shared Kwh */
+            shared_kwh: number;
+            /** Scope1 Kg */
+            scope1_kg: number;
+            /** Scope2 Kg */
+            scope2_kg: number;
+            /** Kg Per Good T */
+            kg_per_good_t: number | null;
+            /** Kwh Per Good T */
+            kwh_per_good_t: number | null;
         };
         /** RecommendationDetail */
         RecommendationDetail: {
@@ -2915,7 +2950,7 @@ export interface operations {
             };
             header?: never;
             path: {
-                report: "savings" | "carbon";
+                report: "savings" | "carbon" | "heat-carbon";
             };
             cookie?: never;
         };

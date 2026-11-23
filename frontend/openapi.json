@@ -2312,7 +2312,7 @@
           "export"
         ],
         "summary": "Export Csv",
-        "description": "One row per day, cut at the sim clock (or `as_of`); the whole story without a period.",
+        "description": "One row per day (per heat for heat-carbon), cut at the sim clock (or `as_of`).\n\nWithout a period, the whole story.",
         "operationId": "export_csv_api_export__report__csv_get",
         "parameters": [
           {
@@ -2322,7 +2322,8 @@
             "schema": {
               "enum": [
                 "savings",
-                "carbon"
+                "carbon",
+                "heat-carbon"
               ],
               "type": "string",
               "title": "Report"
@@ -2929,6 +2930,10 @@
             "type": "number",
             "title": "Liquid T"
           },
+          "good_t": {
+            "type": "number",
+            "title": "Good T"
+          },
           "diesel_litres": {
             "type": "number",
             "title": "Diesel Litres"
@@ -2966,6 +2971,13 @@
             },
             "type": "array",
             "title": "Weeks"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCarbonInfo"
+            },
+            "type": "array",
+            "title": "Products"
           }
         },
         "type": "object",
@@ -2974,13 +2986,15 @@
           "to_date",
           "kwh",
           "liquid_t",
+          "good_t",
           "diesel_litres",
           "scope1_kg",
           "scope2_kg",
           "kg_per_t",
           "emission_kg_per_kwh",
           "diesel_kg_per_litre",
-          "weeks"
+          "weeks",
+          "products"
         ],
         "title": "CarbonReport",
         "description": "A period's emissions, cut at the sim clock, and the weekly intensity of the story so far."
@@ -4011,6 +4025,83 @@
           "breaks"
         ],
         "title": "PlantInfo"
+      },
+      "ProductCarbonInfo": {
+        "properties": {
+          "alloy": {
+            "type": "string",
+            "enum": [
+              "grey",
+              "sg"
+            ],
+            "title": "Alloy"
+          },
+          "heats": {
+            "type": "integer",
+            "title": "Heats"
+          },
+          "liquid_t": {
+            "type": "number",
+            "title": "Liquid T"
+          },
+          "good_t": {
+            "type": "number",
+            "title": "Good T"
+          },
+          "melting_kwh": {
+            "type": "number",
+            "title": "Melting Kwh"
+          },
+          "shared_kwh": {
+            "type": "number",
+            "title": "Shared Kwh"
+          },
+          "scope1_kg": {
+            "type": "number",
+            "title": "Scope1 Kg"
+          },
+          "scope2_kg": {
+            "type": "number",
+            "title": "Scope2 Kg"
+          },
+          "kg_per_good_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kg Per Good T"
+          },
+          "kwh_per_good_t": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kwh Per Good T"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alloy",
+          "heats",
+          "liquid_t",
+          "good_t",
+          "melting_kwh",
+          "shared_kwh",
+          "scope1_kg",
+          "scope2_kg",
+          "kg_per_good_t",
+          "kwh_per_good_t"
+        ],
+        "title": "ProductCarbonInfo",
+        "description": "One alloy's share of the period's emissions, per tonne of good castings."
       },
       "RecommendationDetail": {
         "properties": {

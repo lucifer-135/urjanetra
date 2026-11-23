@@ -427,6 +427,23 @@ class CarbonWeekInfo(BaseModel):
     kg_per_t: float | None
 
 
+class ProductCarbonInfo(BaseModel):
+    """One alloy's share of the period's emissions, per tonne of good castings."""
+
+    alloy: Literal["grey", "sg"]
+    heats: int
+    liquid_t: float
+    good_t: float
+    # The furnace energy of the alloy's own heats.
+    melting_kwh: float
+    # Its share, by liquid metal, of the rest of the plant's energy.
+    shared_kwh: float
+    scope1_kg: float
+    scope2_kg: float
+    kg_per_good_t: float | None
+    kwh_per_good_t: float | None
+
+
 class CarbonReport(BaseModel):
     """A period's emissions, cut at the sim clock, and the weekly intensity of the story so far."""
 
@@ -434,6 +451,7 @@ class CarbonReport(BaseModel):
     to_date: dt.date
     kwh: float
     liquid_t: float
+    good_t: float
     diesel_litres: float
     scope1_kg: float
     scope2_kg: float
@@ -442,3 +460,4 @@ class CarbonReport(BaseModel):
     emission_kg_per_kwh: float
     diesel_kg_per_litre: float
     weeks: list[CarbonWeekInfo]
+    products: list[ProductCarbonInfo]

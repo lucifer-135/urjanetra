@@ -52,4 +52,5 @@ export type ModelQualityDto = Schemas["ModelQuality"];
 
 export type CarbonReportDto = Schemas["CarbonReport"];
 export type CarbonWeekDto = Schemas["CarbonWeekInfo"];
+export type ProductCarbonDto = Schemas["ProductCarbonInfo"];
 export type AuditChainDto = Schemas["AuditChain"];

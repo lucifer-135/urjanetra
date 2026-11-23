@@ -30,6 +30,7 @@ BATCH = IngestBatch(
             tap_ts=1_767_575_760,
             kwh=640.0,
             tap_temp_c=1480.0,
+            scrap_grade="mixed",
         ),
     ),
     shift_production=(

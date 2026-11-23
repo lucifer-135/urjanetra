@@ -26,7 +26,10 @@ def furnace_on() -> FurnaceOn:
             rng = rng_for(SEED, day, Stream.HEAT_PRACTICE)
             specs = split_into_heats(plan_day(day, plant, SEED), BASELINE_PRACTICE, plant, rng)
             schedule = habit_schedule(specs, day, plant)
-            heats_by_day[day] = [run_heat(heat, BASELINE_PRACTICE, plant, rng) for heat in schedule]
+            scrap_rng = rng_for(SEED, day, Stream.SCRAP)
+            heats_by_day[day] = [
+                run_heat(heat, BASELINE_PRACTICE, plant, rng, scrap_rng) for heat in schedule
+            ]
         return heats_by_day[day]
 
     def on(day: int) -> npt.NDArray[np.bool_]:

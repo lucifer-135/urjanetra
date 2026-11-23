@@ -7,6 +7,7 @@ import type { HeatDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatter";
 import { RangePicker, type DateRange } from "../components/RangePicker";
+import { ScrapAndTapping } from "../components/ScrapAndTapping";
 import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
 import { PanelSkeleton } from "../components/Skeleton";
 import { SortableHeader } from "../components/SortableHeader";
@@ -96,6 +97,7 @@ function Heats({ heats }: { heats: HeatDto[] }) {
           norm for induction furnaces. Simulated.
         </p>
       </section>
+      <ScrapAndTapping heats={heats} />
     </>
   );
 }
@@ -124,6 +126,7 @@ function HeatTable({
     charge: (heat) => heat.charge_t,
     holding: (heat) => heat.hold_min,
     lid: (heat) => heat.lid_open_min,
+    scrap: (heat) => heat.scrap_grade,
     kwh: (heat) => heat.kwh_per_t,
     norm: (heat) => heat.kwh_per_t - FURNACE_NORM_KWH_PER_T,
     target: (heat) => (heat.hold_min > HOLD_TARGET_MIN ? 1 : 0),
@@ -141,6 +144,7 @@ function HeatTable({
           {!compact && <SortableHeader label="Charge" sortKey="charge" numeric {...header} />}
           <SortableHeader label="Holding" sortKey="holding" numeric {...header} />
           {!compact && <SortableHeader label="Lid open" sortKey="lid" numeric {...header} />}
+          {!compact && <SortableHeader label="Scrap" sortKey="scrap" {...header} />}
           <SortableHeader label="kWh per tonne" sortKey="kwh" numeric {...header} />
           {!compact && <SortableHeader label="Against norm" sortKey="norm" numeric {...header} />}
           <SortableHeader label="Target" sortKey="target" {...header} className="py-2 pl-4" />
@@ -171,6 +175,7 @@ function HeatTable({
               {!compact && <td className="py-1 text-right">{heat.charge_t.toFixed(2)} t</td>}
               <td className="py-1 text-right">{heat.hold_min} min</td>
               {!compact && <td className="py-1 text-right">{heat.lid_open_min} min</td>}
+              {!compact && <td className="py-1">{SCRAP_LABELS[heat.scrap_grade]}</td>}
               <td className="py-1 text-right">{Math.round(heat.kwh_per_t)}</td>
               {!compact && (
                 <td className="py-1 text-right">
@@ -193,6 +198,12 @@ function HeatTable({
     </table>
   );
 }
+
+const SCRAP_LABELS: Record<HeatDto["scrap_grade"], string> = {
+  clean: "Clean",
+  mixed: "Mixed",
+  rusty: "Rusty",
+};
 
 function Loading() {
   return <PanelSkeleton label="Loading" />;

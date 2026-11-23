@@ -66,3 +66,6 @@ def test_heats_as_of(client: TestClient) -> None:
     assert heats
     assert all(heat["tap_ts"] < noon for heat in heats)
     assert all(heat["kwh_per_t"] > 0 for heat in heats)
+    assert {heat["scrap_grade"] for heat in heats} <= {"clean", "mixed", "rusty"}
+    # Operators tap about 20 °C above target, so most heats carry some superheat.
+    assert sum(heat["superheat_kwh"] > 0 for heat in heats) > len(heats) / 2

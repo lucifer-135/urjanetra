@@ -96,6 +96,7 @@ heat = Table(
     Column("tap_ts", Integer, nullable=False),
     Column("kwh", Float, nullable=False),
     Column("tap_temp_c", Float, nullable=False),
+    Column("scrap_grade", String, nullable=False),
 )
 
 # Shift C (22:00-06:00) is stored under the date on which it starts.

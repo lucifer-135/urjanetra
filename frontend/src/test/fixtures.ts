@@ -58,7 +58,9 @@ export function heat(
     lid_open_min: 4,
     kwh: 639,
     kwh_per_t: 652,
-    tap_temp_c: 1500,
+    tap_temp_c: 1520,
+    scrap_grade: "mixed",
+    superheat_kwh: 4.7,
   };
 }
 

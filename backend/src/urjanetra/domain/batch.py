@@ -7,6 +7,7 @@ from typing import Literal
 from pydantic import TypeAdapter
 
 from urjanetra.domain.config import Alloy, ShiftName
+from urjanetra.domain.melting import ScrapGrade
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class HeatRecord:
     tap_ts: int
     kwh: float
     tap_temp_c: float
+    scrap_grade: ScrapGrade
 
 
 @dataclass(frozen=True)

@@ -3751,6 +3751,19 @@
           "tap_temp_c": {
             "type": "number",
             "title": "Tap Temp C"
+          },
+          "scrap_grade": {
+            "type": "string",
+            "enum": [
+              "clean",
+              "mixed",
+              "rusty"
+            ],
+            "title": "Scrap Grade"
+          },
+          "superheat_kwh": {
+            "type": "number",
+            "title": "Superheat Kwh"
           }
         },
         "type": "object",
@@ -3767,7 +3780,9 @@
           "lid_open_min",
           "kwh",
           "kwh_per_t",
-          "tap_temp_c"
+          "tap_temp_c",
+          "scrap_grade",
+          "superheat_kwh"
         ],
         "title": "HeatInfo"
       },

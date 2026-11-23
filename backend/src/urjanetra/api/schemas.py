@@ -116,6 +116,9 @@ class HeatInfo(BaseModel):
     kwh: float
     kwh_per_t: float
     tap_temp_c: float
+    scrap_grade: Literal["clean", "mixed", "rusty"]
+    # The melting energy spent heating the metal above the alloy's target temperature.
+    superheat_kwh: float
 
 
 class ShiftKpiRow(BaseModel):

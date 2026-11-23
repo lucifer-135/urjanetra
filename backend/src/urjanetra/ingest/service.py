@@ -143,6 +143,7 @@ def _store_heats(conn: Connection, batch: IngestBatch) -> None:
                 "tap_ts": h.tap_ts,
                 "kwh": h.kwh,
                 "tap_temp_c": h.tap_temp_c,
+                "scrap_grade": h.scrap_grade,
             }
             for h in batch.heats
         ],

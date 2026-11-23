@@ -9,6 +9,7 @@ from pydantic import TypeAdapter
 from sqlalchemy import select
 
 from urjanetra.analytics.scheduler import (
+    HOLD_ALLOWANCE,
     SHIFT_SLOTS,
     FurnaceSpec,
     SchedulePlan,
@@ -19,6 +20,7 @@ from urjanetra.analytics.scheduler import (
     plan_kw_by_slot,
 )
 from urjanetra.domain.config import load_plant_config, load_tariff_config, load_tariff_presets
+from urjanetra.domain.melting import SCRAP_ENERGY_FACTOR, SUPERHEAT_KWH_PER_T_C
 from urjanetra.domain.tariff import day_segments, price_inr_per_kwh
 from urjanetra.domain.time import day_start_ts
 from urjanetra.runtime.planning import (
@@ -45,6 +47,9 @@ IMPROVED = replace(
     charge_mean_t=0.98,
     melt_energy_factor=0.98,
 )
+
+# Two standard deviations above the usual tapping temperature.
+HOT_TAP_C = 20
 
 
 def request(day: int = PLAN_DAY, heats: list[HeatSpec] | None = None) -> ScheduleRequest:
@@ -107,6 +112,24 @@ def test_no_overlap(typical: tuple[ScheduleRequest, SchedulePlan]) -> None:
         ordered = sorted(intervals)
         assert all(end <= next_start for (_, end), (next_start, _) in pairwise(ordered))
     assert all(end <= 96 for intervals in by_furnace.values() for _, end in intervals)
+
+
+def test_melting_is_planned_for_rusty_scrap_tapped_hot(
+    typical: tuple[ScheduleRequest, SchedulePlan],
+) -> None:
+    """The planned load covers the longest likely melts, so real heats do not spill past it."""
+    req, plan = typical
+    furnace = req.furnaces[0]
+    longest = max(SCRAP_ENERGY_FACTOR.values()) + HOT_TAP_C * SUPERHEAT_KWH_PER_T_C / 620
+    hold_kwh = req.hold_target_min * HOLD_ALLOWANCE * furnace.holding_kw / 60
+    melt_kwh = sum(
+        heat.charge_t * req.melt_energy_kwh_per_t[heat.alloy] + furnace.fixed_loss_kwh
+        for heat in req.heats
+    )
+
+    planned_kwh = (sum(plan_kw_by_slot(req, plan)) - sum(req.aux_forecast_kw)) * 0.25
+
+    assert planned_kwh >= melt_kwh * longest + hold_kwh * len(req.heats) - 1
 
 
 def test_demand_limit(typical: tuple[ScheduleRequest, SchedulePlan]) -> None:

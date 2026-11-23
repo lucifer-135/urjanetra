@@ -158,6 +158,7 @@ class PlantSimulator:
     ) -> _DayHeats:
         if day not in self._day_heats:
             rng = rng_for(self._seed, day, Stream.HEAT_PRACTICE)
+            scrap_rng = rng_for(self._seed, day, Stream.SCRAP)
             specs = split_into_heats(
                 plan_day(day, self._plant, self._seed), behaviour.practice, self._plant, rng
             )
@@ -165,7 +166,9 @@ class PlantSimulator:
                 schedule = list(plan)
             else:
                 schedule = habit_schedule(specs, day, self._plant)
-            results = tuple(run_heat(h, behaviour.practice, self._plant, rng) for h in schedule)
+            results = tuple(
+                run_heat(h, behaviour.practice, self._plant, rng, scrap_rng) for h in schedule
+            )
             self._day_heats[day] = _DayHeats(practice=behaviour.practice, results=results)
         return self._day_heats[day]
 
@@ -341,11 +344,12 @@ class PlantSimulator:
         """Furnace energy today minus the energy of the same day's metal with A3-A5 applied."""
         actual = sum(heat.kwh for heat in self._heats_for(day, behaviour).results)
         rng = rng_for(self._seed, day, Stream.HEAT_PRACTICE)
+        scrap_rng = rng_for(self._seed, day, Stream.SCRAP)
         specs = split_into_heats(
             plan_day(day, self._plant, self._seed), IMPROVED_PRACTICE, self._plant, rng
         )
         improved = sum(
-            run_heat(heat, IMPROVED_PRACTICE, self._plant, rng).kwh
+            run_heat(heat, IMPROVED_PRACTICE, self._plant, rng, scrap_rng).kwh
             for heat in habit_schedule(specs, day, self._plant)
         )
         return actual - improved

@@ -3,6 +3,7 @@ from itertools import pairwise
 import pytest
 
 from urjanetra.domain.config import load_plant_config
+from urjanetra.domain.melting import SCRAP_SHARE
 from urjanetra.domain.time import day_start_ts
 from urjanetra.sim.furnace import HeatResult, furnace_minutes, heat_profile, run_heat
 from urjanetra.sim.heats import (
@@ -25,9 +26,10 @@ def run_days(days: range, practice: FurnacePractice) -> list[list[HeatResult]]:
     by_day = []
     for day in days:
         rng = rng_for(SEED, day, Stream.HEAT_PRACTICE)
+        scrap_rng = rng_for(SEED, day, Stream.SCRAP)
         heats = split_into_heats(plan_day(day, plant, SEED), practice, plant, rng)
         schedule = habit_schedule(heats, day, plant)
-        by_day.append([run_heat(heat, practice, plant, rng) for heat in schedule])
+        by_day.append([run_heat(heat, practice, plant, rng, scrap_rng) for heat in schedule])
     return by_day
 
 
@@ -71,6 +73,37 @@ def test_tap_temperature_by_alloy() -> None:
     assert sum(sg) / len(sg) == pytest.approx(1520, abs=5)
 
 
+def test_scrap_grades_follow_the_usual_mix() -> None:
+    results = [result for day in run_days(range(1, 29), BASELINE_PRACTICE) for result in day]
+
+    for grade, share in SCRAP_SHARE.items():
+        count = sum(result.scrap_grade == grade for result in results)
+        assert count / len(results) == pytest.approx(share, abs=0.05)
+
+
+def test_rusty_scrap_takes_longer_to_melt() -> None:
+    results = [result for day in run_days(range(1, 29), BASELINE_PRACTICE) for result in day]
+
+    def melt_min_per_t(grade: str) -> float:
+        heats = [result for result in results if result.scrap_grade == grade]
+        return sum(result.melt_min for result in heats) / sum(result.charge_t for result in heats)
+
+    assert melt_min_per_t("rusty") > melt_min_per_t("clean") * 1.05
+
+
+def test_hotter_taps_take_longer_to_melt() -> None:
+    results = [result for day in run_days(range(1, 29), BASELINE_PRACTICE) for result in day]
+    mixed_grey = [r for r in results if r.scrap_grade == "mixed" and r.alloy == "grey"]
+    hot = [r for r in mixed_grey if r.tap_temp_c > 1490]
+    cool = [r for r in mixed_grey if r.tap_temp_c < 1470]
+
+    def melt_min_per_t(heats: list[HeatResult]) -> float:
+        return sum(r.melt_min for r in heats) / sum(r.charge_t for r in heats)
+
+    assert hot and cool
+    assert melt_min_per_t(hot) > melt_min_per_t(cool)
+
+
 def test_furnace_minutes_cover_the_day() -> None:
     plant = load_plant_config()
     [day_one] = run_days(range(1, 2), BASELINE_PRACTICE)
@@ -98,6 +131,7 @@ def test_heat_past_midnight_spills_into_next_day() -> None:
         tap_ts=day_start_ts(2) + 40 * 60,
         kwh=0.0,
         tap_temp_c=1480.0,
+        scrap_grade="mixed",
     )
 
     day1 = furnace_minutes([late_heat], 1, plant)["F1"]

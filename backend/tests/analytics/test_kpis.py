@@ -89,6 +89,7 @@ def add_heat(conn: Connection, heat_id: str, start_ts: int, tap_ts: int, liquid_
             tap_ts=tap_ts,
             kwh=700.0 * liquid_t,
             tap_temp_c=1500.0,
+            scrap_grade="rusty",
         )
     )
 

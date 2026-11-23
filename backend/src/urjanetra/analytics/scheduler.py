@@ -14,6 +14,7 @@ from typing import Literal
 
 import pulp
 
+from urjanetra.domain.melting import LONGEST_MELT_FACTOR
 from urjanetra.sim.heats import HABIT_FIRST_START_MIN, HABIT_LAST_START_MARGIN_MIN, HeatSpec
 
 SLOTS = 96
@@ -22,6 +23,9 @@ SLOT_HOURS = SLOT_MINUTES / 60
 # Holding times vary from heat to heat around the target. Each heat keeps its furnace for 1.7
 # times the target (about the 95th percentile), so the next heat does not start beneath it.
 HOLD_ALLOWANCE = 1.7
+# Melting takes longer with rusty scrap or a hot tap. Each heat is planned for the longest likely
+# melt, so a real heat does not spill melting power into a slot planned for the next one.
+MELT_ALLOWANCE = LONGEST_MELT_FACTOR
 GAP_REL = 0.005
 # Shift C runs from 22:00 to 06:00, so on a day's grid it holds the first and the last slots.
 SHIFT_SLOTS: dict[str, tuple[int, ...]] = {
@@ -191,7 +195,7 @@ def _shapes(req: ScheduleRequest) -> list[_HeatShape]:
     shapes = []
     for heat in req.heats:
         melt_kwh = heat.charge_t * req.melt_energy_kwh_per_t[heat.alloy] + furnace.fixed_loss_kwh
-        melt_min = melt_kwh / furnace.rated_kw * 60
+        melt_min = melt_kwh * MELT_ALLOWANCE / furnace.rated_kw * 60
         total_slots = math.ceil((melt_min + hold_min) / SLOT_MINUTES)
         kw = []
         for slot in range(total_slots):

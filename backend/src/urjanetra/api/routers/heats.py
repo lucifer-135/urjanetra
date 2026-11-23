@@ -8,6 +8,7 @@ from sqlalchemy import select
 from urjanetra.api.deps import Conn
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
 from urjanetra.api.schemas import HeatInfo
+from urjanetra.domain.melting import superheat_kwh
 from urjanetra.runtime.clock import SimClock
 from urjanetra.store.tables import heat
 
@@ -44,6 +45,8 @@ def list_heats(
             kwh=row["kwh"],
             kwh_per_t=row["kwh"] / row["liquid_t"] if row["liquid_t"] else 0.0,
             tap_temp_c=row["tap_temp_c"],
+            scrap_grade=row["scrap_grade"],
+            superheat_kwh=superheat_kwh(row["charge_t"], row["alloy"], row["tap_temp_c"]),
         )
         for row in rows
     ]

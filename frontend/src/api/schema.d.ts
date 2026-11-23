@@ -984,6 +984,13 @@ export interface components {
             kwh_per_t: number;
             /** Tap Temp C */
             tap_temp_c: number;
+            /**
+             * Scrap Grade
+             * @enum {string}
+             */
+            scrap_grade: "clean" | "mixed" | "rusty";
+            /** Superheat Kwh */
+            superheat_kwh: number;
         };
         /** KpiSummaryResponse */
         KpiSummaryResponse: {

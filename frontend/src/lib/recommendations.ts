@@ -1,6 +1,6 @@
 // Words for recommendations on the Approvals page: tabs, status words, categories, evidence
 // and the limits checked (DESIGN.md sections 8.4 and 11).
-import type { AuditEventDto, RecommendationDto } from "../api/types";
+import type { AuditEventDto, PlantDto, RecommendationDto } from "../api/types";
 import { formatInr, formatKwh, formatPct } from "./format";
 
 export type RecStatus = RecommendationDto["status"];
@@ -188,4 +188,15 @@ export function eventDescription(event: AuditEventDto): string {
 
 export function isRecStatus(value: string): value is RecStatus {
   return value in STATUS_WORDS;
+}
+
+/**
+ * "Sand mixer motor" for "M-SAND": a recommendation's target is a motor id or a meter channel
+ * code, which means little to the people who read it. Unknown codes, or a plant not loaded yet,
+ * fall back to the code.
+ */
+export function targetName(target: string, plant: PlantDto | undefined): string {
+  const motor = plant?.motors.find((candidate) => candidate.id === target);
+  if (motor !== undefined) return motor.name;
+  return plant?.channels.find((channel) => channel.code === target)?.name ?? target;
 }

@@ -3,12 +3,14 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RecommendationDetailDto } from "../api/types";
-import { RoleProvider, type Role } from "../app/role";
+import type { PlantDto, RecommendationDetailDto, SimStatusDto } from "../api/types";
+import { RoleProvider, SUPERVISOR_DECIDES, type Role } from "../app/role";
 import {
   jsonResponse,
+  PLANT,
   recommendation,
   recommendationDetail,
+  SIM_DAY_66,
   SIM_LIVE_DAY_29,
   stubApi,
 } from "../test/fixtures";
@@ -16,6 +18,13 @@ import { ApprovalsPage } from "./ApprovalsPage";
 
 const HOLDING = recommendation(3, "Set a furnace holding-time target", 3300);
 const LEAKS = recommendation(9, "Repair compressed-air leaks", 1900);
+const PLANT_WITH_SAND_MIXER: PlantDto = {
+  ...PLANT,
+  channels: [{ code: "SAND", name: "Sand plant", group: "auxiliary", derived: false }],
+  motors: [
+    { id: "M-SAND", channel: "SAND", name: "Sand mixer motor", warn_mm_s: 4.5, alarm_mm_s: 7.1 },
+  ],
+};
 
 type Answer = () => Promise<Response>;
 
@@ -23,14 +32,23 @@ function renderApprovals({
   detail = recommendationDetail(),
   answerDecision = () => Promise.resolve(jsonResponse({ ...HOLDING, status: "approved" })),
   role = "supervisor",
-}: { detail?: RecommendationDetailDto; answerDecision?: Answer; role?: Role } = {}) {
+  target = null,
+  sim = SIM_LIVE_DAY_29,
+}: {
+  detail?: RecommendationDetailDto;
+  answerDecision?: Answer;
+  role?: Role;
+  target?: string | null;
+  sim?: SimStatusDto;
+} = {}) {
   const posts: string[] = [];
   const fetchMock = vi.fn(
     stubApi(
       {
-        "/api/sim": SIM_LIVE_DAY_29,
-        "/api/recommendations": [{ ...HOLDING, status: detail.status }, LEAKS],
-        "/api/recommendations/3": detail,
+        "/api/sim": sim,
+        "/api/plant": PLANT_WITH_SAND_MIXER,
+        "/api/recommendations": [{ ...HOLDING, status: detail.status, target }, LEAKS],
+        "/api/recommendations/3": { ...detail, target },
       },
       {
         "/api/recommendations/3/decision": (init) => {
@@ -153,7 +171,7 @@ describe("ApprovalsPage", () => {
   it("shows the owner the recommendation without decision buttons", async () => {
     renderApprovals({ role: "owner" });
 
-    expect(await screen.findByText("Only the supervisor can approve changes.")).toBeInTheDocument();
+    expect(await screen.findByText(SUPERVISOR_DECIDES)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reject" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Decide later" })).toBeNull();
@@ -199,5 +217,22 @@ describe("ApprovalsPage", () => {
         .getAllByRole("button")
         .map((row) => within(row).getByText(/^Set a|^Repair/).textContent),
     ).toEqual(["Set a furnace holding-time target", "Repair compressed-air leaks"]);
+  });
+
+  it("names the machine a recommendation is for, not its code", async () => {
+    renderApprovals({ target: "M-SAND" });
+
+    const detail = await screen.findByRole("region", { name: "Selected recommendation" });
+    expect(await within(detail).findByText("Sand mixer motor")).toBeInTheDocument();
+    const waiting = screen.getByRole("list", { name: "Waiting recommendations" });
+    expect(within(waiting).getByText("Sand mixer motor")).toBeInTheDocument();
+    expect(screen.queryByText("M-SAND")).toBeNull();
+  });
+
+  it("keeps the decision buttons off in Story mode and offers Live mode beside them", async () => {
+    renderApprovals({ sim: SIM_DAY_66 });
+
+    expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Try it in Live mode" })).toBeEnabled();
   });
 });

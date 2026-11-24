@@ -15,6 +15,7 @@ import { formatPlantDate, formatPlantTime } from "../lib/format";
 import { DecisionDialog } from "./DecisionDialog";
 import { Toast } from "./Toast";
 import { Skeleton } from "./Skeleton";
+import { LiveModeOffer } from "./LiveModeOffer";
 
 // Operators read their messages in Hindi; the supervisor and the owner read English (D16).
 const SENT_LANGUAGE: Record<Role, MessageLanguage> = {
@@ -236,11 +237,7 @@ function ReplyButtons({ kind, story, pending, error, onReply }: ReplyButtonsProp
       </div>
       {/* Story mode replays the story's own outcomes; a reply changes the plant, so it needs
           Live mode, as a decision on the Approvals screen does. */}
-      {story && (
-        <p className="text-sm text-lichen">
-          The story shows its own replies. Switch to Live mode to reply.
-        </p>
-      )}
+      {story && <LiveModeOffer action="reply" />}
       {error !== null && (
         <p role="alert" className="text-sm text-brick">
           {error}

@@ -103,6 +103,11 @@ export function DayStrip({
         <p aria-hidden className="mt-2 text-sm text-lichen md:hidden">
           {summary}
         </p>
+        {/* The lane and block labels are codes; first-time readers need them spelled out. */}
+        <p className="mt-2 text-sm text-lichen">
+          F1 and F2 are the two induction furnaces. Each block is one heat (H1, H2 and so on), and a
+          dashed block is planned. Point at a block to see its times.
+        </p>
       </figure>
     </Tooltip.Provider>
   );

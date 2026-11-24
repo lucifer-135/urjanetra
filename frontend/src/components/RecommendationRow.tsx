@@ -1,6 +1,7 @@
+import { usePlant } from "../api/queries";
 import type { RecommendationDto } from "../api/types";
 import { formatInr } from "../lib/format";
-import { categoryOf, STATUS_WORDS } from "../lib/recommendations";
+import { categoryOf, STATUS_WORDS, targetName } from "../lib/recommendations";
 
 type RecommendationRowProps = {
   rec: RecommendationDto;
@@ -10,6 +11,7 @@ type RecommendationRowProps = {
 
 /** One recommendation in the list; the selected one has a Forest marker on its left edge. */
 export function RecommendationRow({ rec, selected, onSelect }: RecommendationRowProps) {
+  const plant = usePlant().data;
   return (
     <button
       type="button"
@@ -20,7 +22,9 @@ export function RecommendationRow({ rec, selected, onSelect }: RecommendationRow
       }`}
     >
       <span className="block font-medium">{rec.title}</span>
-      {rec.target !== null && <span className="block text-sm text-lichen">{rec.target}</span>}
+      {rec.target !== null && (
+        <span className="block text-sm text-lichen">{targetName(rec.target, plant)}</span>
+      )}
       <span className="mt-1 flex flex-wrap items-center justify-between gap-x-3 text-sm">
         <span>
           {rec.expected_inr_per_day > 0

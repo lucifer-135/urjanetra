@@ -4,7 +4,7 @@ import { Link } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
 import type { MvDayDto, MvSummaryDto, RecommendationDto } from "../api/types";
-import { useRole, type Role } from "../app/role";
+import { SUPERVISOR_DECIDES, useRole, type Role } from "../app/role";
 import { CalendarClock, ClipboardCheck, Cog, Gauge, PiggyBank } from "lucide-react";
 import { BentoCard } from "../components/BentoCard";
 import { CountUp } from "../components/CountUp";
@@ -214,7 +214,7 @@ function DecisionsPanel({ role, waiting }: { role: Role; waiting: Recommendation
         </Link>
       )}
       {!supervisor && waiting.length > 0 && (
-        <p className="mt-3 text-sm text-lichen">Only the supervisor can approve changes.</p>
+        <p className="mt-3 text-sm text-lichen">{SUPERVISOR_DECIDES}</p>
       )}
     </BentoCard>
   );

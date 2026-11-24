@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SERVER_UNREACHABLE } from "../api/client";
-import { RoleProvider, type Role } from "../app/role";
+import { RoleProvider, SUPERVISOR_DECIDES, type Role } from "../app/role";
 import {
   MV_DAY,
   MV_SUMMARY,
@@ -124,6 +124,6 @@ describe("OverviewPage", () => {
 
     const list = await screen.findByRole("list", { name: "Waiting for a decision" });
     expect(within(list).queryByRole("link", { name: "Review" })).toBeNull();
-    expect(screen.getByText("Only the supervisor can approve changes.")).toBeInTheDocument();
+    expect(screen.getByText(SUPERVISOR_DECIDES)).toBeInTheDocument();
   });
 });

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SchedulePlanDto } from "../api/types";
-import { RoleProvider, type Role } from "../app/role";
+import { RoleProvider, SUPERVISOR_DECIDES, type Role } from "../app/role";
 import {
   jsonResponse,
   ODISHA_COMPARISON,
@@ -177,7 +177,7 @@ describe("MeltingPlanPage", () => {
   it("shows the owner the plan without the approval button", async () => {
     renderPlan(schedulePlan(), "owner");
 
-    expect(await screen.findByText("Only the supervisor can approve changes.")).toBeInTheDocument();
+    expect(await screen.findByText(SUPERVISOR_DECIDES)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /^Approve plan/ })).toBeNull();
   });
 });

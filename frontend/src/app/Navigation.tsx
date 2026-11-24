@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
+import { useRole } from "./role";
 import { HOME, REPORTS, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
 
 // On phones the tab bar holds Home and the owner's and operator's screens; the rest sit under
@@ -17,6 +18,7 @@ const PHONE_TABS = ["/", "/approvals", "/savings", "/alerts"];
  */
 function useWaitingCounts(): Record<string, number> {
   const sim = useSim().data;
+  const { role } = useRole();
   const waiting = useQuery({
     ...clockQuery(sim, "recommendations", "proposed"),
     enabled: sim !== undefined,
@@ -29,7 +31,8 @@ function useWaitingCounts(): Record<string, number> {
     queryFn: () => apiGet("/api/alerts", { query: { as_of: sim?.now_ts } }),
   });
   return {
-    "/approvals": waiting.data?.length ?? 0,
+    // Only the supervisor decides, so for the others the count is not work waiting on them.
+    "/approvals": role === "supervisor" ? (waiting.data?.length ?? 0) : 0,
     "/alerts":
       sim === undefined
         ? 0

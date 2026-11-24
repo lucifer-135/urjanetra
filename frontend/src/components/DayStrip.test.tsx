@@ -35,6 +35,13 @@ afterEach(() => {
 });
 
 describe("DayStrip", () => {
+  it("explains the furnace lanes and the heat labels in words", () => {
+    prefersReducedMotion(false);
+    renderStrip(false);
+
+    expect(screen.getByText(/F1 and F2 are the two induction furnaces\./)).toBeInTheDocument();
+  });
+
   it("is named by its text summary", () => {
     prefersReducedMotion(false);
     renderStrip(false);

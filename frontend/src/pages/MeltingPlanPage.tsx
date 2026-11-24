@@ -3,7 +3,7 @@ import { useCallback, useId, useState } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, useDecision, usePlant, useSim } from "../api/queries";
 import type { DemandResponseDto, SchedulePlanDto, SimStatusDto } from "../api/types";
-import { ROLE_NAMES, useRole } from "../app/role";
+import { ROLE_NAMES, SUPERVISOR_DECIDES, useRole } from "../app/role";
 import { LimitMargins } from "../components/LimitMargins";
 import { PlanComparison } from "../components/PlanComparison";
 import { TariffHoursCompare } from "../components/TariffHoursCompare";
@@ -106,7 +106,7 @@ function Plan({
             </p>
           )}
           {role !== "supervisor" ? (
-            <p className="text-lichen">Only the supervisor can approve changes.</p>
+            <p className="text-lichen">{SUPERVISOR_DECIDES}</p>
           ) : status === "proposed" && plan.recommendation_id !== null ? (
             <div className="space-y-2">
               {sim.mode === "story" && (

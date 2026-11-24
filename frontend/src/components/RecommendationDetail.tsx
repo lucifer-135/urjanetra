@@ -1,5 +1,6 @@
+import { usePlant } from "../api/queries";
 import type { AuditEventDto, RecommendationDetailDto, SimStatusDto } from "../api/types";
-import type { Role } from "../app/role";
+import { SUPERVISOR_DECIDES, type Role } from "../app/role";
 import { formatPlantTime } from "../lib/format";
 import { usePrefersReducedMotion } from "../lib/motion";
 import {
@@ -8,10 +9,12 @@ import {
   isRecStatus,
   settingItems,
   STATUS_WORDS,
+  targetName,
   whoDecides,
 } from "../lib/recommendations";
 import { ConstraintChecklist } from "./ConstraintChecklist";
 import { EventHistory } from "./EventHistory";
+import { LiveModeOffer } from "./LiveModeOffer";
 
 type RecommendationDetailProps = {
   detail: RecommendationDetailDto;
@@ -39,6 +42,7 @@ export function RecommendationDetail({
   onReject,
 }: RecommendationDetailProps) {
   const reduceMotion = usePrefersReducedMotion();
+  const plant = usePlant().data;
   const evidence = evidenceItems(detail.evidence);
   const settings = settingItems(detail.params);
 
@@ -48,7 +52,9 @@ export function RecommendationDetail({
         <h2 id="detail-title" className="font-display text-[21px] leading-7 font-semibold">
           {detail.title}
         </h2>
-        {detail.target !== null && <p className="text-lichen">{detail.target}</p>}
+        {detail.target !== null && (
+          <p className="text-lichen">{targetName(detail.target, plant)}</p>
+        )}
         <p
           className={`mt-2 inline-block rounded-chip border px-2 py-0.5 text-sm font-medium ${
             justDecided ? "border-field text-field" : "border-rule text-forest"
@@ -141,7 +147,7 @@ function DecisionArea({
   "detail" | "role" | "mode" | "pending" | "onApprove" | "onLater" | "onReject"
 >) {
   if (role !== "supervisor") {
-    return <p className="text-lichen">Only the supervisor can approve changes.</p>;
+    return <p className="text-lichen">{SUPERVISOR_DECIDES}</p>;
   }
   if (detail.status === "blocked") {
     return (
@@ -156,11 +162,7 @@ function DecisionArea({
   const story = mode === "story";
   return (
     <div className="space-y-2">
-      {story && (
-        <p className="text-sm text-lichen">
-          The story shows its own decisions. Switch to Live mode to decide.
-        </p>
-      )}
+      {story && <LiveModeOffer action="decide" />}
       <div className="flex flex-wrap gap-3">
         <button
           type="button"

@@ -203,6 +203,18 @@ describe("AppShell", () => {
     ).toBeInTheDocument();
   });
 
+  it("counts waiting decisions only for the supervisor, who makes them", async () => {
+    renderShell("/", { "/api/recommendations": [{ id: 1 }, { id: 2 }], "/api/alerts": [] });
+    const navigation = screen.getByRole("navigation", { name: "Screens" });
+    await within(navigation).findByRole("link", { name: /^Approvals.*2 waiting/ });
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Viewing as" }), "owner");
+
+    expect(within(navigation).getByRole("link", { name: /^Approvals/ })).not.toHaveAccessibleName(
+      /\d+ waiting/,
+    );
+  });
+
   it("always shows the simulated-data notice", () => {
     renderShell();
 

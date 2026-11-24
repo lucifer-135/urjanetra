@@ -14,6 +14,26 @@ type RoleState = { role: Role; setRole: (role: Role) => void };
 
 const RoleContext = createContext<RoleState | null>(null);
 
+/** Waiting work belongs to the supervisor; the other roles see this instead of decision buttons. */
+export const SUPERVISOR_DECIDES =
+  "Waiting for the supervisor to decide. There is nothing for you to do here.";
+
+const ROLE_KEY = "urjanetra.role";
+
+function storedRole(): Role | null {
+  try {
+    const stored = window.localStorage.getItem(ROLE_KEY);
+    return ROLES.find((role) => role === stored) ?? null;
+  } catch {
+    // Storage can be blocked (private windows); the default role is used.
+    return null;
+  }
+}
+
+/**
+ * Remembers the chosen role across reloads and shared links, so an owner who reloads a screen
+ * does not suddenly see the supervisor's version. `initialRole` applies when none is remembered.
+ */
 export function RoleProvider({
   children,
   initialRole = "supervisor",
@@ -21,8 +41,18 @@ export function RoleProvider({
   children: ReactNode;
   initialRole?: Role;
 }) {
-  const [role, setRole] = useState<Role>(initialRole);
-  const state = useMemo(() => ({ role, setRole }), [role]);
+  const [role, setStateRole] = useState<Role>(() => storedRole() ?? initialRole);
+  const state = useMemo(() => {
+    const setRole = (next: Role) => {
+      setStateRole(next);
+      try {
+        window.localStorage.setItem(ROLE_KEY, next);
+      } catch {
+        // Not remembered across visits, but the role still switches now.
+      }
+    };
+    return { role, setRole };
+  }, [role]);
   return <RoleContext value={state}>{children}</RoleContext>;
 }
 

@@ -121,13 +121,20 @@ describe("ChatPreview", () => {
     ).toEqual(["1 Done", "2 Cannot do it now", "3 Need help"]);
   });
 
-  it("does not take replies in Story mode and says why", async () => {
-    renderChat({ sim: SIM_DAY_66 });
+  it("does not take replies in Story mode, says why, and offers Live mode", async () => {
+    const user = userEvent.setup();
+    const { fetchMock } = renderChat({ sim: SIM_DAY_66 });
 
     expect(await screen.findByRole("button", { name: "1 Approve" })).toBeDisabled();
+    expect(screen.getByText(/The story shows its own replies\./)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Try it in Live mode" }));
+
     expect(
-      screen.getByText("The story shows its own replies. Switch to Live mode to reply."),
-    ).toBeInTheDocument();
+      fetchMock.mock.calls.some(
+        ([url, init]) => String(url) === "/api/sim/mode" && init?.body === '{"mode":"live"}',
+      ),
+    ).toBe(true);
   });
 
   it("says under the phone that no real message was sent", async () => {

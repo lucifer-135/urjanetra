@@ -40,6 +40,7 @@ from urjanetra.sim.heats import (
 from urjanetra.sim.motors import motor_tags
 from urjanetra.sim.production import plan_day
 from urjanetra.sim.quality import SHORT_HOLD_LIMIT_MIN, reject_rates
+from urjanetra.sim.reactive import reactive_minutes
 from urjanetra.sim.rng import Stream, rng_for
 from urjanetra.sim.scenario import ActiveEvent, Scenario
 from urjanetra.sim.weather import ambient_c
@@ -133,6 +134,7 @@ class PlantSimulator:
         aux = aux_minutes(day, furnace_on, behaviour.aux, self._plant, self._seed)
         true_kw = {**furnace, **aux}
         true_kw["INC"] = np.sum([true_kw[code] for code in list(furnace) + list(aux)], axis=0)
+        true_kvar = reactive_minutes(true_kw, behaviour.apfc_working_share, self._plant)
         ambient = ambient_c(day, self._seed)
 
         tags = motor_tags(day, aux, behaviour.motor_wear, ambient, self._plant, self._seed)
@@ -141,7 +143,7 @@ class PlantSimulator:
             labels += self._loss_labels(day, behaviour, furnace, furnace_on, aux)
         return SimWindow(
             batch=IngestBatch(
-                readings=self._readings(day, true_kw, first, last),
+                readings=self._readings(day, true_kw, true_kvar, first, last),
                 motor_readings=tuple(tag for tag in tags if start <= tag.ts < end),
                 heats=tuple(_heat_record(heat) for heat in results if start <= heat.tap_ts < end),
                 shift_production=tuple(
@@ -180,17 +182,31 @@ class PlantSimulator:
         return yesterday + self._heats_for(day, behaviour, plan).results
 
     def _readings(
-        self, day: int, true_kw: dict[str, FloatArray], first: int, last: int
+        self,
+        day: int,
+        true_kw: dict[str, FloatArray],
+        true_kvar: dict[str, FloatArray],
+        first: int,
+        last: int,
     ) -> tuple[PowerReading, ...]:
         day_start = day_start_ts(day)
         readings: list[PowerReading] = []
         for channel in METERED_CHANNELS:
-            stream = Stream.METER_NOISE_BASE + self._channel_index[channel]
-            noise = rng_for(self._seed, day, stream).normal(1.0, METER_NOISE, MINUTES_PER_DAY)
+            index = self._channel_index[channel]
+            noise = rng_for(self._seed, day, Stream.METER_NOISE_BASE + index).normal(
+                1.0, METER_NOISE, MINUTES_PER_DAY
+            )
+            kvar_noise = rng_for(self._seed, day, Stream.REACTIVE_NOISE_BASE + index).normal(
+                1.0, METER_NOISE, MINUTES_PER_DAY
+            )
             measured = true_kw[channel] * noise
+            measured_kvar = true_kvar[channel] * kvar_noise
             readings.extend(
                 PowerReading(
-                    channel=channel, ts=day_start + m * 60, kw=round(float(measured[m]), 3)
+                    channel=channel,
+                    ts=day_start + m * 60,
+                    kw=round(float(measured[m]), 3),
+                    kvar=round(float(measured_kvar[m]), 3),
                 )
                 for m in range(first, last)
             )
@@ -267,6 +283,18 @@ class PlantSimulator:
         first: int,
         last: int,
     ) -> TruthLabel | None:
+        if event.kind == "apfc_fault":
+            if behaviour.apfc_working_share >= 1.0:
+                return None  # the repair (A12) has already ended this event
+            return TruthLabel(
+                "event",
+                event.code,
+                "INC",
+                event.start_ts,
+                end,
+                0.0,
+                {"apfc_working_share": behaviour.apfc_working_share},
+            )
         if event.kind == "bearing_wear":
             if event.target not in behaviour.motor_wear:
                 return None

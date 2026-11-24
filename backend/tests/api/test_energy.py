@@ -47,6 +47,29 @@ def test_as_of(client: TestClient) -> None:
     assert max(timestamps) < noon
 
 
+def test_demand_summary_of_a_day(client: TestClient) -> None:
+    response = client.get(
+        "/api/energy/demand", params={"from": day_start_ts(2), "to": day_start_ts(3)}
+    )
+
+    assert response.status_code == 200, response.text
+    body = response.json()
+    # The APFC panel holds 0.99 while it works.
+    assert body["power_factor"] == pytest.approx(0.99, abs=0.005)
+    assert 0 < body["max_kva"] < body["target_kva"] == 1000
+    assert day_start_ts(2) <= body["max_kva_ts"] < day_start_ts(3)
+    assert [day["date"] for day in body["days"]] == ["2026-01-06"]
+    assert body["days"][0]["max_kva"] == pytest.approx(body["max_kva"])
+
+
+def test_demand_summary_needs_a_range(client: TestClient) -> None:
+    response = client.get(
+        "/api/energy/demand", params={"from": day_start_ts(3), "to": day_start_ts(2)}
+    )
+
+    assert response.status_code == 422
+
+
 def test_unknown_channel(client: TestClient) -> None:
     response = client.get(
         "/api/energy/series",

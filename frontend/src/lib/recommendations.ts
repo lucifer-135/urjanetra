@@ -42,6 +42,7 @@ const ACTION_CATEGORIES: Record<string, string> = {
   A9: "Auxiliary loads",
   A10: "Maintenance",
   A11: "Revert",
+  A12: "Maintenance",
 };
 
 const CHECK_LABELS: Record<string, string> = {
@@ -99,6 +100,16 @@ const EVIDENCE: Record<string, Measure> = {
   output_ratio: { label: "Output against plan", format: formatPct },
   window_days: { label: "Working days checked", format: count },
   changed_on_day: { label: "Change made on day", format: count },
+  power_factor: { label: "Power factor at the incomer", format: (value) => value.toFixed(2) },
+  target_power_factor: {
+    label: "Power factor the APFC panel holds",
+    format: (value) => value.toFixed(2),
+  },
+  extra_kvah_per_day: {
+    label: "Extra kVAh billed per day",
+    format: (value) => `${Math.round(value).toLocaleString("en-IN")} kVAh`,
+  },
+  loaded_minutes: { label: "Loaded minutes checked", format: minutes },
 };
 
 const SETTINGS: Record<string, Measure> = {

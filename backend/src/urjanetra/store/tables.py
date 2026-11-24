@@ -53,6 +53,8 @@ reading_1min = Table(
     Column("channel_id", Integer, ForeignKey("channel.id"), nullable=False),
     Column("ts", Integer, nullable=False),
     Column("kw", Float, nullable=False),
+    # Reactive power; NULL for derived channels and meters that do not report it.
+    Column("kvar", Float, nullable=True),
     PrimaryKeyConstraint("channel_id", "ts"),
     sqlite_with_rowid=False,
 )
@@ -65,6 +67,8 @@ interval_15min = Table(
     Column("kwh", Float, nullable=False),
     Column("kw_avg", Float, nullable=False),
     Column("kw_max", Float, nullable=False),
+    # Average reactive power over the minutes that report it; NULL when none do.
+    Column("kvar_avg", Float, nullable=True),
     Column("tariff_slot", String, nullable=False),
     PrimaryKeyConstraint("channel_id", "ts_start"),
     sqlite_with_rowid=False,

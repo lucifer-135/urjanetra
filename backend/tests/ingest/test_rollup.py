@@ -69,6 +69,40 @@ def test_tariff_slot_tag(conn: Connection) -> None:
     assert slots == {start: "peak", start + 15 * 60: "solar"}
 
 
+def test_reactive_power_is_stored_and_averaged(conn: Connection) -> None:
+    start = day_start_ts(10) + 12 * 3600
+    readings = [
+        PowerReading(code, start + m * 60, kw, kvar=kw * 0.5 + m)
+        for m in range(15)
+        for code, kw in MINUTE_KW.items()
+    ]
+    ingest(conn, IngestBatch(readings=tuple(readings)))
+
+    rollup_15min(conn, load_tariff_config(), start, start + 15 * 60)
+
+    rows = {
+        code: kvar_avg
+        for code, kvar_avg in conn.execute(
+            select(channel.c.code, interval_15min.c.kvar_avg).join(
+                channel, channel.c.id == interval_15min.c.channel_id
+            )
+        )
+    }
+    # Minutes 0-14 add 0 to 14 kVAr, 7 on average.
+    assert rows["INC"] == pytest.approx(50.0 + 7.0)
+    # MISC is derived from active power only, so it has no reactive power.
+    assert rows["MISC"] is None
+
+
+def test_readings_without_reactive_power_still_roll_up(conn: Connection) -> None:
+    start = day_start_ts(10) + 12 * 3600
+    ingest(conn, complete_minutes(start, 15))
+
+    rollup_15min(conn, load_tariff_config(), start, start + 15 * 60)
+
+    assert set(conn.execute(select(interval_15min.c.kvar_avg)).scalars()) == {None}
+
+
 def test_rollup_needs_quarter_hour_bounds(conn: Connection) -> None:
     with pytest.raises(ValueError, match="15-minute"):
         rollup_15min(conn, load_tariff_config(), day_start_ts(10) + 60, day_start_ts(10) + 3600)

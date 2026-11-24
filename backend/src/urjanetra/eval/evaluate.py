@@ -16,6 +16,7 @@ from urjanetra.analytics.baseline import holdout_stats
 from urjanetra.analytics.kpis import period_summary, shift_kpis
 from urjanetra.analytics.mv import learn_mv_references
 from urjanetra.domain.config import PlantConfig, TariffConfig, load_plant_config, load_tariff_config
+from urjanetra.domain.power import apparent_kva
 from urjanetra.domain.time import (
     LEARNING_DAYS,
     SIM_DAY_1,
@@ -64,6 +65,8 @@ LOSS_RULES = {
 DETECTION_ALERTS = (
     "left_running",
     "recommendation_for_approval",
+    "power_factor_for_approval",
+    "demand_warning",
     "machine_health_warning",
     "guardrail_drift",
 )
@@ -542,7 +545,7 @@ def _false_alerts(conn: Connection, plant: PlantConfig) -> int:
         if rec is not None and rec["source_type"] == "waste_event":
             event_id = rec["source_id"]
         if event_id is not None:
-            true = _event_is_true(conn, int(event_id))
+            true = _event_is_true(conn, plant, int(event_id))
         elif rec is None or rec["source_type"] in ("scenario", "schedule_plan"):
             # The scripted proposal stands in for the supervisor's own idea: not a detection.
             continue
@@ -555,7 +558,7 @@ def _false_alerts(conn: Connection, plant: PlantConfig) -> int:
     return false
 
 
-def _event_is_true(conn: Connection, event_id: int) -> bool:
+def _event_is_true(conn: Connection, plant: PlantConfig, event_id: int) -> bool:
     event = (
         conn.execute(
             select(waste_event, channel.c.code.label("channel_code"))
@@ -566,7 +569,12 @@ def _event_is_true(conn: Connection, event_id: int) -> bool:
         .one()
     )
     end = event["end_ts"] or event["detected_ts"]
-    chronic = event["rule_code"] != "ANOMALY" and not (
+    if event["rule_code"] == "W-KVA":
+        return _block_passed_target(conn, plant, int(event["start_ts"]))
+    # A chronic loss rule is checked against the loss it estimates; an alarm, an anomaly or a
+    # power rule (W-PF, W-KVA) against the scripted faults on its channel.
+    loss_rules = {rule for rules in LOSS_RULES.values() for rule in rules}
+    chronic = event["rule_code"] in loss_rules and not (
         event["rule_code"] == "W-IDLE" and event["channel_code"] is not None
     )
     if chronic:
@@ -584,8 +592,24 @@ def _event_is_true(conn: Connection, event_id: int) -> bool:
     return _fault_label(conn, event["channel_code"], event["start_ts"], end)
 
 
+def _block_passed_target(conn: Connection, plant: PlantConfig, block_start: int) -> bool:
+    """Whether the incomer's 15-minute block really ended above the maximum demand target.
+
+    The DISCOM bills the meter's own 15-minute reading, so the measured block, not the answer
+    key, decides whether a demand warning was right.
+    """
+    row = conn.execute(
+        select(interval_15min.c.kw_avg, interval_15min.c.kvar_avg)
+        .join(channel, channel.c.id == interval_15min.c.channel_id)
+        .where(channel.c.code == "INC", interval_15min.c.ts_start == block_start)
+    ).first()
+    if row is None or row.kvar_avg is None:
+        return False
+    return apparent_kva(row.kw_avg, row.kvar_avg) > plant.power.max_demand_target_kva
+
+
 def _fault_label(conn: Connection, channel_code: str | None, start_ts: int, end_ts: int) -> bool:
-    """Whether a scripted fault (E1-E5; X1 is a planned shift, not a fault) on the channel
+    """Whether a scripted fault (E1-E6; X1 is a planned shift, not a fault) on the channel
     overlaps [start_ts, end_ts]."""
     same_channel = (
         truth_label.c.channel_code.is_(None)

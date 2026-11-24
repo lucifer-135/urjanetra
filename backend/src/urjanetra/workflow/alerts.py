@@ -72,6 +72,7 @@ RECIPIENT_LANGUAGE: dict[str, Language] = {
 # (1 done, 2 cannot do it now, 3 need help). The others are for information.
 REPLY_KINDS: dict[str, Literal["approval", "operator"]] = {
     "recommendation_for_approval": "approval",
+    "power_factor_for_approval": "approval",
     "plan_for_approval": "approval",
     "guardrail_drift": "approval",
     "left_running": "operator",
@@ -89,6 +90,10 @@ APPROVAL_OUTCOMES: dict[Decision, ReplyOutcome] = {
     "later": "deferred",
 }
 ALARM_RULES = ("W-AIR-BREAK", "W-IDLE")
+# A demand warning goes to the supervisor and the furnace operator, at most once an hour: while
+# the power factor is low, several blocks in a row can head above the target.
+DEMAND_WARNING_ROLES = ("supervisor", "operator")
+DEMAND_WARNING_GAP_SECONDS = 3600
 # Alerts are sent for anything that happened in the last day and has no alert yet, which
 # catches decisions the autopilot makes after a window has been processed.
 SCAN_BACK_SECONDS = 86_400
@@ -275,6 +280,16 @@ def send_alerts(conn: Connection, until_ts: int, channel_out: AlertChannel | Non
         .order_by(waste_event.c.detected_ts)
     ).mappings():
         sent += _alarm_alert(conn, dict(event), channel_out)
+    for event in conn.execute(
+        select(waste_event)
+        .where(
+            waste_event.c.rule_code == "W-KVA",
+            waste_event.c.detected_ts >= since,
+            waste_event.c.detected_ts <= until_ts,
+        )
+        .order_by(waste_event.c.detected_ts)
+    ).mappings():
+        sent += _demand_alert(conn, dict(event), channel_out)
     for status_event in conn.execute(
         select(event_log.c.entity_id, event_log.c.ts_sim, event_log.c.payload_json)
         .where(
@@ -354,6 +369,8 @@ def _status_alert(
         sent += _plan_alert(conn, rec_id, ts, out)
     elif status is RecStatus.PROPOSED and rec["source_type"] == "guardrail":
         sent += _drift_alert(conn, rec_id, ts, out)
+    elif status is RecStatus.PROPOSED and rec["action_code"] == "A12":
+        sent += _power_factor_alert(conn, rec_id, values, ts, out)
     elif status is RecStatus.PROPOSED:
         values |= {
             "kwh_per_day": rec["expected_kwh_per_day"],
@@ -390,6 +407,55 @@ def _plan_alert(conn: Connection, rec_id: int, ts: int, out: AlertChannel | None
     }
     return _send_once(
         conn, "plan_for_approval_demand_response", "supervisor", values, ts, rec_id, None, out
+    )
+
+
+def _power_factor_alert(
+    conn: Connection, rec_id: int, values: dict[str, object], ts: int, out: AlertChannel | None
+) -> int:
+    """The supervisor's approval request for repairing the APFC panel, with the power factor."""
+    evidence = _created_evidence(conn, rec_id)
+    rec = conn.execute(select(recommendation).where(recommendation.c.id == rec_id)).mappings().one()
+    values = values | {
+        "power_factor": f"{evidence['power_factor']:.2f}",
+        "target_power_factor": f"{evidence['target_power_factor']:.2f}",
+        "inr_per_day": rec["expected_inr_per_day"],
+    }
+    return _send_once(
+        conn, "power_factor_for_approval", "supervisor", values, ts, rec_id, None, out
+    )
+
+
+def _demand_alert(conn: Connection, event: dict[str, object], out: AlertChannel | None) -> int:
+    """A warning that the current 15 minutes are heading above the maximum demand target."""
+    detected_ts = int(str(event["detected_ts"]))
+    recent = conn.execute(
+        select(alert.c.id).where(
+            alert.c.type == "demand_warning",
+            alert.c.sent_ts > detected_ts - DEMAND_WARNING_GAP_SECONDS,
+            alert.c.sent_ts <= detected_ts,
+        )
+    ).first()
+    already_sent = conn.execute(
+        select(alert.c.id).where(
+            alert.c.type == "demand_warning", alert.c.waste_event_id == event["id"]
+        )
+    ).first()
+    if recent is not None or already_sent is not None:
+        return 0
+    evidence = json.loads(str(event["evidence_json"]))
+    block_end = int(str(event["start_ts"])) + 15 * 60
+    values = {
+        "block_end": to_plant_time(block_end).strftime("%H:%M"),
+        "projected_kva": evidence["projected_kva"],
+        "target_kva": evidence["target_kva"],
+        "extra_charge_inr": evidence["extra_charge_inr"],
+    }
+    return sum(
+        _send_once(
+            conn, "demand_warning", role, values, detected_ts, None, int(str(event["id"])), out
+        )
+        for role in DEMAND_WARNING_ROLES
     )
 
 

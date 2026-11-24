@@ -53,8 +53,8 @@ def test_scenario_loads() -> None:
     scenario = load_scenario("demo")
 
     assert scenario.landing_day == 66
-    assert {event.code for event in scenario.events} == {"E1", "E2", "E3", "E4", "X1"}
-    assert len(scenario.chapters) == 9
+    assert {event.code for event in scenario.events} == {"E1", "E2", "E3", "E4", "E6", "X1"}
+    assert len(scenario.chapters) == 10
 
 
 def test_no_actions_means_baseline_behaviour() -> None:
@@ -109,6 +109,50 @@ def test_metered_channels_every_minute() -> None:
 
     assert {reading.channel for reading in window.batch.readings} == METERED
     assert len(window.batch.readings) == len(METERED) * 1440
+
+
+def incomer_power_factor(window: SimWindow, loaded_kw: float = 300.0) -> float:
+    """The incomer's power factor over the minutes it carried more than `loaded_kw`."""
+    incomer = [r for r in window.batch.readings if r.channel == "INC" and r.kw > loaded_kw]
+    kw = sum(r.kw for r in incomer)
+    kvar = sum(r.kvar or 0.0 for r in incomer)
+    return kw / float(np.hypot(kw, kvar))
+
+
+def test_every_reading_carries_reactive_power() -> None:
+    window = run_day(simulator(), 10, behaviour(day_start_ts(10)))
+
+    assert all(reading.kvar is not None and reading.kvar >= 0 for reading in window.batch.readings)
+
+
+def test_the_apfc_panel_holds_the_incomer_power_factor() -> None:
+    window = run_day(simulator(), 10, behaviour(day_start_ts(10)))
+
+    assert incomer_power_factor(window) == pytest.approx(0.99, abs=0.005)
+
+
+def test_an_apfc_fault_lowers_the_power_factor_but_not_the_power() -> None:
+    fault_start = day_start_ts(88) + (9 * 60 + 30) * 60
+    e6 = scenario_event("E6", fault_start)
+    day_end = day_start_ts(89)
+    healthy = simulator().simulate_window(fault_start, day_end, behaviour(fault_start))
+    faulty = simulator().simulate_window(fault_start, day_end, behaviour(fault_start, events=[e6]))
+
+    assert incomer_power_factor(faulty) < 0.93
+    assert series(faulty) == series(healthy)
+    labels = [label for label in faulty.labels if label.code == "E6"]
+    assert [label.channel for label in labels] == ["INC"]
+
+
+def test_repairing_the_apfc_panel_ends_the_fault() -> None:
+    fault_start = day_start_ts(88) + (9 * 60 + 30) * 60
+    e6 = scenario_event("E6", fault_start)
+
+    before = behaviour(fault_start, {"A12:INC": {"effective_ts": fault_start - 86_400}}, [e6])
+    after = behaviour(fault_start, {"A12:INC": {"effective_ts": fault_start + 3_600}}, [e6])
+
+    assert before.apfc_working_share == 0.0
+    assert after.apfc_working_share == 1.0
 
 
 def test_actions_change_only_their_channels() -> None:

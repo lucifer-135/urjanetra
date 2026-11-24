@@ -32,6 +32,7 @@ class PlantFeed:
         self._plant = plant
         self._hour_start: int | None = None
         self._kw: dict[tuple[str, int], float] = {}
+        self._kvar: dict[tuple[str, int], float] = {}
 
     def write_minute(self, ts: int) -> None:
         hour_start = ts - ts % HOUR
@@ -42,9 +43,14 @@ class PlantFeed:
             self._kw = {
                 (reading.channel, reading.ts): reading.kw for reading in window.batch.readings
             }
+            self._kvar = {
+                (reading.channel, reading.ts): reading.kvar or 0.0
+                for reading in window.batch.readings
+            }
             self._hour_start = hour_start
         for meter in self._meters:
             meter.set_kw(self._kw[meter.channel, ts])
+            meter.set_kvar(self._kvar[meter.channel, ts])
         # The clocks change last. Requests are served on the same event loop, between calls, so
         # a gateway that sees the new minute always reads that minute's values.
         for meter in self._meters:

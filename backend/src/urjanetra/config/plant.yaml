@@ -50,6 +50,18 @@ motors:
 
 emission_kg_per_kwh: 0.727
 
+# Reactive power and kVA demand (rules W-PF and W-KVA). All values are team assumptions.
+power:
+  # Induction furnace converters and induction motors draw reactive power of their own.
+  natural_power_factor: {furnace: 0.92, air: 0.82, sand_fettling: 0.82, pumps: 0.82, lighting_misc: 0.95}
+  # The APFC panel at the incomer switches capacitors to hold this power factor.
+  apfc_target_power_factor: 0.99
+  alert_power_factor: 0.95
+  # The plant's highest 15-minute demand is about 970 kVA when the panel works.
+  max_demand_target_kva: 1000
+  # Demand charge of an HT industrial tariff, per kVA of the month's maximum demand.
+  demand_charge_inr_per_kva_month: 400
+
 # Waste rules (ARCHITECTURE.md section 6.7): plant facts, and the targets the savings
 # estimates assume. The targets match the recommended actions (PRD.md section 7.4).
 waste_rules:

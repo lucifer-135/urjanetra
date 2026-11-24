@@ -16,6 +16,9 @@ events:
   - {code: E4, kind: sand_left_running, day: 49, time: "06:00", last_day: 49, target: SAND, ends_with: A7}
   # A planned extra fettling shift for an urgent order: not a loss, but it looks unusual.
   - {code: X1, kind: extra_fettling_shift, day: 56, time: "06:00", last_day: 56}
+  # The APFC panel's controller fails and every capacitor stage drops out. The power factor
+  # falls, so the kVA demand and any kVAh bill rise while the kW stay the same.
+  - {code: E6, kind: apfc_fault, day: 88, time: "09:30", target: INC, params: {lost_share: 1.0}, ends_with: A12}
 
 # Decisions the autopilot applies while seeding the story (PLAN.md Task 15). A step acts on
 # the latest recommendation for its action and target; a step with `propose: true` creates
@@ -50,6 +53,9 @@ scripted_decisions:
   - {day: 78, time: "14:00", step: done, action: A3}
   - {day: 83, time: "11:00", step: approve, action: A11, target: A3}
   - {day: 83, time: "14:00", step: done, action: A11, target: A3}
+  # E6: the electrician replaces the APFC controller the next morning.
+  - {day: 88, time: "15:00", step: approve, action: A12, target: INC}
+  - {day: 89, time: "11:00", step: done, action: A12, target: INC}
 
 # From day 31, the supervisor approves each next-day melting plan (A6) at this time.
 daily_plan_approval: {from_day: 31, time: "18:30"}
@@ -75,4 +81,5 @@ chapters:
   - {day: 49, title: "The sand plant was left on and is switched off."}
   - {day: 66, title: "A bearing warning on the sand mixer motor."}
   - {day: 82, title: "The guardrail catches a rise in rejects."}
+  - {day: 88, title: "The power factor falls when the APFC panel fails."}
   - {day: 112, title: "The verified-savings report."}

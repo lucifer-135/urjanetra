@@ -22,6 +22,8 @@ class Stream(IntEnum):
     SCRAP = 8
     # Meter noise uses METER_NOISE_BASE plus the channel's position: one stream per channel.
     METER_NOISE_BASE = 100
+    # Reactive power noise, one stream per channel, apart from the active power streams.
+    REACTIVE_NOISE_BASE = 200
 
 
 def rng_for(seed: int, day: int, stream: int) -> np.random.Generator:

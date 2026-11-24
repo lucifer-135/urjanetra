@@ -497,6 +497,104 @@
         }
       }
     },
+    "/api/energy/demand": {
+      "get": {
+        "tags": [
+          "energy"
+        ],
+        "summary": "Demand Summary",
+        "description": "The incomer's power factor and highest 15-minute kVA, over the range and day by day.",
+        "operationId": "demand_summary_api_energy_demand_get",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "To"
+            }
+          },
+          {
+            "name": "as_of",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DemandSummaryInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        }
+      }
+    },
     "/api/heats": {
       "get": {
         "tags": [
@@ -3524,6 +3622,56 @@
         ],
         "title": "DecisionRequest"
       },
+      "DemandDayInfo": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "power_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Factor"
+          },
+          "max_kva": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Kva"
+          },
+          "max_kva_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Kva Ts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "power_factor",
+          "max_kva",
+          "max_kva_ts"
+        ],
+        "title": "DemandDayInfo"
+      },
       "DemandResponseInfo": {
         "properties": {
           "code": {
@@ -3557,6 +3705,84 @@
         ],
         "title": "DemandResponseInfo",
         "description": "A DISCOM's request to keep the plant's load under a limit for some hours of the day."
+      },
+      "DemandSummaryInfo": {
+        "properties": {
+          "from_ts": {
+            "type": "integer",
+            "title": "From Ts"
+          },
+          "to_ts": {
+            "type": "integer",
+            "title": "To Ts"
+          },
+          "power_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Factor"
+          },
+          "max_kva": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Kva"
+          },
+          "max_kva_ts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Kva Ts"
+          },
+          "target_kva": {
+            "type": "number",
+            "title": "Target Kva"
+          },
+          "alert_power_factor": {
+            "type": "number",
+            "title": "Alert Power Factor"
+          },
+          "demand_charge_inr_per_kva_month": {
+            "type": "number",
+            "title": "Demand Charge Inr Per Kva Month"
+          },
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/DemandDayInfo"
+            },
+            "type": "array",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "from_ts",
+          "to_ts",
+          "power_factor",
+          "max_kva",
+          "max_kva_ts",
+          "target_kva",
+          "alert_power_factor",
+          "demand_charge_inr_per_kva_month",
+          "days"
+        ],
+        "title": "DemandSummaryInfo",
+        "description": "The incomer's power factor and highest 15-minute kVA demand over a range."
       },
       "DoneRequest": {
         "properties": {

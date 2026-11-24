@@ -19,6 +19,7 @@ export type BreakDto = Schemas["BreakInfo"];
 export type EnergySeriesResponseDto = Schemas["EnergySeriesResponse"];
 export type EnergySeriesDto = Schemas["EnergySeries"];
 export type HeatDto = Schemas["HeatInfo"];
+export type DemandSummaryDto = Schemas["DemandSummaryInfo"];
 
 export type ShiftKpiDto = Schemas["ShiftKpiRow"];
 export type KpiSummaryDto = Schemas["KpiSummaryResponse"];

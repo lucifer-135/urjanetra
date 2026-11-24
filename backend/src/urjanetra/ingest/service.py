@@ -4,6 +4,7 @@ Batches can arrive twice (for example after an edge gateway reconnects), so ever
 ignores rows that already exist.
 """
 
+import math
 from dataclasses import dataclass
 
 from sqlalchemy import Connection, func, literal, select
@@ -52,7 +53,12 @@ def ingest(conn: Connection, batch: IngestBatch) -> IngestResult:
     _validate(batch, channels)
 
     rows = [
-        {"channel_id": channels.ids[reading.channel], "ts": reading.ts, "kw": reading.kw}
+        {
+            "channel_id": channels.ids[reading.channel],
+            "ts": reading.ts,
+            "kw": reading.kw,
+            "kvar": reading.kvar,
+        }
         for reading in batch.readings
     ]
     inserted = 0
@@ -79,6 +85,11 @@ def _validate(batch: IngestBatch, channels: _Channels) -> None:
         if reading.kw < 0:
             raise ValueError(
                 f"negative power {reading.kw} kW on channel {reading.channel} at {reading.ts}"
+            )
+        if reading.kvar is not None and not math.isfinite(reading.kvar):
+            raise ValueError(
+                f"reactive power {reading.kvar} kVAr on channel {reading.channel} at {reading.ts} "
+                "is not a number"
             )
         if reading.ts % 60:
             raise ValueError(

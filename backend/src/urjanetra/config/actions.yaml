@@ -1,4 +1,4 @@
-# Action catalogue A1-A11 (PRD.md section 7.4, ARCHITECTURE.md section 6.10).
+# Action catalogue A1-A12 (PRD.md section 7.4, ARCHITECTURE.md section 6.10).
 # level: inform (sent for information), approve (the supervisor decides) or auto (approved
 # once, then applied at each trigger). An auto action must never touch furnace power,
 # pouring or process settings; loading the catalogue fails if one does.
@@ -58,3 +58,7 @@ actions:
     title: Revert a recent change
     level: approve
     touches: []
+  A12:
+    title: Repair the power factor correction (APFC) panel
+    level: approve
+    touches: [maintenance]

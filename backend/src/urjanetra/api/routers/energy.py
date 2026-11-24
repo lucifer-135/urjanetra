@@ -1,13 +1,21 @@
-"""Power by channel over a time range, downsampled so long ranges stay small."""
+"""Power by channel over a time range, downsampled so long ranges stay small, and the
+incomer's power factor and kVA demand."""
 
+from dataclasses import asdict
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from sqlalchemy import Connection, func, select
 
-from urjanetra.api.deps import Conn
+from urjanetra.analytics.demand import incomer_demand
+from urjanetra.api.deps import Conn, Context
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
-from urjanetra.api.schemas import EnergySeries, EnergySeriesResponse
+from urjanetra.api.schemas import (
+    DemandDayInfo,
+    DemandSummaryInfo,
+    EnergySeries,
+    EnergySeriesResponse,
+)
 from urjanetra.ingest.rollup import INTERVAL_SECONDS
 from urjanetra.runtime.clock import SimClock
 from urjanetra.store.tables import channel, interval_15min, reading_1min
@@ -53,6 +61,32 @@ def energy_series(
         by_id[channel_id].kw.append(round(kw, 3))
     return EnergySeriesResponse(
         resolution=resolution, from_ts=from_ts, to_ts=to_ts, series=list(by_id.values())
+    )
+
+
+@router.get("/demand", response_model=DemandSummaryInfo)
+def demand_summary(
+    ctx: Context,
+    from_ts: Annotated[int, Query(alias="from")],
+    to_ts: Annotated[int, Query(alias="to")],
+    as_of: int | None = None,
+) -> DemandSummaryInfo:
+    """The incomer's power factor and highest 15-minute kVA, over the range and day by day."""
+    if to_ts <= from_ts:
+        raise ApiError(422, "The end of the range must be after its start.")
+    until = min(to_ts, as_of if as_of is not None else SimClock(ctx.conn).now())
+    whole, days = incomer_demand(ctx.conn, from_ts, until)
+    power = ctx.plant.power
+    return DemandSummaryInfo(
+        from_ts=from_ts,
+        to_ts=to_ts,
+        power_factor=whole.power_factor,
+        max_kva=whole.max_kva,
+        max_kva_ts=whole.max_kva_ts,
+        target_kva=power.max_demand_target_kva,
+        alert_power_factor=power.alert_power_factor,
+        demand_charge_inr_per_kva_month=power.demand_charge_inr_per_kva_month,
+        days=[DemandDayInfo.model_validate(asdict(day)) for day in days],
     )
 
 

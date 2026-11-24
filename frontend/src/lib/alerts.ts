@@ -22,6 +22,8 @@ const ALERT_TYPE_NAMES: Record<string, string> = {
   work_instruction: "Work instruction",
   machine_health_warning: "Machine health warning",
   guardrail_drift: "Guardrail drift",
+  power_factor_for_approval: "Power factor repair for approval",
+  demand_warning: "Demand warning",
 };
 
 export function alertTypeName(type: string): string {

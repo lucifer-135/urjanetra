@@ -15,6 +15,8 @@ class PowerReading:
     channel: str
     ts: int
     kw: float
+    # Reactive power; None from a meter or a stored batch that does not report it.
+    kvar: float | None = None
 
 
 @dataclass(frozen=True)

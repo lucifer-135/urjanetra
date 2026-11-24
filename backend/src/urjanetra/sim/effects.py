@@ -34,6 +34,8 @@ class PlantBehaviour:
     aux: AuxBehaviour
     use_plan: bool
     motor_wear: dict[str, float] = field(default_factory=dict)
+    # The share of the APFC panel's capacitor correction that works (event E6 lowers it).
+    apfc_working_share: float = 1.0
 
 
 def behaviour_for(
@@ -64,16 +66,24 @@ def behaviour_for(
         aux = replace(aux, pumps_follow_furnace=True)
     if "A9" in actions:
         aux = replace(aux, daylight_lights_on=False)
-    # A10 (repairs) only ends events, and A11 (revert) is applied by removing the reverted
-    # action before this function is called, so neither changes the plant here.
+    # A10 and A12 (repairs) only end events, and A11 (revert) is applied by removing the
+    # reverted action before this function is called, so none of them changes the plant here.
 
     motor_wear: dict[str, float] = {}
+    apfc_working_share = 1.0
     for event in events:
         if _ended_by_action(event, actions):
             continue
+        if event.kind == "apfc_fault":
+            apfc_working_share = min(apfc_working_share, 1 - event.params["lost_share"])
+            continue
         aux = _apply_event(event, aux, motor_wear, plant, now_ts)
     return PlantBehaviour(
-        practice=practice, aux=aux, use_plan="A6" in actions, motor_wear=motor_wear
+        practice=practice,
+        aux=aux,
+        use_plan="A6" in actions,
+        motor_wear=motor_wear,
+        apfc_working_share=apfc_working_share,
     )
 
 
@@ -114,6 +124,9 @@ def _apply_event(
             return replace(aux, sand_left_running=True)
         case "extra_fettling_shift":
             return replace(aux, extra_fettling_shift=True)
+        case "apfc_fault":
+            # Applied to the behaviour's APFC share by `behaviour_for`, not to the loads.
+            return aux
 
 
 def _require_target(event: ActiveEvent) -> str:

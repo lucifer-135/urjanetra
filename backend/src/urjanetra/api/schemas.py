@@ -102,6 +102,28 @@ class EnergySeriesResponse(BaseModel):
     series: list[EnergySeries]
 
 
+class DemandDayInfo(BaseModel):
+    date: dt.date
+    # None on a day with no reactive power readings.
+    power_factor: float | None
+    max_kva: float | None
+    max_kva_ts: int | None
+
+
+class DemandSummaryInfo(BaseModel):
+    """The incomer's power factor and highest 15-minute kVA demand over a range."""
+
+    from_ts: int
+    to_ts: int
+    power_factor: float | None
+    max_kva: float | None
+    max_kva_ts: int | None
+    target_kva: float
+    alert_power_factor: float
+    demand_charge_inr_per_kva_month: float
+    days: list[DemandDayInfo]
+
+
 class HeatInfo(BaseModel):
     id: str
     furnace: str

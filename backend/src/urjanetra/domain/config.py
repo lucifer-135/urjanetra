@@ -78,6 +78,30 @@ class WasteRuleConfig(_Config):
     daylight_end: time
 
 
+class PowerConfig(_Config):
+    """Reactive power and kVA demand (ARCHITECTURE.md section 6.7, rules W-PF and W-KVA)."""
+
+    # Each load group's own power factor, before any correction.
+    natural_power_factor: dict[LoadGroup, float]
+    # The automatic power factor correction (APFC) panel at the incomer switches capacitors in
+    # and out to hold this power factor.
+    apfc_target_power_factor: float = Field(gt=0, le=1)
+    # W-PF fires when the incomer's power factor over the last loaded hour is below this.
+    alert_power_factor: float = Field(gt=0, le=1)
+    # W-KVA fires when a 15-minute block is heading above the maximum demand the plant aims to
+    # keep under, because the month's highest block sets its demand charge.
+    max_demand_target_kva: float = Field(gt=0)
+    demand_charge_inr_per_kva_month: float = Field(ge=0)
+
+    @model_validator(mode="after")
+    def check_power_factors(self) -> Self:
+        if "incomer" in self.natural_power_factor:
+            raise ValueError("the incomer has no power factor of its own; it sums the loads")
+        if any(not 0 < pf <= 1 for pf in self.natural_power_factor.values()):
+            raise ValueError("a power factor must be above 0 and at most 1")
+        return self
+
+
 class PlantConfig(_Config):
     name: str
     furnaces: tuple[FurnaceConfig, ...]
@@ -94,6 +118,7 @@ class PlantConfig(_Config):
     motors: tuple[MotorConfig, ...]
     emission_kg_per_kwh: float
     waste_rules: WasteRuleConfig
+    power: PowerConfig
 
     @model_validator(mode="after")
     def check_melting_energy(self) -> Self:
@@ -168,6 +193,8 @@ class MeterMapConfig(_Config):
     unit_id: int = Field(ge=1, le=247)
     # Zero-based holding register address of total active power (float32, kW, 2 registers).
     active_power_kw_address: int = Field(ge=0, le=65534)
+    # Zero-based holding register address of total reactive power (float32, kVAr, 2 registers).
+    reactive_power_kvar_address: int = Field(ge=0, le=65534)
     # Zero-based holding register address of the meter clock (uint32 Unix seconds, 2 registers).
     clock_address: int = Field(ge=0, le=65534)
     meters: tuple[MeterConfig, ...]

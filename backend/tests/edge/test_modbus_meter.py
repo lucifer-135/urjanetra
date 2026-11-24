@@ -19,6 +19,7 @@ from urjanetra.edge.modbus_meter import (
 from urjanetra.edge.registers import decode_float32
 
 POWER_ADDRESS = 3059
+REACTIVE_ADDRESS = 3067
 CLOCK_ADDRESS = 1836
 MINUTE_TS = day_start_ts(113) + 10 * 3600
 
@@ -61,14 +62,25 @@ def read_kw(reader: ModbusTcpMeter) -> float:
 
 
 def test_gateway_reads_an_emulated_meter_over_modbus_tcp(free_port: int) -> None:
-    meter = EmulatedMeter("AIR", free_port, POWER_ADDRESS, CLOCK_ADDRESS)
+    meter = EmulatedMeter(
+        "AIR", free_port, POWER_ADDRESS, CLOCK_ADDRESS, reactive_address=REACTIVE_ADDRESS
+    )
     meter.set_kw(31.4)
+    meter.set_kvar(20.5)
     meter.set_clock(MINUTE_TS)
 
     with serving([meter]):
-        reader = ModbusTcpMeter("AIR", "127.0.0.1", free_port, POWER_ADDRESS, CLOCK_ADDRESS)
+        reader = ModbusTcpMeter(
+            "AIR",
+            "127.0.0.1",
+            free_port,
+            POWER_ADDRESS,
+            CLOCK_ADDRESS,
+            reactive_address=REACTIVE_ADDRESS,
+        )
         first = read_kw(reader)
         first_clock = reader.read_clock()
+        first_kvar = decode_float32(reader.read_reactive_registers())
         meter.set_kw(12.5)
         meter.set_clock(MINUTE_TS + 60)
         second = read_kw(reader)
@@ -76,13 +88,20 @@ def test_gateway_reads_an_emulated_meter_over_modbus_tcp(free_port: int) -> None
         reader.close()
 
     assert first == pytest.approx(31.4, abs=1e-5)
+    assert first_kvar == pytest.approx(20.5, abs=1e-5)
     assert second == pytest.approx(12.5, abs=1e-5)
     assert (first_clock, second_clock) == (MINUTE_TS, MINUTE_TS + 60)
 
 
 def test_reader_reports_a_meter_that_does_not_answer(free_port: int) -> None:
     reader = ModbusTcpMeter(
-        "AIR", "127.0.0.1", free_port, POWER_ADDRESS, CLOCK_ADDRESS, timeout_s=0.2
+        "AIR",
+        "127.0.0.1",
+        free_port,
+        POWER_ADDRESS,
+        CLOCK_ADDRESS,
+        timeout_s=0.2,
+        reactive_address=REACTIVE_ADDRESS,
     )
 
     with pytest.raises(MeterReadError, match="AIR"):

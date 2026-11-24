@@ -9,7 +9,7 @@ from urjanetra.workflow.catalogue import CatalogueError, Touch, load_catalogue
 def test_catalogue_loads() -> None:
     catalogue = load_catalogue()
 
-    assert sorted(catalogue, key=lambda code: int(code[1:])) == [f"A{n}" for n in range(1, 12)]
+    assert sorted(catalogue, key=lambda code: int(code[1:])) == [f"A{n}" for n in range(1, 13)]
     assert catalogue["A2"].level == "auto"
     assert catalogue["A8"].touches == frozenset({Touch.UTILITY_INTERLOCK})
     assert "safety_interlocks" in catalogue["A8"].checks

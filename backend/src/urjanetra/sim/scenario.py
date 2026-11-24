@@ -13,7 +13,12 @@ from urjanetra.domain.time import day_index, day_start_ts, minutes_since_midnigh
 SLOT_MINUTES = 15
 
 EventKind = Literal[
-    "air_leak", "bearing_wear", "pump_wear", "sand_left_running", "extra_fettling_shift"
+    "air_leak",
+    "bearing_wear",
+    "pump_wear",
+    "sand_left_running",
+    "extra_fettling_shift",
+    "apfc_fault",
 ]
 
 

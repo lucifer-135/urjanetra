@@ -24,6 +24,8 @@ def rollup_15min(conn: Connection, tariff: TariffConfig, start_ts: int, end_ts: 
             (func.sum(reading_1min.c.kw) / 60).label("kwh"),
             func.avg(reading_1min.c.kw).label("kw_avg"),
             func.max(reading_1min.c.kw).label("kw_max"),
+            # AVG skips NULLs, so the minutes without reactive power do not count as zero.
+            func.avg(reading_1min.c.kvar).label("kvar_avg"),
         )
         .where(
             # Naming every channel lets SQLite seek the (channel_id, ts) key instead of
@@ -45,6 +47,7 @@ def rollup_15min(conn: Connection, tariff: TariffConfig, start_ts: int, end_ts: 
                 "kwh": insert.excluded.kwh,
                 "kw_avg": insert.excluded.kw_avg,
                 "kw_max": insert.excluded.kw_max,
+                "kvar_avg": insert.excluded.kvar_avg,
                 "tariff_slot": insert.excluded.tariff_slot,
             },
         ),
@@ -55,6 +58,7 @@ def rollup_15min(conn: Connection, tariff: TariffConfig, start_ts: int, end_ts: 
                 "kwh": row.kwh,
                 "kw_avg": row.kw_avg,
                 "kw_max": row.kw_max,
+                "kvar_avg": row.kvar_avg,
                 "tariff_slot": slot_of(row.ts_start, tariff).value,
             }
             for row in rows

@@ -11,7 +11,7 @@ def test_sim_status_after_seeding(client: TestClient) -> None:
     assert status["phase"] == "learning"
     assert status["total_days"] == 112
     assert status["landing_day"] == 66
-    assert len(status["chapters"]) == 9
+    assert len(status["chapters"]) == 10
 
 
 def test_sim_seek(client: TestClient) -> None:

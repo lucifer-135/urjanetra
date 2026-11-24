@@ -49,6 +49,7 @@ RULE_ACTIONS: dict[str, tuple[str, ApprovalLevel | None]] = {
     "W-PEAK": ("A6", "inform"),
     "W-PUMP": ("A8", None),
     "W-LIGHT": ("A9", None),
+    "W-PF": ("A12", None),
 }
 # An unusual load points to a repair or a switch-off, depending on the machine.
 ANOMALY_ACTIONS = {"AIR": "A1", "SAND": "A7", "FETT": "A7", "PUMP": "A10"}
@@ -93,6 +94,9 @@ def finding_from_event(event_id: int, draft: WasteEventDraft, plant: PlantConfig
         action, level = RULE_ACTIONS[draft.rule_code]
         if draft.rule_code == "W-HOLD":
             params = {"hold_target_min": draft.evidence["target_min"]}
+        elif draft.rule_code == "W-PF":
+            # The repair ends event E6 on the incomer (scenario key "A12:INC").
+            target = draft.channel
     else:
         return None
     # During learning nobody changes the process, so every finding is for information.

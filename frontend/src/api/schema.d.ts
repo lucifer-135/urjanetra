@@ -148,6 +148,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/energy/demand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Demand Summary
+         * @description The incomer's power factor and highest 15-minute kVA, over the range and day by day.
+         */
+        get: operations["demand_summary_api_energy_demand_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/heats": {
         parameters: {
             query?: never;
@@ -878,6 +898,20 @@ export interface components {
              */
             name: string;
         };
+        /** DemandDayInfo */
+        DemandDayInfo: {
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            /** Power Factor */
+            power_factor: number | null;
+            /** Max Kva */
+            max_kva: number | null;
+            /** Max Kva Ts */
+            max_kva_ts: number | null;
+        };
         /**
          * DemandResponseInfo
          * @description A DISCOM's request to keep the plant's load under a limit for some hours of the day.
@@ -893,6 +927,30 @@ export interface components {
             limit_kw: number;
             /** Reason */
             reason: string;
+        };
+        /**
+         * DemandSummaryInfo
+         * @description The incomer's power factor and highest 15-minute kVA demand over a range.
+         */
+        DemandSummaryInfo: {
+            /** From Ts */
+            from_ts: number;
+            /** To Ts */
+            to_ts: number;
+            /** Power Factor */
+            power_factor: number | null;
+            /** Max Kva */
+            max_kva: number | null;
+            /** Max Kva Ts */
+            max_kva_ts: number | null;
+            /** Target Kva */
+            target_kva: number;
+            /** Alert Power Factor */
+            alert_power_factor: number;
+            /** Demand Charge Inr Per Kva Month */
+            demand_charge_inr_per_kva_month: number;
+            /** Days */
+            days: components["schemas"]["DemandDayInfo"][];
         };
         /** DoneRequest */
         DoneRequest: {
@@ -2023,6 +2081,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EnergySeriesResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    demand_summary_api_energy_demand_get: {
+        parameters: {
+            query: {
+                from: number;
+                to: number;
+                as_of?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemandSummaryInfo"];
                 };
             };
             /** @description Not Found */

@@ -5,6 +5,7 @@
 
 names:
   PLANT: the plant
+  INC: main incomer
   AIR: compressor
   SAND: sand plant
   FETT: fettling section
@@ -38,6 +39,7 @@ actions:
   A9: switch off the shed lighting in daylight hours
   A10: repair the motor or pump in the next planned stop
   A11: go back to the earlier setting
+  A12: repair the power factor correction (APFC) panel
 
 templates:
   basic_alarm_info: |-
@@ -59,6 +61,11 @@ templates:
     Reply 1 when done, 2 if you cannot do it now, 3 if you need help.
   machine_health_warning: |-
     {machine}: health score {score} ({state}). Vibration is {vib_mm_s} mm/s; the warning level is {warn_mm_s} mm/s. Please plan a check in the next scheduled shutdown.
+  power_factor_for_approval: |-
+    The power factor at the {machine} has fallen to {power_factor}; the APFC panel normally holds it at {target_power_factor}. Its capacitors are probably not switching in. The kW are unchanged, but a kVAh bill rises by about {inr_per_day} per day, and the kVA maximum demand rises too. UrjaNetra recommends: {action}.
+    Reply 1 to approve, 2 to reject, 3 to decide later.
+  demand_warning: |-
+    Demand warning: in the 15 minutes to {block_end}, the plant's demand is heading for {projected_kva} kVA, above the target of {target_kva} kVA. The month's highest 15 minutes set the demand charge, so this would add about {extra_charge_inr} to this month's bill. If you can, please delay starting the next melt until {block_end}.
   guardrail_drift: |-
     Quality check: the rejection rate has risen to {reject_rate_pct} over the last {days} working days (usual level {usual_reject_rate_pct}). Savings for these days will not be counted. UrjaNetra recommends: {action}.
     Reply 1 to approve, 2 to reject, 3 to decide later.

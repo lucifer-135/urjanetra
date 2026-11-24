@@ -6,6 +6,7 @@ import pytest
 import yaml
 from sqlalchemy import Connection, select
 
+from urjanetra.analytics.rules import WasteEventDraft, store_events
 from urjanetra.domain.time import day_start_ts
 from urjanetra.runtime.story import SeedReport
 from urjanetra.store.db import make_engine
@@ -130,6 +131,69 @@ def test_guardrail_drift_goes_to_the_supervisor_and_the_owner(
         select(alert.c.recipient_role).where(alert.c.type == "guardrail_drift").order_by(alert.c.id)
     ).scalars()
     assert list(roles) == ["supervisor", "owner"]
+
+
+def test_an_apfc_repair_request_states_the_power_factor(
+    conn: Connection, propose: Callable[..., int]
+) -> None:
+    repair = Finding(
+        action_code="A12",
+        target="INC",
+        source_type="waste_event",
+        source_id=1,
+        params={},
+        expected_kwh_per_day=0.0,
+        expected_inr_per_day=5400.0,
+        evidence={"power_factor": 0.886, "target_power_factor": 0.99},
+    )
+    propose(repair)
+
+    send_alerts(conn, DAY_40 + HOUR)
+
+    (body,) = conn.execute(
+        select(alert.c.body).where(alert.c.type == "power_factor_for_approval")
+    ).scalars()
+    assert "main incomer has fallen to 0.89" in body
+    assert "₹5,400 per day" in body
+    assert "Reply 1 to approve" in body
+
+
+def demand_event(detected_ts: int) -> WasteEventDraft:
+    block_start = detected_ts - detected_ts % (15 * 60)
+    return WasteEventDraft(
+        rule_code="W-KVA",
+        channel="INC",
+        start_ts=block_start,
+        detected_ts=detected_ts,
+        end_ts=block_start + 15 * 60,
+        kwh_per_day=0.0,
+        inr_per_day=0.0,
+        confidence="high",
+        evidence={
+            "projected_kva": 1061.0,
+            "target_kva": 1000.0,
+            "kw": 950.0,
+            "kvar": 470.0,
+            "extra_charge_inr": 24_400.0,
+        },
+    )
+
+
+def test_demand_warnings_go_out_at_most_once_an_hour(conn: Connection) -> None:
+    ten = day_start_ts(88) + 10 * HOUR
+    store_events(conn, [demand_event(ten + 7 * 60), demand_event(ten + 22 * 60)])
+
+    send_alerts(conn, ten + HOUR)
+
+    rows = conn.execute(
+        select(alert.c.recipient_role, alert.c.body).where(alert.c.type == "demand_warning")
+    ).all()
+    assert [row.recipient_role for row in rows] == ["supervisor", "operator"]
+    english = rows[0].body
+    assert "in the 15 minutes to 10:15" in english
+    assert "1,061 kVA" in english and "₹24,400" in english
+    # The furnace operator reads Hindi.
+    assert "माँग की चेतावनी" in rows[1].body
 
 
 def test_reply_reject_needs_reason(conn: Connection, propose: Callable[..., int]) -> None:

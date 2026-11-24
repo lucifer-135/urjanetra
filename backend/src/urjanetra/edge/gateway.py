@@ -38,6 +38,10 @@ class Meter(Protocol):
         """The two registers holding total active power; raises `MeterReadError`."""
         ...
 
+    def read_reactive_registers(self) -> Sequence[int]:
+        """The two registers holding total reactive power; raises `MeterReadError`."""
+        ...
+
 
 class Publisher(Protocol):
     def publish(self, payload: bytes) -> None:
@@ -165,7 +169,20 @@ def _read(meter: Meter, ts: int) -> PowerReading | None:
     if not math.isfinite(kw) or kw < 0:
         logger.warning("Ignored %s reading %r kW at %d", meter.channel, kw, ts)
         return None
-    return PowerReading(meter.channel, ts, kw)
+    return PowerReading(meter.channel, ts, kw, _read_kvar(meter, ts))
+
+
+def _read_kvar(meter: Meter, ts: int) -> float | None:
+    """The meter's reactive power, or None (logged): the active power is still worth keeping."""
+    try:
+        kvar = decode_float32(meter.read_reactive_registers())
+    except MeterReadError as error:
+        logger.warning("No %s reactive power at %d: %s", meter.channel, ts, error)
+        return None
+    if not math.isfinite(kvar):
+        logger.warning("Ignored %s reactive power %r kVAr at %d", meter.channel, kvar, ts)
+        return None
+    return kvar
 
 
 def run_gateway(

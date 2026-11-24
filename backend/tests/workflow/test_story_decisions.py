@@ -64,6 +64,8 @@ def test_story_decisions(full_seed: SeedReport) -> None:
         (83, "A11", "A3", "approved"),
         (83, "A11", "A3", "in_effect"),
         (83, "A3", None, "reverted"),
+        (88, "A12", "INC", "approved"),
+        (89, "A12", "INC", "in_effect"),
     ]
     for step in expected:
         assert step in made, step

@@ -4,6 +4,7 @@ import type {
   CarbonReportDto,
   ChapterDto,
   ConstraintReportDto,
+  DemandSummaryDto,
   HeatDto,
   KpiSummaryDto,
   MachineHealthDto,
@@ -131,6 +132,34 @@ export const WEEK_KPIS: KpiSummaryDto = {
   kg_co2: 15_200,
   reject_rate: 0.039,
   peak_share: 0.04,
+};
+
+// Day 88 with the APFC panel failed from 09:30: 14:15 is the day's highest block.
+export const DEMAND_FAULT_DAY: DemandSummaryDto = {
+  from_ts: DAY_START,
+  to_ts: DAY_START + 86_400,
+  power_factor: 0.906,
+  max_kva: 1061,
+  max_kva_ts: at(14 * 60 + 15),
+  target_kva: 1000,
+  alert_power_factor: 0.95,
+  demand_charge_inr_per_kva_month: 400,
+  days: [{ date: "2026-03-11", power_factor: 0.906, max_kva: 1061, max_kva_ts: at(14 * 60 + 15) }],
+};
+
+export const DEMAND_HEALTHY_WEEK: DemandSummaryDto = {
+  from_ts: DAY_START - 6 * 86_400,
+  to_ts: DAY_START + 86_400,
+  power_factor: 0.99,
+  max_kva: 968,
+  max_kva_ts: at(11 * 60),
+  target_kva: 1000,
+  alert_power_factor: 0.95,
+  demand_charge_inr_per_kva_month: 400,
+  days: [
+    { date: "2026-03-10", power_factor: 0.99, max_kva: 950, max_kva_ts: at(-13 * 60) },
+    { date: "2026-03-11", power_factor: 0.99, max_kva: 968, max_kva_ts: at(11 * 60) },
+  ],
 };
 
 export const MV_DAY: MvDayDto = {

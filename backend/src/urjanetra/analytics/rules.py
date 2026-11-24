@@ -9,6 +9,10 @@ Daily rules run at midnight once the references exist (from day 29) and look bac
 7 days: W-HOLD, W-LID, W-PART, W-PEAK, W-IDLE (idle running between batches), W-PUMP and
 W-LIGHT. A daily rule whose condition no longer holds closes its open event.
 
+Two power rules also run after every window from day 1, because they need no learned
+reference: W-PF (the incomer's power factor too low) and W-KVA (a 15-minute block heading above
+the maximum demand target).
+
 An event's kWh and â‚¹ per day are the expected saving per working day of acting on it.
 """
 
@@ -22,6 +26,7 @@ import numpy.typing as npt
 from sqlalchemy import Connection, insert, select, update
 
 from urjanetra.domain.config import PlantConfig, TariffConfig
+from urjanetra.domain.power import BLOCK_MINUTES, power_factor, projected_block_kva
 from urjanetra.domain.tariff import TariffSlot, day_segments, price_inr_per_kwh
 from urjanetra.domain.time import (
     day_index,
@@ -61,7 +66,16 @@ NIGHT_START_MIN, NIGHT_END_MIN = 22 * 60, 5 * 60
 # A heat is tapped at most this long after it starts, so its holding minutes are in range.
 HEAT_MAX_SECONDS = 4 * 3600
 
+# W-PF judges the incomer's power factor over the last hour's loaded minutes, which needs at
+# least half an hour of them: a lightly loaded plant's power factor says little about the panel.
+PF_LOOKBACK_MIN = 60
+PF_MIN_LOADED_MIN = 30
+PF_LOADED_KW = 200.0
+# W-KVA projects a 15-minute block's demand from its fifth minute on.
+KVA_MIN_BLOCK_MIN = 5
+
 MINUTE = 60
+BLOCK_SECONDS = BLOCK_MINUTES * MINUTE
 DAY_SECONDS = 86_400
 OFF_KW = 1.0
 
@@ -168,6 +182,7 @@ def evaluate_rules(
     calendar = _Calendar(plant)
     prices = _Prices(tariff)
     drafts = _basic_alarms(conn, refs, plant, calendar, prices, start_ts, end_ts)
+    drafts += _power_rules(conn, plant, prices, start_ts, end_ts)
     if refs is None:
         return drafts
 
@@ -406,6 +421,135 @@ def _air_leak(
             "production_kw": production_kw,
             "demand_kw": demand_kw,
         },
+    )
+
+
+@dataclass(frozen=True)
+class _IncomerPower:
+    ts: IntArray
+    kw: FloatArray
+    kvar: FloatArray
+
+
+def _power_rules(
+    conn: Connection, plant: PlantConfig, prices: _Prices, start_ts: int, end_ts: int
+) -> list[WasteEventDraft]:
+    """W-KVA warnings for the window's 15-minute blocks, and W-PF for the last loaded hour."""
+    drafts = _demand_warnings(conn, plant, start_ts, end_ts)
+    low_power_factor = _low_power_factor(conn, plant, prices, end_ts)
+    if isinstance(low_power_factor, WasteEventDraft):
+        drafts.append(low_power_factor)
+    elif low_power_factor is None:
+        closing = _close_open_event(conn, "W-PF", "INC", end_ts)
+        if closing is not None:
+            drafts.append(closing)
+    return drafts
+
+
+def _low_power_factor(
+    conn: Connection, plant: PlantConfig, prices: _Prices, end_ts: int
+) -> WasteEventDraft | None | _NotEvaluated:
+    """W-PF: the incomer's power factor over the loaded minutes of the last hour is too low.
+
+    Nothing is wasted in kWh, so the event's saving is in rupees: the extra kVAh that a kVAh
+    tariff bills for the last day's energy, compared with the APFC panel's target.
+    """
+    settings = plant.power
+    incomer = _incomer_power(conn, end_ts - PF_LOOKBACK_MIN * MINUTE, end_ts)
+    loaded = incomer.kw > PF_LOADED_KW
+    if int(loaded.sum()) < PF_MIN_LOADED_MIN:
+        return _NOT_EVALUATED
+    pf = power_factor(float(incomer.kw[loaded].sum()), float(incomer.kvar[loaded].sum()))
+    if pf >= settings.alert_power_factor:
+        return None
+    day_kwh = float(_minutes(conn, "INC", end_ts - DAY_SECONDS, end_ts).kw.sum()) / 60
+    extra_kvah = day_kwh * (1 / pf - 1 / settings.apfc_target_power_factor)
+    return WasteEventDraft(
+        rule_code="W-PF",
+        channel="INC",
+        start_ts=int(incomer.ts[loaded][0]),
+        detected_ts=end_ts,
+        end_ts=None,
+        kwh_per_day=0.0,
+        inr_per_day=extra_kvah * prices.mean_price(incomer.ts[loaded]),
+        confidence="high",
+        evidence={
+            "power_factor": pf,
+            "target_power_factor": settings.apfc_target_power_factor,
+            "extra_kvah_per_day": extra_kvah,
+            "loaded_minutes": int(loaded.sum()),
+        },
+    )
+
+
+def _demand_warnings(
+    conn: Connection, plant: PlantConfig, start_ts: int, end_ts: int
+) -> list[WasteEventDraft]:
+    """W-KVA: a 15-minute block heading above the maximum demand target, found before it ends.
+
+    From the block's fifth minute, the demand is projected as if the latest minute's load
+    carried on to the end of the block. Fewer minutes give a projection that one short burst
+    can swing. The warning also needs the present load to be above the target, because only
+    then does cutting load now keep the block down.
+    """
+    settings = plant.power
+    first_block = start_ts - start_ts % BLOCK_SECONDS
+    incomer = _incomer_power(conn, first_block, end_ts)
+    kva = np.hypot(incomer.kw, incomer.kvar)
+    drafts = []
+    for block_start in range(first_block, end_ts, BLOCK_SECONDS):
+        in_block = (incomer.ts >= block_start) & (incomer.ts < block_start + BLOCK_SECONDS)
+        block_ts, block_kva = incomer.ts[in_block], kva[in_block]
+        for i in range(KVA_MIN_BLOCK_MIN - 1, len(block_kva)):
+            projected = projected_block_kva(block_kva[: i + 1].tolist())
+            if (
+                projected <= settings.max_demand_target_kva
+                or block_kva[i] <= settings.max_demand_target_kva
+            ):
+                continue
+            block_end = block_start + BLOCK_SECONDS
+            minute = int(np.flatnonzero(in_block)[i])
+            drafts.append(
+                WasteEventDraft(
+                    rule_code="W-KVA",
+                    channel="INC",
+                    start_ts=block_start,
+                    detected_ts=int(block_ts[i]) + MINUTE,
+                    end_ts=block_end if block_end <= end_ts else None,
+                    kwh_per_day=0.0,
+                    inr_per_day=0.0,
+                    confidence="high",
+                    evidence={
+                        "projected_kva": projected,
+                        "target_kva": settings.max_demand_target_kva,
+                        "kw": float(incomer.kw[minute]),
+                        "kvar": float(incomer.kvar[minute]),
+                        "extra_charge_inr": (projected - settings.max_demand_target_kva)
+                        * settings.demand_charge_inr_per_kva_month,
+                    },
+                )
+            )
+            break
+    return drafts
+
+
+def _incomer_power(conn: Connection, start_ts: int, end_ts: int) -> _IncomerPower:
+    """The incomer's minutes in [start_ts, end_ts) that report reactive power."""
+    channel_id = select(channel.c.id).where(channel.c.code == "INC").scalar_subquery()
+    rows = conn.execute(
+        select(reading_1min.c.ts, reading_1min.c.kw, reading_1min.c.kvar)
+        .where(
+            reading_1min.c.channel_id == channel_id,
+            reading_1min.c.ts >= start_ts,
+            reading_1min.c.ts < end_ts,
+            reading_1min.c.kvar.is_not(None),
+        )
+        .order_by(reading_1min.c.ts)
+    ).all()
+    return _IncomerPower(
+        ts=np.array([row.ts for row in rows], dtype=np.int64),
+        kw=np.array([row.kw for row in rows], dtype=np.float64),
+        kvar=np.array([row.kvar for row in rows], dtype=np.float64),
     )
 
 

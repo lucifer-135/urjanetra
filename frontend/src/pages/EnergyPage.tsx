@@ -16,6 +16,7 @@ import {
   type LoadSeries,
 } from "../charts/options/loadStack";
 import { SERIES_COLORS } from "../charts/theme";
+import { PowerFactorDemand } from "../components/PowerFactorDemand";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { TodayStrip } from "../components/TodayStrip";
 import { tariffSegments } from "../lib/dayStrip";
@@ -26,7 +27,8 @@ const DAY_SECONDS = 86_400;
 // The story's first day (domain/time.py SIM_DAY_1).
 const FIRST_DATE = "2026-01-05";
 
-/** Where the energy went: the day strip, power by load group and a table of the groups. */
+/** Where the energy went: the day strip, power by load group, a table of the groups, and the
+ * incomer's power factor and maximum demand. */
 export function EnergyPage() {
   const simQuery = useSim();
   const plantQuery = usePlant();
@@ -50,8 +52,14 @@ export function EnergyPage() {
         query: { from: fromTs, to: toTs, channels, as_of: sim?.now_ts },
       }),
   });
+  const demand = useQuery({
+    ...clockQuery(sim, "energy-demand", range?.date, range?.span),
+    enabled: sim !== undefined && range !== null,
+    queryFn: () =>
+      apiGet("/api/energy/demand", { query: { from: fromTs, to: toTs, as_of: sim?.now_ts } }),
+  });
 
-  const error = simQuery.error ?? plantQuery.error ?? series.error;
+  const error = simQuery.error ?? plantQuery.error ?? series.error ?? demand.error;
   if (error !== null) return <LoadError error={error} />;
   if (sim === undefined || plant === undefined || range === null) return <Loading />;
 
@@ -74,6 +82,7 @@ export function EnergyPage() {
       ) : (
         <Loads response={series.data} plant={plant} sim={sim} range={range} />
       )}
+      {demand.data !== undefined && <PowerFactorDemand summary={demand.data} />}
     </div>
   );
 }

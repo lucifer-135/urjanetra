@@ -14,6 +14,7 @@ from urjanetra.edge.outbox import Outbox
 
 MINUTE = 60
 POWER_ADDRESS = 3059
+REACTIVE_ADDRESS = 3067
 CLOCK_ADDRESS = 1836
 # Day 2 (Tuesday 6 January 2026) is a working day; its morning break runs 10:00-10:30.
 BREAK_START = day_start_ts(2) + 10 * 3600
@@ -44,6 +45,9 @@ class SilentMeter:
     def read_power_registers(self) -> Sequence[int]:
         raise MeterReadError("The PUMP meter did not answer.")
 
+    def read_reactive_registers(self) -> Sequence[int]:
+        raise MeterReadError("The PUMP meter did not answer.")
+
 
 @dataclass
 class Rig:
@@ -56,10 +60,16 @@ class Rig:
 
 @pytest.fixture
 def rig(tmp_path: Path) -> Iterator[Rig]:
-    air = EmulatedMeter("AIR", 5023, POWER_ADDRESS, CLOCK_ADDRESS)
-    sand = EmulatedMeter("SAND", 5024, POWER_ADDRESS, CLOCK_ADDRESS)
+    air = EmulatedMeter(
+        "AIR", 5023, POWER_ADDRESS, CLOCK_ADDRESS, reactive_address=REACTIVE_ADDRESS
+    )
+    sand = EmulatedMeter(
+        "SAND", 5024, POWER_ADDRESS, CLOCK_ADDRESS, reactive_address=REACTIVE_ADDRESS
+    )
     air.set_kw(22.0)
+    air.set_kvar(15.0)
     sand.set_kw(15.0)
+    sand.set_kvar(10.0)
     outbox = Outbox(tmp_path / "outbox.sqlite")
     broker = FakeBroker(outbox)
     alarms = LocalAlarms(load_plant_config())
@@ -83,6 +93,7 @@ def test_poll_reads_every_meter_into_one_batch(rig: Rig) -> None:
     readings = decode_batch(item.payload).readings
     assert [(r.channel, r.ts) for r in readings] == [("AIR", AFTER_BREAK), ("SAND", AFTER_BREAK)]
     assert [r.kw for r in readings] == pytest.approx([22.0, 15.0], abs=1e-5)
+    assert [r.kvar for r in readings] == pytest.approx([15.0, 10.0], abs=1e-5)
 
 
 def test_outbox_keeps_on_failure(rig: Rig) -> None:

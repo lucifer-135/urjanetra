@@ -1,7 +1,7 @@
 """Emulated Modbus TCP power meters, and the gateway's reader for a meter (ARCHITECTURE.md 6.2).
 
-Each emulated meter serves its total active power and its clock on its own TCP port, at the
-addresses in `config/meter_map.yaml`. The plant process writes new values every simulated minute.
+Each emulated meter serves its total active and reactive power and its clock on its own TCP port,
+at the addresses in `config/meter_map.yaml`. The plant process writes new values every simulated minute.
 """
 
 import asyncio
@@ -23,18 +23,30 @@ class MeterReadError(Exception):
 
 class EmulatedMeter:
     def __init__(
-        self, channel: str, port: int, power_address: int, clock_address: int, unit_id: int = 1
+        self,
+        channel: str,
+        port: int,
+        power_address: int,
+        clock_address: int,
+        unit_id: int = 1,
+        *,
+        reactive_address: int,
     ) -> None:
         self.channel = channel
         self.port = port
         self._power_address = power_address
+        self._reactive_address = reactive_address
         self._clock_address = clock_address
         self._unit_id = unit_id
         self._power = list(encode_float32(0.0))
+        self._reactive = list(encode_float32(0.0))
         self._clock = list(encode_uint32(0))
 
     def set_kw(self, kw: float) -> None:
         self._power = list(encode_float32(kw))
+
+    def set_kvar(self, kvar: float) -> None:
+        self._reactive = list(encode_float32(kvar))
 
     def set_clock(self, ts: int) -> None:
         """Show the Unix time of the minute that the power value belongs to."""
@@ -43,6 +55,9 @@ class EmulatedMeter:
     def read_power_registers(self) -> list[int]:
         """The registers a Modbus client would read, for a gateway in the same process."""
         return list(self._power)
+
+    def read_reactive_registers(self) -> list[int]:
+        return list(self._reactive)
 
     def read_clock(self) -> int:
         return decode_uint32(self._clock)
@@ -57,6 +72,12 @@ class EmulatedMeter:
                 ),
                 SimData(
                     address=self._power_address,
+                    values=0.0,
+                    datatype=DataType.FLOAT32,
+                    readonly=True,
+                ),
+                SimData(
+                    address=self._reactive_address,
                     values=0.0,
                     datatype=DataType.FLOAT32,
                     readonly=True,
@@ -78,6 +99,7 @@ class EmulatedMeter:
         for value_address, value in (
             (self._clock_address, self._clock),
             (self._power_address, self._power),
+            (self._reactive_address, self._reactive),
         ):
             offset = value_address - start_address
             current_registers[offset : offset + 2] = value
@@ -92,6 +114,7 @@ def emulated_meters(meter_map: MeterMapConfig) -> list[EmulatedMeter]:
             meter_map.active_power_kw_address,
             meter_map.clock_address,
             meter_map.unit_id,
+            reactive_address=meter_map.reactive_power_kvar_address,
         )
         for meter in meter_map.meters
     ]
@@ -119,9 +142,12 @@ class ModbusTcpMeter:
         clock_address: int,
         unit_id: int = 1,
         timeout_s: float = 2.0,
+        *,
+        reactive_address: int,
     ) -> None:
         self.channel = channel
         self._power_address = power_address
+        self._reactive_address = reactive_address
         self._clock_address = clock_address
         self._unit_id = unit_id
         # No retries within a poll: a meter that misses a minute is left out of that minute.
@@ -129,6 +155,9 @@ class ModbusTcpMeter:
 
     def read_power_registers(self) -> list[int]:
         return self._read_two(self._power_address)
+
+    def read_reactive_registers(self) -> list[int]:
+        return self._read_two(self._reactive_address)
 
     def read_clock(self) -> int:
         return decode_uint32(self._read_two(self._clock_address))
@@ -157,6 +186,7 @@ def tcp_meters(meter_map: MeterMapConfig, host: str) -> list[ModbusTcpMeter]:
             meter_map.active_power_kw_address,
             meter_map.clock_address,
             meter_map.unit_id,
+            reactive_address=meter_map.reactive_power_kvar_address,
         )
         for meter in meter_map.meters
     ]

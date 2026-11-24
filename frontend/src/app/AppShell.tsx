@@ -50,7 +50,9 @@ function TopBar() {
   const liveState = sim.isError ? "offline" : now?.mode === "live" ? "live" : "story";
 
   return (
-    <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:flex-nowrap md:px-8 print:hidden">
+    // One row needs about 840 px, and the screen rail can take 248 px of a tablet's width, so
+    // the header wraps until xl, where the row fits beside the expanded rail.
+    <header className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-2 border-b border-rule px-4 py-2 md:px-8 xl:flex-nowrap print:hidden">
       <div className="min-w-40 flex-1">
         <p className="truncate font-display text-base font-semibold">
           {plant.data?.name ?? <span className="inline-block h-4 w-36 rounded-chip shimmer" />}
@@ -74,8 +76,8 @@ function TopBar() {
         </p>
       </div>
       {now !== undefined && plant.data !== undefined && (
-        // On phones the ribbon takes its own row under the plant name.
-        <div className="order-last basis-full md:order-none md:basis-auto print:hidden">
+        // Below xl the ribbon takes its own row under the plant name.
+        <div className="order-last basis-full xl:order-none xl:basis-auto print:hidden">
           <TariffRibbon
             segments={tariffSegments(plant.data.tariff_segments)}
             nowMin={(now.now_ts - plantMidnight(now.date)) / 60}

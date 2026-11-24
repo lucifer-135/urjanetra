@@ -1,3 +1,4 @@
+import * as Dialog from "@radix-ui/react-dialog";
 import { useQuery } from "@tanstack/react-query";
 import {
   Activity,
@@ -10,9 +11,10 @@ import {
   Lightbulb,
   PiggyBank,
   Wallet,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useNavigate } from "react-router";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
@@ -82,13 +84,7 @@ export function HomePage() {
           changes that save money, and checks each saving before it counts.
         </p>
         <div className="mt-6 flex flex-wrap gap-3">
-          <a
-            href="#start"
-            className="inline-flex min-h-11 items-center gap-2 rounded-control bg-field px-5 font-medium text-paper hover:bg-forest"
-          >
-            Choose where to start
-            <ArrowRight aria-hidden size={18} />
-          </a>
+          <StartDialog />
           <a
             href="#how"
             className="inline-flex min-h-11 items-center rounded-control border border-rule bg-paper px-5 font-medium text-forest hover:border-lichen hover:bg-mist"
@@ -260,10 +256,46 @@ function BigNumber({ children }: { children: ReactNode }) {
   return <p className="font-display text-[36px] leading-10 font-semibold">{children}</p>;
 }
 
-/** Three doors, one per role: each sets the role and opens that person's first screen. */
+/** "Choose where to start": the three doors float over the dimmed page, so the reader does not
+ * lose their place. Esc, the close button or a click on the dimmed page closes it. */
+function StartDialog() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger className="inline-flex min-h-11 items-center gap-2 rounded-control bg-field px-5 font-medium text-paper hover:bg-forest">
+        Choose where to start
+        <ArrowRight aria-hidden size={18} />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/60 backdrop-blur-sm data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 max-h-[92vh] w-[min(92vw,1040px)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto p-1 focus:outline-none data-[state=closed]:animate-dialog-out data-[state=open]:animate-dialog-in">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <Dialog.Title className="font-display text-[24px] leading-8 font-semibold text-paper md:text-[28px] md:leading-9">
+                Where would you like to start?
+              </Dialog.Title>
+              <Dialog.Description className="mt-1 text-paper/85">
+                You can change who you are viewing as at any time, at the top.
+              </Dialog.Description>
+            </div>
+            <Dialog.Close
+              aria-label="Close"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-paper hover:bg-paper/15"
+            >
+              <X aria-hidden size={22} />
+            </Dialog.Close>
+          </div>
+          <div className="mt-5">
+            <RoleChoices onChoose={() => setOpen(false)} elevated />
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/** The same three doors at the end of the page, for a reader who scrolls down. */
 function StartByRole() {
-  const { setRole } = useRole();
-  const navigate = useNavigate();
   return (
     <section id="start" aria-labelledby="start-title" className="scroll-mt-24">
       <h2 id="start-title" className="font-display text-[24px] leading-8 font-semibold">
@@ -272,36 +304,55 @@ function StartByRole() {
       <p className="mt-1 text-lichen">
         You can change who you are viewing as at any time, at the top.
       </p>
-      <ul className="mt-4 grid gap-4 md:grid-cols-3 md:gap-6">
-        {STARTS.map((start) => (
-          <li key={start.role}>
-            <button
-              type="button"
-              onClick={() => {
-                setRole(start.role);
-                void navigate(start.to);
-              }}
-              className="group flex h-full w-full flex-col rounded-panel border border-rule bg-paper p-5 text-left shadow-card transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:border-lichen/40 hover:shadow-card-hover active:scale-100 md:p-6"
-            >
-              <start.icon aria-hidden size={28} className="text-field" />
-              <span className="mt-3 font-display text-[21px] leading-7 font-semibold">
-                {start.title}
-              </span>
-              <span className="mt-1 flex-1 text-lichen">{start.text}</span>
-              <span
-                aria-hidden
-                className="mt-4 flex items-center gap-1 text-sm font-medium text-field"
-              >
-                Start here
-                <ArrowRight
-                  size={16}
-                  className="transition-[translate] group-hover:translate-x-0.5"
-                />
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="mt-4">
+        <RoleChoices />
+      </div>
     </section>
+  );
+}
+
+/** Three doors, one per role: each sets the role and opens that person's first screen. */
+function RoleChoices({
+  onChoose,
+  elevated = false,
+}: {
+  onChoose?: () => void;
+  /** Floating over the dimmed page, the cards need a stronger shadow to stand out. */
+  elevated?: boolean;
+}) {
+  const { setRole } = useRole();
+  const navigate = useNavigate();
+  return (
+    <ul className="grid gap-4 md:grid-cols-3 md:gap-6">
+      {STARTS.map((start) => (
+        <li key={start.role}>
+          <button
+            type="button"
+            onClick={() => {
+              setRole(start.role);
+              onChoose?.();
+              void navigate(start.to);
+            }}
+            className={`group flex h-full w-full flex-col rounded-panel border border-rule bg-paper p-5 text-left transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:border-lichen/40 hover:shadow-card-hover active:scale-100 md:p-6 ${elevated ? "shadow-overlay" : "shadow-card"}`}
+          >
+            <start.icon aria-hidden size={28} className="text-field" />
+            <span className="mt-3 font-display text-[21px] leading-7 font-semibold">
+              {start.title}
+            </span>
+            <span className="mt-1 flex-1 text-lichen">{start.text}</span>
+            <span
+              aria-hidden
+              className="mt-4 flex items-center gap-1 text-sm font-medium text-field"
+            >
+              Start here
+              <ArrowRight
+                size={16}
+                className="transition-[translate] group-hover:translate-x-0.5"
+              />
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

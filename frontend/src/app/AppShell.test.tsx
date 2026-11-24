@@ -158,6 +158,26 @@ describe("AppShell", () => {
     expect(screen.queryByRole("navigation", { name: "Breadcrumb" })).toBeNull();
   });
 
+  it("opens the role choices over the page from Choose where to start", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(await screen.findByRole("button", { name: /Choose where to start/ }));
+    const choices = screen.getByRole("dialog", { name: "Where would you like to start?" });
+    expect(within(choices).getAllByRole("button", { name: /^I am/ })).toHaveLength(3);
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).toBeNull();
+
+    await user.click(screen.getByRole("button", { name: /Choose where to start/ }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: /I am the supervisor/ }),
+    );
+    expect(screen.queryByRole("dialog")).toBeNull();
+    const trail = await screen.findByRole("navigation", { name: "Breadcrumb" });
+    expect(within(trail).getByText("Approvals")).toHaveAttribute("aria-current", "page");
+  });
+
   it("shows where a page sits and what it is for", async () => {
     renderShell("/reports/savings");
 

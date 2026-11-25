@@ -8,12 +8,20 @@ describe("PowerFactorDemand", () => {
   it("warns when the power factor is low and a block passed the demand target", () => {
     render(<PowerFactorDemand summary={DEMAND_FAULT_DAY} />);
 
-    expect(screen.getByText("0.91")).toBeInTheDocument();
+    // 0.906 rounds down, so the figure never reads higher than the real power factor.
+    expect(screen.getByText("0.90")).toBeInTheDocument();
     expect(screen.getByText("1,061 kVA")).toBeInTheDocument();
     expect(screen.getByText(/below 0.95/)).toBeInTheDocument();
     // 61 kVA above the target at ₹400 per kVA.
     expect(screen.getByText(/adds about ₹24,400 to the month's bill/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("never shows the alert level itself for a power factor just below it", () => {
+    render(<PowerFactorDemand summary={{ ...DEMAND_FAULT_DAY, power_factor: 0.9496 }} />);
+
+    expect(screen.getByText("0.94")).toBeInTheDocument();
+    expect(screen.getByText(/below 0.95/)).toBeInTheDocument();
   });
 
   it("explains power factor and kVA where their figures are", () => {

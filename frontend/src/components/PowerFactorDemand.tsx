@@ -9,8 +9,10 @@ function formatKva(value: number): string {
   return `${kva.format(value)} kVA`;
 }
 
+// Rounded down: rounding to the nearest would show 0.946 as "0.95", the alert level itself, beside
+// a warning that the power factor was below 0.95. The small epsilon keeps 0.95 itself at 0.95.
 function formatPowerFactor(value: number | null): string {
-  return value === null ? "Not reported" : value.toFixed(2);
+  return value === null ? "Not reported" : (Math.floor(value * 100 + 1e-9) / 100).toFixed(2);
 }
 
 /** The incomer's power factor and highest 15-minute kVA demand, which set part of the bill. */

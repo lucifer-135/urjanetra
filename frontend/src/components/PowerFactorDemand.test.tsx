@@ -1,5 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { GLOSSARY } from "../lib/glossary";
 import { DEMAND_FAULT_DAY, DEMAND_HEALTHY_WEEK } from "../test/fixtures";
 import { PowerFactorDemand } from "./PowerFactorDemand";
 
@@ -13,6 +14,17 @@ describe("PowerFactorDemand", () => {
     // 61 kVA above the target at ₹400 per kVA.
     expect(screen.getByText(/adds about ₹24,400 to the month's bill/)).toBeInTheDocument();
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("explains power factor and kVA where their figures are", () => {
+    render(<PowerFactorDemand summary={DEMAND_FAULT_DAY} />);
+
+    expect(screen.getByRole("button", { name: "Power factor" })).toHaveAccessibleDescription(
+      GLOSSARY.powerFactor,
+    );
+    expect(
+      screen.getByRole("button", { name: "Highest 15-minute demand" }),
+    ).toHaveAccessibleDescription(GLOSSARY.kva);
   });
 
   it("lists each day of a week that stayed within its limits", () => {

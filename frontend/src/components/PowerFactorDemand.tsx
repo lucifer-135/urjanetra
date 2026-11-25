@@ -1,5 +1,7 @@
 import type { DemandSummaryDto } from "../api/types";
 import { formatInr, formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
+import { type GlossaryName } from "../lib/glossary";
+import { Term } from "./Term";
 
 const kva = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
 
@@ -49,9 +51,13 @@ function Figures({
   const lowPowerFactor =
     summary.power_factor !== null && summary.power_factor < summary.alert_power_factor;
   const aboveTarget = maxKva > summary.target_kva;
-  const figures = [
-    { label: "Power factor", value: formatPowerFactor(summary.power_factor) },
-    { label: "Highest 15-minute demand", value: formatKva(maxKva) },
+  const figures: { label: string; value: string; term?: GlossaryName }[] = [
+    {
+      label: "Power factor",
+      value: formatPowerFactor(summary.power_factor),
+      term: "powerFactor",
+    },
+    { label: "Highest 15-minute demand", value: formatKva(maxKva), term: "kva" },
     { label: "Maximum demand target", value: formatKva(summary.target_kva) },
   ];
   return (
@@ -59,7 +65,13 @@ function Figures({
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3">
         {figures.map((figure) => (
           <div key={figure.label}>
-            <dt className="text-sm text-lichen">{figure.label}</dt>
+            <dt className="text-sm text-lichen">
+              {figure.term === undefined ? (
+                figure.label
+              ) : (
+                <Term name={figure.term}>{figure.label}</Term>
+              )}
+            </dt>
             <dd className="font-display text-[24px] leading-8 font-semibold">{figure.value}</dd>
           </div>
         ))}

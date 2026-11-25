@@ -84,6 +84,12 @@ describe("OverviewPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("₹3,40,000")).toBeInTheDocument();
     expect(screen.getByText("Guardrails: Holds")).toBeInTheDocument();
+    const words = screen.getByRole("group", { name: "What these words mean" });
+    expect(
+      within(words)
+        .getAllByRole("button")
+        .map((term) => term.textContent),
+    ).toEqual(["kWh per tonne", "adjusted baseline", "guardrails"]);
     // MV_DAY saves ₹7,500 on energy and ₹3,000 on the tariff.
     expect(screen.getByText("₹10,500 on the last verified day.")).toBeInTheDocument();
   });

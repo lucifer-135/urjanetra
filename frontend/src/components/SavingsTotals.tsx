@@ -1,6 +1,7 @@
 import type { MvSummaryDto } from "../api/types";
 import { formatInrCompact, formatKwh } from "../lib/format";
 import { ProvenanceChip } from "./ProvenanceChip";
+import { Term } from "./Term";
 
 export type SavingsTotalsValues = Pick<
   MvSummaryDto,
@@ -37,8 +38,10 @@ export function SavingsTotals({ summary }: { summary: SavingsTotalsValues }) {
       </dl>
       <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-lichen">
         <ProvenanceChip kind="verified" />
-        Only days that passed the guardrails are counted. {summary.counted_days} of{" "}
-        {summary.verified_days} verified days count so far.
+        <span>
+          Only days that passed the <Term name="guardrails">guardrails</Term> are counted.{" "}
+          {summary.counted_days} of {summary.verified_days} verified days count so far.
+        </span>
       </p>
     </section>
   );

@@ -15,6 +15,7 @@ import {
 import { ConstraintChecklist } from "./ConstraintChecklist";
 import { EventHistory } from "./EventHistory";
 import { LiveModeOffer } from "./LiveModeOffer";
+import { Term } from "./Term";
 
 type RecommendationDetailProps = {
   detail: RecommendationDetailDto;
@@ -97,8 +98,8 @@ export function RecommendationDetail({
         <p>{expectedEffect(detail)}</p>
         {detail.approval_level !== "inform" && (
           <p className="text-sm text-lichen">
-            After the change, the guardrails check output and rejects for 3 working days before any
-            saving is counted.
+            After the change, the <Term name="guardrails">guardrails</Term> check output and rejects
+            for 3 working days before any saving is counted.
           </p>
         )}
       </section>

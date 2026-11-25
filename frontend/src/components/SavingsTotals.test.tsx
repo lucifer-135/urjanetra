@@ -12,8 +12,10 @@ describe("SavingsTotals", () => {
     expect(screen.getByText("₹1.2 lakh")).toBeInTheDocument();
     expect(screen.getByText("21.8 t")).toBeInTheDocument();
     expect(screen.getByText("Verified in simulation")).toBeInTheDocument();
-    expect(
-      screen.getByText("Only days that passed the guardrails are counted.", { exact: false }),
-    ).toBeInTheDocument();
+    // "guardrails" is a button that carries its explanation, so the sentence spans elements.
+    const guardrails = screen.getByRole("button", { name: "guardrails" });
+    expect(guardrails.closest("p")).toHaveTextContent(
+      /Only days that passed the guardrails.* are counted\./,
+    );
   });
 });

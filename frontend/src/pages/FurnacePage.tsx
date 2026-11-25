@@ -12,6 +12,7 @@ import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
 import { PanelSkeleton } from "../components/Skeleton";
 import { SortableHeader } from "../components/SortableHeader";
 import { useTableSort } from "../lib/sort";
+import { Term } from "../components/Term";
 
 const DAY_SECONDS = 86_400;
 const FIRST_DATE = "2026-01-05";
@@ -93,8 +94,8 @@ function Heats({ heats }: { heats: HeatDto[] }) {
           <HeatTable heats={heats} highlight />
         </div>
         <p className="mt-2 text-sm text-lichen">
-          kWh per tonne of liquid metal, compared with the {FURNACE_NORM_KWH_PER_T} kWh per tonne
-          norm for induction furnaces. Simulated.
+          <Term name="sec">kWh per tonne of liquid metal</Term>, compared with the{" "}
+          {FURNACE_NORM_KWH_PER_T} kWh per tonne norm for induction furnaces. Simulated.
         </p>
       </section>
       <ScrapAndTapping heats={heats} />

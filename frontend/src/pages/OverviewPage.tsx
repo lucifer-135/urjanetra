@@ -18,6 +18,7 @@ import { machineHealthSummary } from "../lib/machines";
 import { savingTrend, savingTrendSentence } from "../lib/savingTrend";
 import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
 import { Skeleton } from "../components/Skeleton";
+import { Term } from "../components/Term";
 
 // The deck's projected plant SEC after the low-cost measures (928 to 830 kWh/t).
 const PLANT_SEC_TARGET = 830;
@@ -108,6 +109,12 @@ export function OverviewPage() {
     <div className="space-y-6">
       <h1 className="sr-only">Overview</h1>
       <SummarySentence text={summarySentence(summary)} />
+      {/* The tiles below are links and cannot hold the explanations, so they sit here. */}
+      <p role="group" aria-label="What these words mean" className="-mt-3 text-sm text-lichen">
+        What these words mean: <Term name="sec">kWh per tonne</Term>,{" "}
+        <Term name="adjustedBaseline">adjusted baseline</Term> and{" "}
+        <Term name="guardrails">guardrails</Term>.
+      </p>
       <div className="grid grid-cols-1 gap-4 md:gap-6 lg:grid-cols-3">
         <SavingPanel summary={mvSummary.data} days={mvDays.data} guardrail={summary.guardrail} />
         <BentoCard

@@ -159,7 +159,13 @@ describe("AppShell", () => {
     renderShell("/", {
       "/api/recommendations": [],
       "/api/alerts": [
-        { id: 1, reply_kind: "operator", reply_code: null, sent_ts: SIM.now_ts - 600 },
+        {
+          id: 1,
+          recipient_role: "supervisor",
+          reply_kind: "approval",
+          reply_code: null,
+          sent_ts: SIM.now_ts - 600,
+        },
       ],
     });
 
@@ -269,6 +275,25 @@ describe("AppShell", () => {
 
     expect(within(navigation).getByRole("link", { name: /^Approvals/ })).not.toHaveAccessibleName(
       /\d+ waiting/,
+    );
+  });
+
+  it("counts on Alerts only the messages that wait for the viewer's own reply", async () => {
+    const forSupervisor = {
+      id: 1,
+      recipient_role: "supervisor",
+      reply_kind: "approval",
+      reply_code: null,
+      sent_ts: SIM.now_ts - 600,
+    };
+    renderShell("/", { "/api/recommendations": [], "/api/alerts": [forSupervisor] });
+    const navigation = screen.getByRole("navigation", { name: "Screens" });
+    await within(navigation).findByRole("link", { name: /^Alerts.*1 waiting for a reply/ });
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Viewing as" }), "operator");
+
+    expect(within(navigation).getByRole("link", { name: /^Alerts/ })).not.toHaveAccessibleName(
+      /waiting for a reply/,
     );
   });
 

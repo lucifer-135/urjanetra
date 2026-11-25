@@ -36,3 +36,18 @@ export function replyText(alert: AlertDto): string {
   if (alert.reply_code === null) return "No reply yet";
   return `${alert.reply_code} ${REPLY_LABELS[alert.reply_kind][alert.reply_code]}`;
 }
+
+// Older unanswered alerts are history, not work: the menu badge and the
+// operator's task list count only the last day's.
+const REPLY_WINDOW_S = 24 * 60 * 60;
+
+export function awaitsReply(
+  alert: { reply_kind: string; reply_code: string | null; sent_ts: number },
+  nowTs: number,
+): boolean {
+  return (
+    alert.reply_kind !== "none" &&
+    alert.reply_code === null &&
+    nowTs - alert.sent_ts <= REPLY_WINDOW_S
+  );
+}

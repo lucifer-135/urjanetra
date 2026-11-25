@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { awaitsReply, pageGuide } from "./Navigation";
+import { awaitsReply } from "../lib/alerts";
+import { pageGuide } from "./Navigation";
 
 const NOW = 1_000_000;
 const HOUR = 3600;

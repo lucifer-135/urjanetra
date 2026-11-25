@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
+import { awaitsReply } from "../lib/alerts";
 import { useRole } from "./role";
 import { HOME, REPORTS, roleScreens, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
 
@@ -35,22 +36,11 @@ function useWaitingCounts(): Record<string, number> {
     "/alerts":
       sim === undefined
         ? 0
-        : (alerts.data ?? []).filter((alert) => awaitsReply(alert, sim.now_ts)).length,
+        : // A message waits on the person it was sent to, not on whoever is viewing.
+          (alerts.data ?? []).filter(
+            (alert) => alert.recipient_role === role && awaitsReply(alert, sim.now_ts),
+          ).length,
   };
-}
-
-// Older unanswered alerts are history, not work: the badge counts only the last day's.
-const REPLY_WINDOW_S = 24 * 60 * 60;
-
-export function awaitsReply(
-  alert: { reply_kind: string; reply_code: string | null; sent_ts: number },
-  nowTs: number,
-): boolean {
-  return (
-    alert.reply_kind !== "none" &&
-    alert.reply_code === null &&
-    nowTs - alert.sent_ts <= REPLY_WINDOW_S
-  );
 }
 
 function badgeWords(path: string, count: number): string {

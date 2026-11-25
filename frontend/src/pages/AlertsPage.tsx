@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { AlertDto } from "../api/types";
-import { useRole } from "../app/role";
+import { ROLE_NAMES, useRole, type Role } from "../app/role";
 import { ChatPreview } from "../components/ChatPreview";
+import { OperatorTasks } from "../components/OperatorTasks";
 import { alertTypeName, LANGUAGE_NAMES, replyText } from "../lib/alerts";
 import { formatPlantDate, formatPlantTime } from "../lib/format";
 import { SortableHeader } from "../components/SortableHeader";
@@ -44,18 +46,24 @@ export function AlertsPage() {
           className="mt-6 h-[780px] max-w-[390px] rounded-device shimmer"
         />
       ) : (
-        <div className="mt-6 grid gap-8 lg:grid-cols-[390px_minmax(0,1fr)]">
-          {/* Keyed by role, so another role's phone opens in that person's own language. */}
-          <ChatPreview key={role} sim={sim} role={role} plantName={plant.data?.name ?? ""} />
-          <AlertLog alerts={log.data} />
-        </div>
+        <>
+          {role === "operator" && <OperatorTasks sim={sim} />}
+          <div className="mt-6 grid gap-8 lg:grid-cols-[390px_minmax(0,1fr)]">
+            {/* Keyed by role, so another role's phone opens in that person's own language. */}
+            <ChatPreview key={role} sim={sim} role={role} plantName={plant.data?.name ?? ""} />
+            <AlertLog alerts={log.data} role={role} />
+          </div>
+        </>
       )}
     </div>
   );
 }
 
-function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
-  const { rows, sort, toggle } = useTableSort(alerts ?? [], {
+function AlertLog({ alerts, role }: { alerts: AlertDto[] | undefined; role: Role }) {
+  // The viewer's own messages first; everyone's are one tick away.
+  const [everyone, setEveryone] = useState(false);
+  const shown = (alerts ?? []).filter((alert) => everyone || alert.recipient_role === role);
+  const { rows, sort, toggle } = useTableSort(shown, {
     time: (alert) => alert.sent_ts,
     type: (alert) => alertTypeName(alert.alert_type),
     recipient: (alert) => roleName(alert.recipient_role),
@@ -68,15 +76,32 @@ function AlertLog({ alerts }: { alerts: AlertDto[] | undefined }) {
       <h2 id="alert-log" className="font-display text-[21px] leading-7 font-semibold">
         Alert log
       </h2>
-      <p className="mt-1 text-sm text-lichen">Every message sent so far, newest first.</p>
+      <p className="mt-1 text-sm text-lichen">
+        {everyone
+          ? "Every message sent so far, newest first."
+          : `Messages sent to the ${ROLE_NAMES[role]}, newest first.`}
+      </p>
+      <label className="mt-2 flex min-h-11 w-fit cursor-pointer items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={everyone}
+          onChange={(event) => setEveryone(event.target.checked)}
+          className="size-4 accent-forest"
+        />
+        Show messages to everyone
+      </label>
       {alerts === undefined ? (
         <div
           aria-busy="true"
           aria-label="Loading the alert log"
           className="mt-3 h-96 rounded-panel shimmer"
         />
-      ) : alerts.length === 0 ? (
-        <p className="mt-3 max-w-[72ch] text-lichen">No alerts have been sent yet.</p>
+      ) : shown.length === 0 ? (
+        <p className="mt-3 max-w-[72ch] text-lichen">
+          {everyone
+            ? "No alerts have been sent yet."
+            : `No messages have been sent to the ${ROLE_NAMES[role]} yet.`}
+        </p>
       ) : (
         <div
           // Focusable, so the log scrolls with the keyboard too.

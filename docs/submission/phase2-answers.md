@@ -72,7 +72,7 @@ To do: export the updated deck as a PDF of at most 15 slides, with the results a
 
 ## Screenshots or photos of the prototype (Zip file)
 
-To do: zip the folder [`screenshots/`](screenshots) as `UrjaNetra_screenshots.zip`, after retaking the screenshots from the hosted demo with `npm run screenshots` in `frontend/`.
+Upload `docs/submission/UrjaNetra_screenshots.zip`: the 20 images in [`screenshots/`](screenshots), taken from the hosted demo on 25 November 2026. The zip is not in git; rebuild it from that folder if it is missing. `npm run screenshots` in `frontend/` retakes the images.
 
 ## The problem today, with numbers or evidence where possible
 

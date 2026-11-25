@@ -4,8 +4,8 @@
  *   npm run screenshots -- [demo URL] [output folder]
  *
  * The demo's state is shared by everyone who opens it, so the script resets it before and after.
- * Screenshot 9 needs a real reply, which only Live mode allows; it is taken last, before the
- * final reset.
+ * Screenshots 9, 14 and 16 need Live mode, because 9 and 14 show a real reply; they are taken
+ * last, before the final reset.
  *
  * The "Simulated data" notice scrolls with the page, so a screen whose subject is below the fold
  * is taken in a taller window instead of scrolled (`showAll`).
@@ -127,6 +127,31 @@ const storyShots: Shot[] = [
     mobile: true,
   },
   { file: "15-home-day66.png", day: 66, time: "10:30", path: "/", role: "supervisor" },
+  // The APFC panel fails at 09:30 on day 88; the power factor panel sits below the charts.
+  {
+    file: "17-energy-power-factor-day88.png",
+    day: 88,
+    time: "18:00",
+    path: "/energy",
+    role: "supervisor",
+    showAll: (page) =>
+      page.getByRole("heading", { name: "Power factor and maximum demand" }).locator(".."),
+  },
+  { file: "18-upgrades-day112.png", day: 112, time: "23:45", path: "/upgrades", role: "owner" },
+  {
+    file: "19-carbon-report-day112.png",
+    day: 112,
+    time: "23:45",
+    path: "/reports/carbon",
+    role: "owner",
+  },
+  {
+    file: "20-loan-pack-day112.png",
+    day: 112,
+    time: "23:45",
+    path: "/reports/adeetie",
+    role: "owner",
+  },
 ];
 
 // The operator's sand-plant alert arrives at 06:10 on day 49 and is answered with "1 Done".
@@ -137,6 +162,12 @@ const replyShot: Shot = {
   path: "/alerts",
   role: "operator",
   showAll: (page) => page.locator("figure").first(),
+};
+// The same moment before the reply: the operator's open task, in Hindi, with its buttons.
+const tasksShot: Shot = {
+  ...replyShot,
+  file: "16-alerts-operator-tasks-day49.png",
+  showAll: (page) => page.getByRole("region", { name: "Your tasks" }),
 };
 const mobileReplyShot: Shot = {
   ...replyShot,
@@ -206,8 +237,13 @@ async function main(): Promise<void> {
 
     await post(control, "/api/sim/seek", { day: replyShot.day, time: replyShot.time });
     await post(control, "/api/sim/mode", { mode: "live" });
+    await capture(await open(browser, tasksShot), tasksShot);
     const replying = await open(browser, replyShot);
-    await replying.getByRole("button", { name: "1 Done" }).click();
+    // The task list and the conversation both offer "1 Done"; either sends the same reply.
+    await replying
+      .getByRole("region", { name: "Your tasks" })
+      .getByRole("button", { name: "1 Done" })
+      .click();
     await expect(replying.getByRole("button", { name: "1 Done" })).toHaveCount(0, {
       timeout: 60_000,
     });

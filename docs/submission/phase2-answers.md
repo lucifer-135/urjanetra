@@ -68,7 +68,7 @@ To do: make the repository public before submitting.
 
 ## Presentation deck upload (PDF, max 15 slides)
 
-To do: export the updated deck as a PDF of at most 15 slides, with the results above (11.38% below the adjusted baseline, 1.34% error of the verified saving).
+Upload `UrjaNetra_Phase2_Deck.pdf` from the project folder: 14 slides, with the working prototype (slide 9) and its results in simulation (slide 11). The deck and its PowerPoint source are kept out of git.
 
 ## Screenshots or photos of the prototype (Zip file)
 

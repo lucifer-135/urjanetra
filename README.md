@@ -8,6 +8,38 @@ UrjaNetra is an AI energy co-pilot for Indian SME factories. It measures energy 
 
 **Live demo:** https://urjanetra.onrender.com (on a free host: the first visit after 15 quiet minutes takes about a minute to wake the server).
 
+## What it does
+
+UrjaNetra runs a sense, think, act and verify loop on a simulated induction foundry that makes about 240 tonnes of liquid metal a month with two 650 kW furnaces. The story covers 16 weeks: four weeks of learning, then twelve weeks of improvement.
+
+- It measures energy for each machine every minute and works out energy per tonne of liquid metal for the plant and the furnaces. A baseline model learned in the first four weeks adjusts for tonnes melted, alloy mix, working hours, moulding and weather.
+- It finds waste and faults: machines left running, compressed-air leaks, long furnace holding, and a falling power factor. A motor-health score warns before a bearing reaches its vibration alarm level.
+- It plans the next day's furnace heats into cheaper Time-of-Day hours with a solver, inside the crew, mould-store and demand limits. The same plan can be compared under Odisha's and Jammu and Kashmir's tariff hours, and it keeps under a utility's demand-response limit when one is requested.
+- It watches the power factor and the 15-minute maximum demand in kVA, and warns before a block passes the demand target.
+- It records each heat's scrap grade and how far the metal was heated above its tapping temperature.
+- It checks every change against hard limits and waits for the supervisor, who approves, rejects with a reason, or decides later. Operators get work instructions on WhatsApp in Hindi and reply 1, 2 or 3.
+- It counts a saving only on days when output and rejects hold. If rejects rise after a change, the savings for those days are not counted and UrjaNetra proposes a revert.
+- It prints three reports: a month of verified savings, a carbon report with kg of CO2 per tonne of good castings for each product, and an energy-efficiency loan pack for the Bureau of Energy Efficiency's ADEETIE scheme.
+- It prices equipment upgrades and rooftop solar with a battery from the plant's own meter data. The prices are team assumptions for a first look.
+
+The dashboard has a menu for each role. The owner starts with Overview, Savings and Upgrades, the supervisor with Approvals, Melting plan and Energy, and the operator with Alerts, Furnace and Machines. A tap on a technical word, such as "adjusted baseline", explains it in plain words.
+
+## Results in simulation
+
+`urjanetra eval` measures seven targets on the 16-week story against a counterfactual run of the same plant without any changes. All seven are met. The full report is in [`docs/results/results.md`](docs/results/results.md).
+
+| Target | Result |
+|---|---|
+| Baseline accuracy on held-out days | 2.36% CV(RMSE), target at most 10% |
+| False alerts in weeks 5 to 16 | 0.17 a week, target at most 1 |
+| Warning before a motor's alarm level | 16 days, target at least 7 |
+| Furnace energy in peak hours on planned days | 4.42%, target at most 12% |
+| Error of the verified saving | 1.34%, target within 5% |
+| Quality guardrail | Drifts after 3 working days, target within 5 |
+| Energy per tonne in weeks 13 to 16 | 11.38% below the adjusted baseline, target at least 10% |
+
+These are simulation results. No figure comes from a real plant.
+
 ## Repository layout
 
 | Path | Contents |
@@ -16,7 +48,7 @@ UrjaNetra is an AI energy co-pilot for Indian SME factories. It measures energy 
 | `frontend/` | React, TypeScript and Vite dashboard |
 | `deploy/` | Container for the hosted demo, Hugging Face Space card, and the Docker Compose edge demo |
 | `render.yaml` | Render Blueprint that runs the hosted demo |
-| `docs/` | Evaluation results and submission guides |
+| `docs/` | Evaluation results, architecture diagrams, screenshots and submission guides |
 | `.github/workflows/ci.yml` | Lint, type checks, tests and build on every push |
 
 ## Run locally
@@ -69,7 +101,7 @@ The same seed always gives the same story on the same platform; only the measure
 docker run --rm -v "$PWD/docs/results:/out" urjanetra /opt/venv/bin/urjanetra eval --data /app/data --out /out
 ```
 
-The 14 submission screenshots in [`docs/submission/screenshots/`](docs/submission/screenshots) come from the hosted demo, taken with Playwright. The script resets the shared demo before and after, and replies to one alert in Live mode in between. Install its browser once, then run it in `frontend/`:
+The submission screenshots in [`docs/submission/screenshots/`](docs/submission/screenshots) come from the hosted demo, taken with Playwright. The script resets the shared demo before and after, and replies to one alert in Live mode in between. Install its browser once, then run it in `frontend/`:
 
 ```bash
 npx playwright install chromium
@@ -79,7 +111,7 @@ npx playwright install chromium
 npm run screenshots
 ```
 
-`deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Docker Spaces need a Hugging Face PRO account or an organisation plan.
+`deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Hugging Face asks for a PRO account or an organisation plan to host a Docker Space, so the team hosts the demo on Render.
 
 ## WhatsApp alerts (optional)
 

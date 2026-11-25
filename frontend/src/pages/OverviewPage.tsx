@@ -246,9 +246,13 @@ function SavingPanel({
         </p>
       ) : (
         <>
-          <p className="font-display text-[36px] leading-10 font-semibold md:text-[48px] md:leading-[52px]">
-            <CountUp value={saving} format={formatInr} />
-          </p>
+          {/* The tile is a third of the row on wide screens, so the figure's size follows the
+              tile's width, not the window's; a lakh or crore figure then never runs past it. */}
+          <div className="@container">
+            <p className="font-display text-[36px] leading-10 font-semibold @xs:text-[48px] @xs:leading-[52px]">
+              <CountUp value={saving} format={formatInr} />
+            </p>
+          </div>
           <div className="mt-2">
             <ProvenanceChip kind="verified" />
           </div>

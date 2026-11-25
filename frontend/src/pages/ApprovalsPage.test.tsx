@@ -235,4 +235,52 @@ describe("ApprovalsPage", () => {
     expect(await screen.findByRole("button", { name: "Approve" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Try it in Live mode" })).toBeEnabled();
   });
+
+  it("lists what happens after an approval, step by step", async () => {
+    renderApprovals();
+
+    const steps = await screen.findByRole("list", { name: "If you approve" });
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((step) => step.textContent),
+    ).toEqual([
+      "The operator gets the instruction on WhatsApp, in Hindi.",
+      "The change takes effect when the operator replies 1 Done.",
+      "For the next 3 working days, the guardrails check output and rejects.",
+      "After that, the saving counts in Savings on each day the guardrails hold.",
+    ]);
+  });
+
+  it("says a melting plan takes effect at once and is not checked by the guardrails", async () => {
+    renderApprovals({
+      detail: recommendationDetail({ action_code: "A6", source_type: "schedule_plan" }),
+    });
+
+    const steps = await screen.findByRole("list", { name: "If you approve" });
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((step) => step.textContent),
+    ).toEqual([
+      "The plan takes effect at once, and the furnaces follow it.",
+      "Melting plans are routine, so the guardrails do not check them.",
+    ]);
+  });
+
+  it("gives the time until a machine's alarm level in weeks too", async () => {
+    renderApprovals({
+      detail: recommendationDetail({ action_code: "A10", evidence: { days_to_alarm: 69 } }),
+    });
+
+    expect(await screen.findByText("Time until the alarm level")).toBeInTheDocument();
+    expect(screen.getByText("69 days, about 10 weeks")).toBeInTheDocument();
+  });
+
+  it("leaves out the saving step for a change that saves no energy", async () => {
+    renderApprovals({ detail: recommendationDetail({ expected_kwh_per_day: 0 }) });
+
+    const steps = await screen.findByRole("list", { name: "If you approve" });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+  });
 });

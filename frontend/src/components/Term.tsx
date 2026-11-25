@@ -58,9 +58,13 @@ export function Term({ name, children }: { name: GlossaryName; children: ReactNo
       >
         {children}
       </button>
-      <span id={descriptionId} hidden>
-        {GLOSSARY[name]}
-      </span>
+      {/* Kept outside the sentence, so the sentence's own text stays as written. */}
+      {createPortal(
+        <span id={descriptionId} hidden>
+          {GLOSSARY[name]}
+        </span>,
+        document.body,
+      )}
       {anchor !== null &&
         createPortal(
           <span

@@ -58,6 +58,11 @@ const minutes = (value: number) => `${Math.round(value)} minutes`;
 const kw = (value: number) => `${Math.round(value)} kW`;
 const tonnes = (value: number) => `${value.toFixed(2)} t`;
 const count = (value: number) => String(Math.round(value));
+// "69 days" alone is hard to picture; two weeks and more also read in weeks.
+const daysAndWeeks = (value: number) => {
+  const days = Math.round(value);
+  return days < 14 ? `${days} days` : `${days} days, about ${Math.round(days / 7)} weeks`;
+};
 
 // The evidence a rule or model attaches, in the order shown. Internal values (scores, slot
 // counts, timestamps) are left out.
@@ -94,7 +99,7 @@ const EVIDENCE: Record<string, Measure> = {
   night_kw: { label: "Lighting load at night", format: kw },
   health_score: { label: "Health score", format: count },
   vib_median_mm_s: { label: "Vibration (median)", format: (value) => `${value.toFixed(1)} mm/s` },
-  days_to_alarm: { label: "Days to the alarm level", format: count },
+  days_to_alarm: { label: "Time until the alarm level", format: daysAndWeeks },
   reject_rate: { label: "Rejection rate", format: formatPct },
   reject_reference: { label: "Usual rejection rate", format: formatPct },
   output_ratio: { label: "Output against plan", format: formatPct },

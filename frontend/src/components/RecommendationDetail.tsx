@@ -96,13 +96,11 @@ export function RecommendationDetail({
 
       <section>
         <p>{expectedEffect(detail)}</p>
-        {detail.approval_level !== "inform" && (
-          <p className="text-sm text-lichen">
-            After the change, the <Term name="guardrails">guardrails</Term> check output and rejects
-            for 3 working days before any saving is counted.
-          </p>
-        )}
       </section>
+
+      {detail.status === "proposed" && detail.approval_level !== "inform" && (
+        <ApprovalSteps detail={detail} role={role} />
+      )}
 
       <section>
         <h3 className="mb-2 font-medium">Limits checked</h3>
@@ -132,6 +130,41 @@ export function RecommendationDetail({
         <EventHistory events={detail.history} />
       </section>
     </article>
+  );
+}
+
+// The daily melting plan: it takes effect on approval, and the guardrails do not check it.
+const MELTING_PLAN = "A6";
+
+/** What an approval sets off, in order, so the supervisor knows what follows a click. */
+function ApprovalSteps({ detail, role }: { detail: RecommendationDetailDto; role: Role }) {
+  const guardrails = <Term name="guardrails">guardrails</Term>;
+  const steps =
+    detail.action_code === MELTING_PLAN
+      ? [
+          <>The plan takes effect at once, and the furnaces follow it.</>,
+          <>Melting plans are routine, so the {guardrails} do not check them.</>,
+        ]
+      : [
+          <>The operator gets the instruction on WhatsApp, in Hindi.</>,
+          <>The change takes effect when the operator replies 1 Done.</>,
+          <>For the next 3 working days, the {guardrails} check output and rejects.</>,
+          // A change with no energy saving says so above; the step would only repeat it.
+          ...(detail.expected_kwh_per_day > 0
+            ? [<>After that, the saving counts in Savings on each day the {guardrails} hold.</>]
+            : []),
+        ];
+  return (
+    <section>
+      <h3 id="approval-steps" className="font-medium">
+        {role === "supervisor" ? "If you approve" : "If the supervisor approves"}
+      </h3>
+      <ol aria-labelledby="approval-steps" className="mt-1 list-decimal space-y-1 pl-5 text-sm">
+        {steps.map((step, index) => (
+          <li key={index}>{step}</li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

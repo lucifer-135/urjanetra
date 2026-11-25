@@ -66,6 +66,12 @@ afterEach(() => {
   window.localStorage.clear();
 });
 
+function linkPaths(container: HTMLElement): (string | null)[] {
+  return within(container)
+    .getAllByRole("link")
+    .map((link) => link.getAttribute("href"));
+}
+
 // An element that the print: variant hides, or one inside it.
 const PRINT_HIDDEN = '[class~="print:hidden"]';
 
@@ -82,22 +88,18 @@ describe("AppShell", () => {
     expect(screen.getByText("Simulated data.").closest(PRINT_HIDDEN)).toBeNull();
   });
 
-  it("lists Home, then the screens in their See, Decide and Results groups, with hints", () => {
+  it("lists Home, the supervisor's own screens, then the rest in See, Decide and Results", () => {
     renderShell();
 
     const navigation = screen.getByRole("navigation", { name: "Screens" });
-    const names = within(navigation)
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    // Icons only by default here: the test DOM has no screen width.
-    expect(names).toEqual([
+    expect(linkPaths(navigation)).toEqual([
       "/",
-      "/overview",
-      "/energy",
-      "/furnace",
-      "/machines",
       "/approvals",
       "/melting-plan",
+      "/energy",
+      "/overview",
+      "/furnace",
+      "/machines",
       "/upgrades",
       "/savings",
       "/alerts",
@@ -106,10 +108,65 @@ describe("AppShell", () => {
       within(navigation)
         .getAllByRole("heading")
         .map((heading) => heading.textContent),
-    ).toEqual(["See", "Decide", "Results"]);
+    ).toEqual(["For you", "See", "Decide", "Results"]);
     expect(within(navigation).getByRole("link", { name: /^Energy/ })).toHaveAccessibleDescription(
       "Where the plant's power goes, machine by machine.",
     );
+  });
+
+  it("puts the owner's own screens first in the menu", () => {
+    window.localStorage.setItem("urjanetra.role", "owner");
+    renderShell();
+
+    expect(linkPaths(screen.getByRole("navigation", { name: "Screens" }))).toEqual([
+      "/",
+      "/overview",
+      "/savings",
+      "/upgrades",
+      "/energy",
+      "/furnace",
+      "/machines",
+      "/approvals",
+      "/melting-plan",
+      "/alerts",
+    ]);
+  });
+
+  it("gives each role its own phone tabs and puts the other screens under More", async () => {
+    renderShell();
+    const phone = screen.getByRole("navigation", { name: "Screens on a phone" });
+    expect(linkPaths(phone)).toEqual(["/", "/approvals", "/melting-plan", "/energy"]);
+
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Viewing as" }), "operator");
+    expect(linkPaths(phone)).toEqual(["/", "/alerts", "/furnace", "/machines"]);
+
+    await userEvent.click(within(phone).getByRole("button", { name: "More" }));
+    expect(linkPaths(phone)).toEqual([
+      "/overview",
+      "/energy",
+      "/approvals",
+      "/melting-plan",
+      "/upgrades",
+      "/savings",
+      "/",
+      "/alerts",
+      "/furnace",
+      "/machines",
+    ]);
+  });
+
+  it("counts on More what waits on a screen that is not a tab", async () => {
+    renderShell("/", {
+      "/api/recommendations": [],
+      "/api/alerts": [
+        { id: 1, reply_kind: "operator", reply_code: null, sent_ts: SIM.now_ts - 600 },
+      ],
+    });
+
+    const phone = screen.getByRole("navigation", { name: "Screens on a phone" });
+    expect(
+      await within(phone).findByRole("button", { name: "More, 1 waiting" }),
+    ).toBeInTheDocument();
   });
 
   it("switches the menu between full details and icons only, and remembers the choice", async () => {

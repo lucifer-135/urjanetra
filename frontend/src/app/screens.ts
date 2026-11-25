@@ -11,6 +11,7 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
+import type { Role } from "./role";
 
 /** The menu groups, so a first-time visitor sees what each screen is for (DESIGN.md section 6). */
 export type ScreenGroup = "See" | "Decide" | "Results";
@@ -98,6 +99,21 @@ export const SCREENS: readonly Screen[] = [
     hint: "The WhatsApp messages each person receives, and their replies.",
   },
 ];
+
+/**
+ * The screens each person uses most, in order: first in the menu under "For you", and the phone
+ * tabs after Home. The others stay one tap away, under their groups or under More.
+ */
+export const ROLE_SCREENS: Record<Role, readonly string[]> = {
+  owner: ["/overview", "/savings", "/upgrades"],
+  supervisor: ["/approvals", "/melting-plan", "/energy"],
+  operator: ["/alerts", "/furnace", "/machines"],
+};
+
+/** A role's own screens, in the order of `ROLE_SCREENS`. */
+export function roleScreens(role: Role): Screen[] {
+  return ROLE_SCREENS[role].flatMap((path) => SCREENS.filter((screen) => screen.path === path));
+}
 
 /** The printable reports: reached from Savings, and listed in search and breadcrumbs. */
 export const REPORTS = [

@@ -6,11 +6,10 @@ import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
 import { useRole } from "./role";
-import { HOME, REPORTS, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
+import { HOME, REPORTS, roleScreens, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
 
-// On phones the tab bar holds Home and the owner's and operator's screens; the rest sit under
-// "More", with their hints (DESIGN.md section 6).
-const PHONE_TABS = ["/", "/approvals", "/savings", "/alerts"];
+// The heading of the role's own screens, at the top of the menu.
+const FOR_YOU = "For you";
 
 /**
  * How many things wait on Approvals and Alerts, for the menu badges. The queries share their keys
@@ -163,13 +162,23 @@ function RailItem({
 }
 
 /**
- * The desktop menu: Home, then the screens in three groups. The button at the top switches
- * between names with hints and icons only. Bottom padding keeps the last item above the demo
- * dock, which is fixed to the bottom of the window.
+ * The desktop menu: Home, the viewer's own screens under "For you", then the other screens in
+ * their three groups. The button at the top switches between names with hints and icons only.
+ * Bottom padding keeps the last item above the demo dock, which is fixed to the bottom of the
+ * window.
  */
 export function ScreenRail() {
   const counts = useWaitingCounts();
   const [expanded, setExpanded] = useRailExpanded();
+  const { role } = useRole();
+  const own = roleScreens(role);
+  const sections: { heading: string; screens: Screen[] }[] = [
+    { heading: FOR_YOU, screens: own },
+    ...SCREEN_GROUPS.map((group) => ({
+      heading: group,
+      screens: SCREENS.filter((screen) => screen.group === group && !own.includes(screen)),
+    })),
+  ].filter((section) => section.screens.length > 0);
   const pad = expanded ? "px-3" : "px-2";
   return (
     <nav
@@ -202,17 +211,17 @@ export function ScreenRail() {
       <ul className={`flex flex-col gap-1 ${pad}`}>
         <RailItem screen={HOME} count={0} expanded={expanded} />
       </ul>
-      {SCREEN_GROUPS.map((group) => (
-        <div key={group} className={`mt-3 ${pad}`}>
+      {sections.map(({ heading, screens }) => (
+        <div key={heading} className={`mt-3 ${pad}`}>
           <h2
             className={`mb-1 border-t border-paper/15 pt-3 text-xs font-semibold text-paper/70 ${
               expanded ? "px-3 text-left" : "text-center"
             }`}
           >
-            {group}
+            {heading}
           </h2>
           <ul className="flex flex-col gap-1">
-            {SCREENS.filter((screen) => screen.group === group).map((screen) => (
+            {screens.map((screen) => (
               <RailItem
                 key={screen.path}
                 screen={screen}
@@ -227,15 +236,18 @@ export function ScreenRail() {
   );
 }
 
-/** The phone menu: five tabs, and "More" opening the other screens with their hints. */
+/**
+ * The phone menu: Home and the viewer's own screens as tabs, and "More" opening the other
+ * screens with their hints. More counts what waits on the screens it holds.
+ */
 export function PhoneTabBar() {
   const [moreOpen, setMoreOpen] = useState(false);
   const counts = useWaitingCounts();
-  const all = [HOME, ...SCREENS];
-  const tabs = PHONE_TABS.map((path) => all.find((screen) => screen.path === path)).filter(
-    (screen) => screen !== undefined,
-  );
-  const more = SCREENS.filter((screen) => !PHONE_TABS.includes(screen.path));
+  const { role } = useRole();
+  const own = roleScreens(role);
+  const tabs: Omit<Screen, "group">[] = [HOME, ...own];
+  const more = SCREENS.filter((screen) => !own.includes(screen));
+  const waitingInMore = more.reduce((total, screen) => total + (counts[screen.path] ?? 0), 0);
 
   return (
     <nav
@@ -264,6 +276,7 @@ export function PhoneTabBar() {
           ))}
         </ul>
       )}
+      {/* Home, three screens of the role and More. */}
       <ul className="grid grid-cols-5">
         {tabs.map((screen) => {
           const count = counts[screen.path] ?? 0;
@@ -297,8 +310,14 @@ export function PhoneTabBar() {
             onClick={() => setMoreOpen((open) => !open)}
             className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs text-lichen hover:text-forest"
           >
-            <Ellipsis aria-hidden size={20} />
+            <span className="relative">
+              <Ellipsis aria-hidden size={20} />
+              {waitingInMore > 0 && (
+                <Badge count={waitingInMore} className="absolute -top-2 -right-3" />
+              )}
+            </span>
             More
+            {waitingInMore > 0 && <span className="sr-only">, {waitingInMore} waiting</span>}
           </button>
         </li>
       </ul>

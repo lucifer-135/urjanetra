@@ -63,9 +63,17 @@ UrjaNetra runs a sense, think, act and verify loop on a simulated induction foun
 
 Each role gets its own screens first. The owner starts with Overview, Savings and Upgrades, the supervisor with Approvals, Melting plan and Energy, and the operator with Alerts, Furnace and Machines. Tapping a technical word such as "adjusted baseline" explains it in plain words.
 
-| Approvals | Verified savings | Hindi alerts |
-|---|---|---|
-| ![A recommendation waiting for approval](docs/submission/screenshots/02-approvals-day29.png) | ![Savings against the adjusted baseline](docs/submission/screenshots/08-savings-day112.png) | ![Alerts in Hindi](docs/submission/screenshots/09-alerts-hindi-day49.png) |
+Approvals: each recommendation shows what was seen, what an approval sets off and which limits were checked.
+
+[![A recommendation waiting for approval](docs/images/approvals.png)](docs/submission/screenshots/02-approvals-day29.png)
+
+Verified savings: energy per day against the adjusted baseline, with the days that do not count marked.
+
+[![Savings against the adjusted baseline](docs/images/savings.png)](docs/submission/screenshots/08-savings-day112.png)
+
+Alerts in Hindi: what the operator receives, and the log of replies.
+
+[![Alerts in Hindi](docs/images/alerts-hindi.png)](docs/submission/screenshots/09-alerts-hindi-day49.png)
 
 ## Results in simulation
 

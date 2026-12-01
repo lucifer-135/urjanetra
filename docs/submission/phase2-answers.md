@@ -64,8 +64,6 @@ The free server sleeps when nobody is using it, so the first visit can take abou
 
 https://github.com/lucifer-135/urjanetra
 
-To do: make the repository public before submitting.
-
 ## Presentation deck upload (PDF, max 15 slides)
 
 Upload `UrjaNetra_Phase2_Deck.pdf` from the project folder: 14 slides, with the working prototype (slide 9) and its results in simulation (slide 11). The deck and its PowerPoint source are kept out of git.

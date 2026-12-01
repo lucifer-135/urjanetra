@@ -2,13 +2,37 @@
 
 UrjaNetra is an AI energy co-pilot for Indian SME factories. It measures energy for each machine and each tonne produced, finds waste and early motor faults, plans melting into cheaper tariff hours, asks a supervisor to approve each change, and counts a saving only when output and quality hold.
 
-<!--This repository holds the Phase 2 prototype for the Schneider Electric Yuva Yodha Energy Tech Hackathon 2026 (Challenge 04: Smart Manufacturing), built by team NOT_SOMEONE_IMPORTANT, IIT (ISM) Dhanbad.-->
-
 **All plant data in this prototype is simulated.** No data from a real factory is used.
 
 **Live demo:** https://urjanetra.onrender.com. It runs on a free host, so the first visit after 15 quiet minutes takes about a minute to wake the server.
 
 ![The Overview screen on day 66 of the simulated story](docs/submission/screenshots/01-overview-day66.png)
+
+## Contents
+
+- [The problem](#the-problem)
+- [Try the demo](#try-the-demo)
+- [What it does](#what-it-does)
+- [Results in simulation](#results-in-simulation)
+- [How it is built](#how-it-is-built)
+- [Security and privacy](#security-and-privacy)
+- [Limitations and next steps](#limitations-and-next-steps)
+- [Repository layout](#repository-layout)
+- [Run locally](#run-locally)
+- [Configuration](#configuration)
+- [REST API](#rest-api)
+- [Checks](#checks)
+- [Hosted demo](#hosted-demo)
+- [WhatsApp alerts](#whatsapp-alerts-optional)
+- [Edge demo](#edge-demo)
+- [Troubleshooting](#troubleshooting)
+- [Team](#team)
+
+## The problem
+
+Industry uses 35 to 40% of India's energy, and energy makes up 15 to 30% of production cost in energy-intensive small and medium factories (Challenge 04 brief). Motor-driven systems use about 70% of industrial electricity (Powerline). Sampled Indian foundries use 700 to 750 kWh per tonne against a norm of 620 (Indian Foundry Congress).
+
+Most of these plants have one utility meter and a monthly bill. They cannot see which machine wasted energy or what to fix first, and they cannot prove a saving to a lender. Owners also worry that saving energy will cost output or quality.
 
 ## Try the demo
 
@@ -73,6 +97,25 @@ These are simulation results. No figure comes from a real plant.
 
 No paid AI API is used. All models run inside the app.
 
+## Security and privacy
+
+- The prototype holds only simulated plant data. The one exception is the optional WhatsApp channel, which needs the phone numbers of the people who test it.
+- There is no sign-in. The role switcher changes the view and the allowed actions, but it is not access control. Anyone who can reach the demo can approve, reply or reset it.
+- WhatsApp webhook calls must carry a valid signature, checked in constant time. Only the numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from other numbers are ignored.
+- Secrets are read from environment variables. `.env` is not committed.
+- Workflow events are written to a hash-chained log, and `GET /api/audit/chain` checks that the chain is unbroken.
+- No paid AI API is used, so no plant data is sent to a model provider.
+
+## Limitations and next steps
+
+- Every result comes from a simulator that we wrote and calibrated to published figures. It shows that the software works, not what a real plant would save.
+- The meters are emulated. No hardware has been tested.
+- The plant, the upgrade prices, the demand target and the demand charge are team assumptions.
+- The demo is one process with one SQLite database and one shared state. It has no accounts and does not separate plants.
+- WhatsApp delivery has been tested in code, but a full test on a real phone is not complete.
+
+The next step is a pilot with five foundries in one cluster, planned for January to June 2027: a four-week baseline, then twelve weeks of live use with measurement and verification. The goal is at least 10% lower energy per tonne with output and rejects held.
+
 ## Repository layout
 
 | Path | Contents |
@@ -112,6 +155,40 @@ npm run dev
 The dashboard opens on http://localhost:5173 and sends `/api` calls to the backend on port 8000.
 
 Copy `.env.example` to `.env` when a task needs one of its settings. Never commit `.env`.
+
+## Configuration
+
+All settings are optional. Without them the demo runs with in-app alerts only.
+
+| Variable | What it sets | Default |
+|---|---|---|
+| `URJANETRA_DATA_DIR` | Folder with the story databases | `data` |
+| `URJANETRA_FRONTEND_DIST` | Built dashboard to serve at `/` | `frontend/dist` |
+| `URJANETRA_ALERT_CHANNEL` | `mock`, `whatsapp` or `kapso` | `mock` |
+| `MQTT_URL` | MQTT broker the edge gateway publishes to | not set |
+| `WHATSAPP_ACCESS_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | Meta's WhatsApp Cloud API | not set |
+| `KAPSO_API_KEY`, `KAPSO_PHONE_NUMBER_ID`, `KAPSO_WEBHOOK_SECRET` | Kapso | not set |
+| `ALERT_TEST_RECIPIENTS` | One phone number per role | empty |
+| `PORT` | Port of the hosted container | `7860` |
+
+The seed and scenario are options of `urjanetra seed` (`--seed`, `--scenario`).
+
+## REST API
+
+The full, interactive reference is at `/api/docs` on a running server. The main routes:
+
+| Route | Purpose |
+|---|---|
+| `GET /api/health` | Health check |
+| `GET /api/sim`, `POST /api/sim/seek`, `/mode`, `/step`, `/reset` | Story clock and mode |
+| `GET /api/kpis/summary`, `/api/energy/series`, `/api/energy/demand` | Energy figures |
+| `GET /api/machines`, `/api/heats`, `/api/events` | Machines, furnace heats and events |
+| `GET /api/recommendations`, `POST /api/recommendations/{rec_id}/decision`, `/done` | Recommendations and decisions |
+| `GET /api/alerts`, `POST /api/alerts/{alert_id}/reply` | Alerts and replies |
+| `GET /api/schedule/{plan_date}`, `POST /api/schedule/{plan_date}/optimise` | Melting plans |
+| `GET /api/mv/summary`, `/api/mv/days` | Verified savings |
+| `GET /api/carbon`, `/api/export/{report}.csv`, `/api/upgrades` | Reports and upgrades |
+| `GET /api/audit`, `/api/audit/chain` | Event log and its check |
 
 ## Checks
 
@@ -215,3 +292,18 @@ Only numbers in `ALERT_TEST_RECIPIENTS` receive messages, and messages from any 
 ## Edge demo
 
 `docker compose -f deploy/compose.yaml up -d` runs the edge path locally: emulated Modbus meters, the edge gateway with its outbox, the MQTT broker and the backend. [`docs/submission/edge-demo.md`](docs/submission/edge-demo.md) walks through cutting the gateway's link without losing data. The story is seeded into a Docker volume on the first start. After an update that changes the stored data, remove the old story with `docker compose -f deploy/compose.yaml down -v` before starting again.
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| The live demo is slow to open | The free server was asleep. Wait about a minute. |
+| Approve and reply buttons are disabled | The demo is in Story mode. Switch to Live. |
+| The demo is on an unexpected day or already decided | Someone else used the shared demo. Select "Reset demo". |
+| A local run shows slightly different melting plan figures | Windows and Linux builds of the CBC solver differ. See [Hosted demo](#hosted-demo). |
+| The local dashboard loads but shows no data | Seed the story and start the backend with `uv run urjanetra serve`. |
+| A WhatsApp message does not arrive | Send a message from that phone first. Delivery works only within 24 hours of it. |
+
+## Team
+
+Built by team NOT_SOMEONE_IMPORTANT, IIT (ISM) Dhanbad, for the Schneider Electric Yuva Yodha Energy Tech Hackathon 2026 (Challenge 04: Smart Manufacturing).

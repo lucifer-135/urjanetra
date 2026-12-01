@@ -1,37 +1,56 @@
 # UrjaNetra
 
-UrjaNetra is an AI energy co-pilot for Indian SME factories. It measures energy for each machine and each tonne produced, detects waste and early motor faults, plans melting into cheaper tariff hours, asks a supervisor to approve every change, and verifies each saving only when output and quality hold.
+UrjaNetra is an AI energy co-pilot for Indian SME factories. It measures energy for each machine and each tonne produced, finds waste and early motor faults, plans melting into cheaper tariff hours, asks a supervisor to approve each change, and counts a saving only when output and quality hold.
 
 <!--This repository holds the Phase 2 prototype for the Schneider Electric Yuva Yodha Energy Tech Hackathon 2026 (Challenge 04: Smart Manufacturing), built by team NOT_SOMEONE_IMPORTANT, IIT (ISM) Dhanbad.-->
 
 **All plant data in this prototype is simulated.** No data from a real factory is used.
 
-**Live demo:** https://urjanetra.onrender.com (on a free host: the first visit after 15 quiet minutes takes about a minute to wake the server).
+**Live demo:** https://urjanetra.onrender.com. It runs on a free host, so the first visit after 15 quiet minutes takes about a minute to wake the server.
+
+![The Overview screen on day 66 of the simulated story](docs/submission/screenshots/01-overview-day66.png)
+
+## Try the demo
+
+The demo opens on day 66 of a 16-week story, with one decision waiting for the supervisor.
+
+1. On the home screen, select "Choose where to start" and pick owner, supervisor or operator.
+2. Select "Chapters" in the bar at the bottom to jump through the story. Day 49 has a machine left running, day 88 a power factor fault, and day 112 the final savings.
+3. To approve a change or reply to an alert yourself, switch from Story to Live. "Reset demo" brings the story back.
+
+Everyone who opens the demo shares one state.
 
 ## What it does
 
-UrjaNetra runs a sense, think, act and verify loop on a simulated induction foundry that makes about 240 tonnes of liquid metal a month with two 650 kW furnaces. The story covers 16 weeks: four weeks of learning, then twelve weeks of improvement.
+UrjaNetra runs a sense, think, act and verify loop on a simulated induction foundry with two 650 kW furnaces that makes about 240 tonnes of liquid metal a month. The story has four weeks of learning and twelve weeks of improvement.
 
-- It measures energy for each machine every minute and works out energy per tonne of liquid metal for the plant and the furnaces. A baseline model learned in the first four weeks adjusts for tonnes melted, alloy mix, working hours, moulding and weather.
-- It finds waste and faults: machines left running, compressed-air leaks, long furnace holding, and a falling power factor. A motor-health score warns before a bearing reaches its vibration alarm level.
-- It plans the next day's furnace heats into cheaper Time-of-Day hours with a solver, inside the crew, mould-store and demand limits. The same plan can be compared under Odisha's and Jammu and Kashmir's tariff hours, and it keeps under a utility's demand-response limit when one is requested.
-- It watches the power factor and the 15-minute maximum demand in kVA, and warns before a block passes the demand target.
+![The sense, think, act and verify loop](docs/diagrams/loop.png)
+
+- It reads each machine's power every minute and works out energy per tonne of liquid metal for the plant and the furnaces. A baseline model learned in the first four weeks adjusts for tonnes melted, alloy mix, working hours, moulding and weather.
+- It finds machines left running, compressed-air leaks, long furnace holding and a falling power factor. A motor health score warns before a bearing reaches its vibration alarm level.
+- A solver plans the next day's furnace heats into cheaper Time-of-Day hours, inside the crew, mould-store and demand limits. The plan can be compared under Odisha's and Jammu and Kashmir's tariff hours, and it keeps under a utility's demand-response limit when one is requested.
+- It watches the 15-minute maximum demand in kVA and warns before a block passes the target.
 - It records each heat's scrap grade and how far the metal was heated above its tapping temperature.
-- It checks every change against hard limits and waits for the supervisor, who approves, rejects with a reason, or decides later. Operators get work instructions on WhatsApp in Hindi and reply 1, 2 or 3.
-- It counts a saving only on days when output and rejects hold. If rejects rise after a change, the savings for those days are not counted and UrjaNetra proposes a revert.
-- It prints three reports: a month of verified savings, a carbon report with kg of CO2 per tonne of good castings for each product, and an energy-efficiency loan pack for the Bureau of Energy Efficiency's ADEETIE scheme.
-- It prices equipment upgrades and rooftop solar with a battery from the plant's own meter data. The prices are team assumptions for a first look.
+- It checks every change against hard limits, then waits for the supervisor to approve it, reject it with a reason, or decide later.
+- Alerts come in English and Hindi. The supervisor and operators can answer by replying 1, 2 or 3, in the in-app preview or on WhatsApp.
+- A saving counts only on days when output is at least 98% of plan and the rejection rate is within 1 percentage point of normal. If rejects rise after a change, those days are not counted and UrjaNetra proposes a revert.
+- It prints a month of verified savings, a carbon report with kg of CO2 per tonne of good castings for each product, and an energy-efficiency loan pack for the Bureau of Energy Efficiency's ADEETIE scheme.
+- It estimates what equipment upgrades and rooftop solar with a battery would save, using the plant's meter data. The prices are team assumptions for a first look.
 
-The dashboard has a menu for each role. The owner starts with Overview, Savings and Upgrades, the supervisor with Approvals, Melting plan and Energy, and the operator with Alerts, Furnace and Machines. A tap on a technical word, such as "adjusted baseline", explains it in plain words.
+Each role gets its own screens first. The owner starts with Overview, Savings and Upgrades, the supervisor with Approvals, Melting plan and Energy, and the operator with Alerts, Furnace and Machines. Tapping a technical word such as "adjusted baseline" explains it in plain words.
+
+| Approvals | Verified savings | Hindi alerts |
+|---|---|---|
+| ![A recommendation waiting for approval](docs/submission/screenshots/02-approvals-day29.png) | ![Savings against the adjusted baseline](docs/submission/screenshots/08-savings-day112.png) | ![Alerts in Hindi](docs/submission/screenshots/09-alerts-hindi-day49.png) |
 
 ## Results in simulation
 
-`urjanetra eval` measures seven targets on the 16-week story against a counterfactual run of the same plant without any changes. All seven are met. The full report is in [`docs/results/results.md`](docs/results/results.md).
+`urjanetra eval` measures seven targets on the story against a counterfactual run of the same plant without any changes. All seven are met. The method and details are in [`docs/results/results.md`](docs/results/results.md).
 
 | Target | Result |
 |---|---|
 | Baseline accuracy on held-out days | 2.36% CV(RMSE), target at most 10% |
-| False alerts in weeks 5 to 16 | 0.17 a week, target at most 1 |
+| Waste and fault detection | 0.17 false alerts a week in weeks 5 to 16, target at most 1 |
 | Warning before a motor's alarm level | 16 days, target at least 7 |
 | Furnace energy in peak hours on planned days | 4.42%, target at most 12% |
 | Error of the verified saving | 1.34%, target within 5% |
@@ -40,15 +59,29 @@ The dashboard has a menu for each role. The owner starts with Overview, Savings 
 
 These are simulation results. No figure comes from a real plant.
 
+## How it is built
+
+![Solution architecture](docs/diagrams/architecture.png)
+
+| Part | Technology |
+|---|---|
+| Backend | Python 3.12, FastAPI, Pydantic, SQLAlchemy, SQLite |
+| Models and planning | scikit-learn, pandas, NumPy, PuLP with the CBC solver |
+| Dashboard | React, TypeScript, Vite, TanStack Query, Tailwind CSS, Radix UI, Apache ECharts |
+| Edge path | pymodbus, paho-mqtt, Eclipse Mosquitto, Docker Compose |
+| Hosting | One Docker container on Render |
+
+No paid AI API is used. All models run inside the app.
+
 ## Repository layout
 
 | Path | Contents |
 |---|---|
-| `backend/` | Python 3.12 package `urjanetra` (managed with uv) |
-| `frontend/` | React, TypeScript and Vite dashboard |
-| `deploy/` | Container for the hosted demo, Hugging Face Space card, and the Docker Compose edge demo |
-| `render.yaml` | Render Blueprint that runs the hosted demo |
-| `docs/` | Evaluation results, architecture diagrams, screenshots and submission guides |
+| `backend/` | Python package `urjanetra`, managed with uv |
+| `frontend/` | The dashboard |
+| `deploy/` | Container for the hosted demo, the edge demo's Compose file and a Hugging Face Space card |
+| `docs/` | Evaluation results, diagrams, screenshots and submission guides |
+| `render.yaml` | Render Blueprint for the hosted demo |
 | `.github/workflows/ci.yml` | Lint, type checks, tests and build on every push |
 
 ## Run locally
@@ -73,11 +106,39 @@ Frontend:
 ```bash
 cd frontend
 npm ci
-npm test
 npm run dev
 ```
 
+The dashboard opens on http://localhost:5173 and sends `/api` calls to the backend on port 8000.
+
 Copy `.env.example` to `.env` when a task needs one of its settings. Never commit `.env`.
+
+## Checks
+
+CI runs these on every push. In `backend/`:
+
+```bash
+uv run ruff check .
+uv run ruff format --check .
+uv run mypy src
+uv run pytest -m "not slow"
+```
+
+`uv run pytest` also runs the slow tests. In `frontend/`:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+The diagrams are drawn by [`docs/diagrams/draw.py`](docs/diagrams/draw.py). After `npm ci` in `frontend/`, rebuild them from the repository root:
+
+```bash
+python docs/diagrams/draw.py
+node docs/diagrams/export.mjs
+```
 
 ## Hosted demo
 

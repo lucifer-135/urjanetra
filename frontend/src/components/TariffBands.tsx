@@ -28,7 +28,7 @@ export function TariffBands({ segments }: { segments: Segment[] }) {
 /** "Solar ₹6.00" above each band; the full words are in the bar at the top of the window. */
 export function BandLabels({ segments }: { segments: Segment[] }) {
   return (
-    <div aria-hidden className="relative h-6 text-xs text-lichen">
+    <div aria-hidden className="@container relative h-6 text-xs text-lichen">
       {segments
         .filter((segment) => segment.endMin - segment.startMin >= LABEL_MIN_MINUTES)
         .map((segment) => (
@@ -39,7 +39,8 @@ export function BandLabels({ segments }: { segments: Segment[] }) {
             style={{ left: pct(segment.startMin) }}
           >
             <span className="font-medium text-forest">{SLOT_NAMES[segment.slot]}</span>
-            <span className="max-sm:hidden"> ₹{segment.price.toFixed(2)}</span>
+            {/* A three-hour band has room for its price only on a wide strip. */}
+            <span className="hidden @xl:inline"> ₹{segment.price.toFixed(2)}</span>
           </span>
         ))}
     </div>

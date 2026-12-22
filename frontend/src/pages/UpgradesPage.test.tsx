@@ -3,16 +3,15 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SIM_DAY_66, SOLAR_OPTION, stubApi, UPGRADES } from "../test/fixtures";
+import { jsonResponse, SIM_DAY_66, SOLAR_OPTION, stubApi, UPGRADES } from "../test/fixtures";
 import { UpgradesPage } from "./UpgradesPage";
 
-function renderUpgrades() {
+function renderUpgrades(handlers: Parameters<typeof stubApi>[1] = {}) {
   const requests: string[] = [];
-  const api = stubApi({
-    "/api/sim": SIM_DAY_66,
-    "/api/upgrades/solar": SOLAR_OPTION,
-    "/api/upgrades": UPGRADES,
-  });
+  const api = stubApi(
+    { "/api/sim": SIM_DAY_66, "/api/upgrades/solar": SOLAR_OPTION, "/api/upgrades": UPGRADES },
+    handlers,
+  );
   vi.stubGlobal(
     "fetch",
     vi.fn((input: RequestInfo | URL, init?: RequestInit) => {
@@ -71,5 +70,36 @@ describe("UpgradesPage", () => {
     expect(
       requests.some((url) => url.includes("/api/upgrades/solar") && url.includes("kwp=200")),
     ).toBe(true);
+  });
+
+  it("says which sizes it accepts when one is out of range", async () => {
+    const user = userEvent.setup();
+    renderUpgrades();
+
+    const array = await screen.findByLabelText("Solar array, kWp");
+    await user.clear(array);
+    await user.type(array, "-5");
+
+    expect(screen.getByRole("button", { name: "Calculate" })).toBeDisabled();
+    expect(array).toHaveAccessibleDescription(
+      "Enter 0 to 5,000 kWp of solar and 0 to 20,000 kWh of battery, with at least one above 0.",
+    );
+  });
+
+  it("says calmly that it needs a day of data, instead of showing a fault", async () => {
+    renderUpgrades({
+      "/api/upgrades": () =>
+        Promise.resolve(
+          jsonResponse(
+            { message: "Upgrade options need at least one full day of meter data." },
+            422,
+          ),
+        ),
+    });
+
+    expect(
+      await screen.findByText("Upgrade options need at least one full day of meter data."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).toBeNull();
   });
 });

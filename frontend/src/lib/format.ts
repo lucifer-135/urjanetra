@@ -27,6 +27,11 @@ const plantDate = new Intl.DateTimeFormat("en-GB", {
 });
 
 /** Rupees with Indian digit grouping: ₹3,40,000. */
+/** A whole number whose unit stands somewhere else, such as under it. */
+export function formatNumber(value: number): string {
+  return indianNumber.format(value);
+}
+
 export function formatInr(value: number): string {
   return inr.format(value);
 }

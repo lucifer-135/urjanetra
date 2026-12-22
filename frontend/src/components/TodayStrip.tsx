@@ -4,6 +4,7 @@ import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { PlannedHeatDto } from "../api/types";
 import { heatsOnDay, stripHeats, tariffSegments } from "../lib/dayStrip";
 import { formatPlantDate, plantMidnight } from "../lib/format";
+import { isWorkingDate } from "../lib/planDates";
 import { DayStrip } from "./DayStrip";
 
 const DAY_SECONDS = 86_400;
@@ -35,8 +36,9 @@ export function TodayStrip({ animate = false, date }: { animate?: boolean; date?
         },
       }),
   });
-  // Melting plans start with the improvement phase, so learning days have none to ask for.
-  const planExpected = sim?.phase === "improving";
+  // Melting plans start with the improvement phase, and the plant is closed on Sundays, so the
+  // other days have none to ask for.
+  const planExpected = sim?.phase === "improving" && day !== undefined && isWorkingDate(day);
   const plan = useQuery({
     ...clockQuery(sim, "plan-heats", day),
     enabled: planExpected,

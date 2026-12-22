@@ -134,8 +134,7 @@ const storyShots: Shot[] = [
     time: "18:00",
     path: "/energy",
     role: "supervisor",
-    showAll: (page) =>
-      page.getByRole("heading", { name: "Power factor and maximum demand" }).locator(".."),
+    showAll: (page) => page.getByRole("region", { name: "Power factor and maximum demand" }),
   },
   { file: "18-upgrades-day112.png", day: 112, time: "23:45", path: "/upgrades", role: "owner" },
   {

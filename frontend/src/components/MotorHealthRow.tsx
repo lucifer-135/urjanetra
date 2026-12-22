@@ -91,7 +91,10 @@ function Assessment({
         >
           <div className={`h-full ${BAR_COLORS[state]}`} style={{ width: `${rounded}%` }} />
         </div>
-        <p className="mt-1 font-medium">{`${rounded} ${STATE_WORDS[state]}`}</p>
+        {/* The state comes first: "0 Warning" would read as no warnings at all. */}
+        <p className="mt-1 font-medium">
+          {`${STATE_WORDS[state]}, health score ${rounded} of 100`}
+        </p>
       </div>
       <div className="text-sm sm:text-right">
         <p>{daysToAlarm(latest, state)}</p>

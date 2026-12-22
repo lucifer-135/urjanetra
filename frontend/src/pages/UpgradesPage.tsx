@@ -12,6 +12,9 @@ import { PanelSkeleton, Skeleton } from "../components/Skeleton";
 import { formatInr, formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 
 const DEFAULT_KWP = 200;
+// The API's own limits (backend api/routers/upgrades.py).
+const MAX_KWP = 5000;
+const MAX_BATTERY_KWH = 20000;
 const MONTHS_PER_YEAR = 12;
 
 /** Equipment retrofits and rooftop solar, priced from the plant's own meters (PRD.md F24). */
@@ -132,6 +135,7 @@ function Retrofits({ upgrades }: { upgrades: UpgradesDto }) {
 function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
   const kwpId = useId();
   const batteryId = useId();
+  const rangeId = useId();
   const [kwpText, setKwpText] = useState(String(DEFAULT_KWP));
   const [batteryText, setBatteryText] = useState("0");
   // The result for a typical array is there from the start, so the figures explain the form.
@@ -144,7 +148,9 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
     Number.isFinite(kwp) &&
     Number.isFinite(batteryKwh) &&
     kwp >= 0 &&
+    kwp <= MAX_KWP &&
     batteryKwh >= 0 &&
+    batteryKwh <= MAX_BATTERY_KWH &&
     kwp + batteryKwh > 0;
 
   const result = useQuery({
@@ -179,9 +185,11 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
               id={kwpId}
               type="number"
               min={0}
-              max={5000}
+              max={MAX_KWP}
               step="any"
               inputMode="decimal"
+              aria-invalid={!valid}
+              aria-describedby={valid ? undefined : rangeId}
               value={kwpText}
               onChange={(event) => setKwpText(event.target.value)}
               className={field}
@@ -195,9 +203,11 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
               id={batteryId}
               type="number"
               min={0}
-              max={20000}
+              max={MAX_BATTERY_KWH}
               step="any"
               inputMode="decimal"
+              aria-invalid={!valid}
+              aria-describedby={valid ? undefined : rangeId}
               value={batteryText}
               onChange={(event) => setBatteryText(event.target.value)}
               className={field}
@@ -206,6 +216,12 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
           <Button type="submit" variant="primary" disabled={!valid || result.isFetching}>
             {result.isFetching ? "Calculating…" : "Calculate"}
           </Button>
+          {!valid && (
+            <p id={rangeId} role="status" className="basis-full text-sm text-brick">
+              Enter 0 to {MAX_KWP.toLocaleString("en-IN")} kWp of solar and 0 to{" "}
+              {formatKwh(MAX_BATTERY_KWH)} of battery, with at least one above 0.
+            </p>
+          )}
         </form>
         {result.error !== null && <LoadError error={result.error} />}
         {result.data !== undefined ? (

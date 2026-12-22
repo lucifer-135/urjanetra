@@ -1,3 +1,4 @@
+import { formatNumber } from "../lib/format";
 import { ProvenanceChip } from "./ProvenanceChip";
 
 type SecRulerProps = {
@@ -48,7 +49,7 @@ export function SecRuler({
               className={`absolute bottom-1 font-semibold whitespace-nowrap text-forest ${anchor(current)}`}
               style={{ left: at(current) }}
             >
-              This week {Math.round(current)}
+              This week {formatNumber(current)}
             </span>
           )}
         </div>
@@ -110,7 +111,7 @@ export function SecRuler({
               className={`absolute top-1 flex items-center gap-1 whitespace-nowrap text-field ${anchor(target)}`}
               style={{ left: at(target) }}
             >
-              Target {Math.round(target)} <ProvenanceChip kind="projected" />
+              Target {formatNumber(target)} <ProvenanceChip kind="projected" />
             </span>
           </div>
         )}
@@ -120,7 +121,7 @@ export function SecRuler({
               className={`absolute top-1 whitespace-nowrap text-lichen ${anchor(baseline)}`}
               style={{ left: at(baseline) }}
             >
-              Adjusted baseline {Math.round(baseline)}
+              Adjusted baseline {formatNumber(baseline)}
             </span>
           </div>
         )}
@@ -144,9 +145,9 @@ function describe(
   band?: readonly [number, number],
 ): string {
   const parts = [
-    current !== null && `this week ${Math.round(current)} kWh/t`,
-    baseline !== null && `adjusted baseline ${Math.round(baseline)} kWh/t`,
-    target !== null && `target ${Math.round(target)} kWh/t (projected)`,
+    current !== null && `this week ${formatNumber(current)} kWh/t`,
+    baseline !== null && `adjusted baseline ${formatNumber(baseline)} kWh/t`,
+    target !== null && `target ${formatNumber(target)} kWh/t (projected)`,
     norm !== undefined && `norm ${norm} kWh/t`,
     band !== undefined && `sampled Indian foundries ${band[0]} to ${band[1]} kWh/t`,
   ].filter((part): part is string => typeof part === "string");

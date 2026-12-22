@@ -19,14 +19,14 @@ describe("MotorHealthRow", () => {
       "aria-valuenow",
       "48",
     );
-    expect(screen.getByText("48 Warning")).toBeInTheDocument();
+    expect(screen.getByText("Warning, health score 48 of 100")).toBeInTheDocument();
     expect(screen.getByText("About 9 days to the alarm level")).toBeInTheDocument();
   });
 
   it("says when vibration is not rising", () => {
     render(<MotorHealthRow machine={machine("healthy")} day={66} />);
 
-    expect(screen.getByText("92 Healthy")).toBeInTheDocument();
+    expect(screen.getByText("Healthy, health score 92 of 100")).toBeInTheDocument();
     expect(screen.getByText("Vibration is not rising")).toBeInTheDocument();
   });
 

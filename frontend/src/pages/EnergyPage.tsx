@@ -253,7 +253,7 @@ function GroupTable({ totals }: { totals: GroupTotal[] }) {
               <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatPct(total.share)}</td>
               <td aria-hidden className="py-2.5 pl-6 max-md:hidden">
                 <span
-                  className="block h-3 min-w-0.5 rounded-r-chip"
+                  className="block h-3 rounded-r-chip"
                   style={{
                     width: `${total.share * 100}%`,
                     background: SERIES_COLORS[total.group],

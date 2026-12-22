@@ -26,7 +26,7 @@ import { PlanShift } from "../components/PlanShift";
 import { Reveal } from "../components/Reveal";
 import { Skeleton } from "../components/Skeleton";
 import { tariffSegments } from "../lib/dayStrip";
-import { formatInr, formatPlantDate, plantMidnight } from "../lib/format";
+import { formatInr, formatNumber, formatPlantDate, plantMidnight } from "../lib/format";
 import { machineHealthSummary } from "../lib/machines";
 import { defaultPlanDate } from "../lib/planDates";
 
@@ -296,7 +296,7 @@ function PlantSnapshot() {
               ) : (
                 <>
                   <BigNumber>
-                    <CountUp value={week.sec_plant} format={(sec) => String(Math.round(sec))} />
+                    <CountUp value={week.sec_plant} format={formatNumber} />
                   </BigNumber>
                   <p className="mt-1 text-sm text-lichen">kWh per tonne, this week so far</p>
                 </>
@@ -314,7 +314,7 @@ function PlantSnapshot() {
             {(list) => (
               <>
                 <BigNumber>
-                  <CountUp value={list.length} format={(count) => String(Math.round(count))} />
+                  <CountUp value={list.length} format={formatNumber} />
                 </BigNumber>
                 <p className="mt-1 text-sm text-lichen">
                   {list.length === 1 ? "recommendation" : "recommendations"} to decide

@@ -4,6 +4,7 @@ import {
   formatInrCompact,
   formatKw,
   formatKwh,
+  formatNumber,
   formatPct,
   formatPlantDate,
   formatPlantTime,
@@ -68,5 +69,12 @@ describe("formatKw", () => {
   it("groups thousands, like every other number", () => {
     expect(formatKw(1187)).toBe("1,187 kW");
     expect(formatKw(973.4)).toBe("973 kW");
+  });
+});
+
+describe("formatNumber", () => {
+  it("rounds and groups a number that has its unit somewhere else", () => {
+    expect(formatNumber(1003.6)).toBe("1,004");
+    expect(formatNumber(820)).toBe("820");
   });
 });

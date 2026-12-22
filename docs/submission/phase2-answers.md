@@ -70,7 +70,7 @@ Upload `UrjaNetra_Phase2_Deck.pdf` from the project folder: 14 slides, with the 
 
 ## Screenshots or photos of the prototype (Zip file)
 
-Upload `docs/submission/UrjaNetra_screenshots.zip`: the 20 images in [`screenshots/`](screenshots), taken from the hosted demo on 25 November 2026. The zip is not in git; rebuild it from that folder if it is missing. `npm run screenshots` in `frontend/` retakes the images.
+Upload `docs/submission/UrjaNetra_screenshots.zip`: the 20 images in [`screenshots/`](screenshots), taken from the hosted demo on 25 November 2026. The zip is not in git; rebuild it from that folder if it is missing. `npm run screenshots` in `frontend/` retakes the images. The images in the folder were retaken from the Docker image on 23 December 2026, after the interface was reworked, so a zip made before that date holds the earlier screens.
 
 ## The problem today, with numbers or evidence where possible
 

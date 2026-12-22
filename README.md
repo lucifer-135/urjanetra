@@ -39,7 +39,7 @@ Most of these plants have one utility meter and a monthly bill. They cannot see 
 The demo opens on day 66 of a 16-week story, with one decision waiting for the supervisor.
 
 1. On the home screen, select "Choose where to start" and pick owner, supervisor or operator.
-2. Select "Chapters" in the bar at the bottom to jump through the story. Day 49 has a machine left running, day 88 a power factor fault, and day 112 the final savings.
+2. Select "Chapters" in the bar at the bottom to jump through the story. Each chapter opens the screen that shows its event. Day 49 has a machine left running, day 88 a power factor fault, and day 112 the final savings.
 3. To approve a change or reply to an alert yourself, switch from Story to Live. "Reset demo" brings the story back.
 
 Everyone who opens the demo shares one state.
@@ -247,15 +247,19 @@ The same seed always gives the same story on the same platform; only the measure
 docker run --rm -v "$PWD/docs/results:/out" urjanetra /opt/venv/bin/urjanetra eval --data /app/data --out /out
 ```
 
-The submission screenshots in [`docs/submission/screenshots/`](docs/submission/screenshots) come from the hosted demo, taken with Playwright. The script resets the shared demo before and after, and replies to one alert in Live mode in between. Install its browser once, then run it in `frontend/`:
+The submission screenshots in [`docs/submission/screenshots/`](docs/submission/screenshots) come from the Docker image, taken with Playwright, so they show the same figures as the hosted demo. The script resets the demo before and after, and replies to one alert in Live mode in between. Install its browser once:
 
 ```bash
 npx playwright install chromium
 ```
 
+Then start the container and run the script in `frontend/`:
+
 ```bash
-npm run screenshots
+npm run screenshots -- http://localhost:7860
 ```
+
+Without an address, the script uses the hosted demo and resets it for everyone.
 
 `deploy/hf-space/README.md` holds the settings for a Hugging Face Docker Space, which builds the same image. Hugging Face asks for a PRO account or an organisation plan to host a Docker Space, so the team hosts the demo on Render.
 

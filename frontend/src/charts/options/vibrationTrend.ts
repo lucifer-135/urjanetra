@@ -42,6 +42,7 @@ export function vibrationTrendOptions(
       type: "time",
       axisLabel: {
         customValues: ticks,
+        hideOverlap: true,
         formatter: (value: number) =>
           formatPlantDate(value / 1000)
             .split(" ")

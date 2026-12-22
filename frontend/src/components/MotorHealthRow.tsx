@@ -27,10 +27,12 @@ type MotorHealthRowProps = {
   day: number;
   /** The vibration chart, drawn by the page. */
   chart?: ReactNode;
+  /** What the viewer can do from here, such as opening the repair. */
+  actions?: ReactNode;
 };
 
 /** One motor: health score bar with its word, days to the alarm level, and its chart. */
-export function MotorHealthRow({ machine, day, chart }: MotorHealthRowProps) {
+export function MotorHealthRow({ machine, day, chart, actions }: MotorHealthRowProps) {
   const latest = machine.latest;
   return (
     <article
@@ -57,7 +59,10 @@ export function MotorHealthRow({ machine, day, chart }: MotorHealthRowProps) {
       ) : (
         <Assessment latest={latest} state={latest.state} score={latest.score} />
       )}
-      {chart}
+      {actions !== undefined && <div className="mt-4 flex flex-wrap gap-3">{actions}</div>}
+      {chart !== undefined && chart !== null && (
+        <div className="mt-5 border-t border-rule pt-4">{chart}</div>
+      )}
     </article>
   );
 }

@@ -21,7 +21,10 @@ const STATE_STYLES: Record<MvDayDto["state"], string> = {
 export function GuardrailTimeline({ days }: { days: MvDayDto[] }) {
   return (
     <div>
-      <ol aria-label="Guardrail state by day" className="flex flex-wrap gap-0.5">
+      <ol
+        aria-label="Guardrail state by day"
+        className="grid grid-cols-[repeat(auto-fit,minmax(9px,1fr))] gap-0.5"
+      >
         {days.map((day) => {
           const label = cellLabel(day);
           return (
@@ -29,12 +32,18 @@ export function GuardrailTimeline({ days }: { days: MvDayDto[] }) {
               key={day.date}
               aria-label={label}
               title={label}
-              className={`h-6 w-2.5 rounded-[1px] ${STATE_STYLES[day.state]}`}
+              className={`h-8 rounded-[2px] ${STATE_STYLES[day.state]}`}
             />
           );
         })}
       </ol>
-      <ul aria-hidden className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-lichen">
+      {days.length > 1 && (
+        <p aria-hidden className="mt-1 flex justify-between text-xs text-lichen">
+          <span>{shortDate(days[0])}</span>
+          <span>{shortDate(days[days.length - 1])}</span>
+        </p>
+      )}
+      <ul aria-hidden className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-lichen">
         {(["checking", "holds", "drifts", "not_applicable"] as const).map((state) => (
           <li key={state} className="flex items-center gap-1.5">
             <span className={`inline-block h-3 w-2.5 rounded-[1px] ${STATE_STYLES[state]}`} />
@@ -44,6 +53,11 @@ export function GuardrailTimeline({ days }: { days: MvDayDto[] }) {
       </ul>
     </div>
   );
+}
+
+/** "2 February": the weekday has no room under the first cell. */
+function shortDate(day: MvDayDto): string {
+  return formatPlantDate(plantMidnight(day.date)).split(" ").slice(1).join(" ");
 }
 
 function cellLabel(day: MvDayDto): string {

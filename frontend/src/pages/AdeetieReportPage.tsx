@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { MvDayDto, RetrofitDto } from "../api/types";
+import { Button } from "../components/Button";
+import { LoadError } from "../components/LoadError";
 import { ModelQuality } from "../components/ModelQuality";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { RecordCheck } from "../components/RecordCheck";
+import { ReportSheet } from "../components/ReportSheet";
 import { PanelSkeleton } from "../components/Skeleton";
 import {
   formatInr,
@@ -65,14 +68,7 @@ export function AdeetieReportPage() {
     baseline.error ??
     upgrades.error;
   if (error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
+    return <LoadError error={error} />;
   }
   if (
     sim === undefined ||
@@ -86,7 +82,7 @@ export function AdeetieReportPage() {
   }
 
   return (
-    <article className="space-y-8">
+    <ReportSheet>
       <header className="space-y-4">
         <div>
           <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
@@ -106,13 +102,7 @@ export function AdeetieReportPage() {
           measured figures for the application.
         </p>
         <div className="print:hidden">
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="inline-flex min-h-11 items-center rounded-control border border-forest px-4 font-medium text-forest hover:bg-forest/5"
-          >
-            Print or save as PDF
-          </button>
+          <Button onClick={() => window.print()}>Print or save as PDF</Button>
         </div>
       </header>
       <MeasuredSaving days={days.data} baselineSec={baseline.data.energy_per_good_t} />
@@ -125,7 +115,7 @@ export function AdeetieReportPage() {
         quote.
       </p>
       <RecordCheck />
-    </article>
+    </ReportSheet>
   );
 }
 
@@ -169,7 +159,7 @@ function MeasuredSaving({ days, baselineSec }: { days: MvDayDto[]; baselineSec: 
               <th scope="row" className="py-2 pr-4 text-left font-normal">
                 {row.label}
               </th>
-              <td className="py-2 text-right">{row.value}</td>
+              <td className="py-2 pl-3 text-right">{row.value}</td>
             </tr>
           ))}
         </tbody>
@@ -192,17 +182,17 @@ function UpgradesToFinance({ retrofits }: { retrofits: RetrofitDto[] }) {
         Upgrades to finance
       </h2>
       <div className="overflow-x-auto print:overflow-visible">
-        <table className="w-full min-w-[480px] text-sm">
+        <table className="w-full text-sm tabular-nums">
           <caption className="sr-only">Upgrades to finance</caption>
           <thead className="text-left text-lichen">
             <tr className="border-b border-rule">
               <th scope="col" className="py-2 font-medium">
                 Upgrade
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 Cost
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right font-medium">
                 Money saved per year
               </th>
             </tr>
@@ -213,16 +203,16 @@ function UpgradesToFinance({ retrofits }: { retrofits: RetrofitDto[] }) {
                 <th scope="row" className="py-2 pr-4 text-left font-normal">
                   {option.name}
                 </th>
-                <td className="py-2 text-right">{formatInr(option.cost_inr)}</td>
-                <td className="py-2 text-right">{formatInr(option.saving_inr_per_year)}</td>
+                <td className="py-2 pl-3 text-right">{formatInr(option.cost_inr)}</td>
+                <td className="py-2 pl-3 text-right">{formatInr(option.saving_inr_per_year)}</td>
               </tr>
             ))}
             <tr className="border-b border-rule font-medium">
               <th scope="row" className="py-2 pr-4 text-left">
                 All upgrades
               </th>
-              <td className="py-2 text-right">{formatInr(total)}</td>
-              <td className="py-2 text-right">{formatInr(saving)}</td>
+              <td className="py-2 pl-3 text-right">{formatInr(total)}</td>
+              <td className="py-2 pl-3 text-right">{formatInr(saving)}</td>
             </tr>
           </tbody>
         </table>

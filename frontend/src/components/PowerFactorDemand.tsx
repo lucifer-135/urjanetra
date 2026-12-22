@@ -1,6 +1,7 @@
 import type { DemandSummaryDto } from "../api/types";
 import { formatInr, formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
 import { type GlossaryName } from "../lib/glossary";
+import { Panel } from "./Panel";
 import { Term } from "./Term";
 
 const kva = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -18,26 +19,27 @@ function formatPowerFactor(value: number | null): string {
 /** The incomer's power factor and highest 15-minute kVA demand, which set part of the bill. */
 export function PowerFactorDemand({ summary }: { summary: DemandSummaryDto }) {
   return (
-    <section aria-labelledby="power-factor-demand" className="space-y-3">
-      <h2 id="power-factor-demand" className="font-display text-[21px] leading-7 font-semibold">
-        Power factor and maximum demand
-      </h2>
-      {summary.power_factor === null || summary.max_kva === null || summary.max_kva_ts === null ? (
-        <p className="max-w-[72ch] text-lichen">
-          The incomer meter does not report reactive power for this period, so the power factor and
-          the kVA demand are not known.
+    <Panel title="Power factor and maximum demand">
+      <div className="space-y-3">
+        {summary.power_factor === null ||
+        summary.max_kva === null ||
+        summary.max_kva_ts === null ? (
+          <p className="max-w-[72ch] text-lichen">
+            The incomer meter does not report reactive power for this period, so the power factor
+            and the kVA demand are not known.
+          </p>
+        ) : (
+          <Figures summary={summary} maxKva={summary.max_kva} maxKvaTs={summary.max_kva_ts} />
+        )}
+        {summary.days.length > 1 && <DaysTable summary={summary} />}
+        <p className="max-w-[80ch] text-sm text-lichen">
+          Many DISCOMs bill the month's highest 15-minute demand in kVA, and some bill energy in
+          kVAh. Both rise when the power factor falls, even if the kW stay the same. The demand
+          target and the demand charge of {formatInr(summary.demand_charge_inr_per_kva_month)} per
+          kVA a month are team assumptions.
         </p>
-      ) : (
-        <Figures summary={summary} maxKva={summary.max_kva} maxKvaTs={summary.max_kva_ts} />
-      )}
-      {summary.days.length > 1 && <DaysTable summary={summary} />}
-      <p className="max-w-[80ch] text-sm text-lichen">
-        Many DISCOMs bill the month's highest 15-minute demand in kVA, and some bill energy in kVAh.
-        Both rise when the power factor falls, even if the kW stay the same. The demand target and
-        the demand charge of {formatInr(summary.demand_charge_inr_per_kva_month)} per kVA a month
-        are team assumptions.
-      </p>
-    </section>
+      </div>
+    </Panel>
   );
 }
 

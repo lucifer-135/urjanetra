@@ -4,6 +4,7 @@ import type { EChartsCoreOption } from "echarts/core";
 import type { ChannelDto, EnergySeriesResponseDto } from "../../api/types";
 import { segmentAt, type Segment, type TariffSlot } from "../../lib/dayStrip";
 import {
+  formatKw,
   formatPlantDate,
   formatPlantTime,
   plantIsoDate,
@@ -155,6 +156,8 @@ export function loadStackOptions(
       max: loads.toTs * 1000,
       axisLabel: {
         customValues: ticks,
+        // On a phone 17 and 18 have no room side by side.
+        hideOverlap: true,
         // The day's last tick is the next midnight, which belongs to this day as 24.
         formatter: (value: number) =>
           oneDay
@@ -189,7 +192,7 @@ export function loadStackOptions(
                 lineStyle: { color: COLORS.brick, type: "dashed", width: 1 },
                 // Inside the plot, so the label is not cut off at the chart's right edge.
                 label: {
-                  formatter: `Demand limit ${demandLimitKw} kW`,
+                  formatter: `Demand limit ${formatKw(demandLimitKw)}`,
                   position: "insideEndTop",
                   color: COLORS.brick,
                 },

@@ -1,5 +1,6 @@
 import type { EChartsCoreOption } from "echarts/core";
 import { useState, type ReactNode } from "react";
+import { Button } from "../components/Button";
 import { useChart } from "./useChart";
 
 type ChartPanelProps = {
@@ -11,6 +12,8 @@ type ChartPanelProps = {
   table: ReactNode;
   /** Controls above the chart, such as its legend. */
   controls?: ReactNode;
+  /** Inside another panel the chart has no border of its own, and its title is one level down. */
+  nested?: boolean;
 };
 
 /**
@@ -18,19 +21,27 @@ type ChartPanelProps = {
  * (DESIGN.md section 10). The switch names the view it shows next, so it is not also a pressed
  * toggle: screen readers would then read "Show as chart, pressed".
  */
-export function ChartPanel({ title, summary, options, table, controls }: ChartPanelProps) {
+export function ChartPanel({
+  title,
+  summary,
+  options,
+  table,
+  controls,
+  nested = false,
+}: ChartPanelProps) {
   const [asTable, setAsTable] = useState(false);
+  const Title = nested ? "h3" : "h2";
   return (
-    <section className="rounded-panel border border-rule bg-paper p-4 md:p-6 shadow-card">
+    <section
+      className={nested ? "" : "rounded-panel border border-rule bg-paper p-4 shadow-card md:p-6"}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-medium">{title}</h2>
-        <button
-          type="button"
-          onClick={() => setAsTable((shown) => !shown)}
-          className="min-h-11 rounded-control border border-rule bg-paper px-3 py-1 text-sm font-medium text-forest not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
-        >
+        <Title className={nested ? "font-medium" : "font-display text-lg leading-6 font-semibold"}>
+          {title}
+        </Title>
+        <Button onClick={() => setAsTable((shown) => !shown)} className="px-3 text-sm">
           {asTable ? "Show as chart" : "Show as table"}
-        </button>
+        </Button>
       </div>
       <p className="mt-1 max-w-[72ch] text-sm text-lichen">{summary}</p>
       {controls}

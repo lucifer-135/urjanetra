@@ -1,15 +1,21 @@
 import { useQuery } from "@tanstack/react-query";
+import { FileText, PiggyBank } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
-import type { MvDayDto } from "../api/types";
+import type { MvDayDto, MvSummaryDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { mvOptions } from "../charts/options/mv";
+import { BentoCard } from "../components/BentoCard";
+import { CountUp } from "../components/CountUp";
 import { GuardrailTimeline } from "../components/GuardrailTimeline";
+import { LoadError } from "../components/LoadError";
 import { ModelQuality } from "../components/ModelQuality";
+import { PageHeader } from "../components/PageHeader";
+import { Card, Panel } from "../components/Panel";
 import { SavingsTotals } from "../components/SavingsTotals";
-import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
+import { formatInr, formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 import { PanelSkeleton } from "../components/Skeleton";
 import { SortableHeader } from "../components/SortableHeader";
 import { useTableSort } from "../lib/sort";
@@ -32,72 +38,88 @@ export function SavingsPage() {
   });
 
   const error = simQuery.error ?? days.error ?? summary.error;
-  if (error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
-  }
-  if (sim === undefined || days.data === undefined || summary.data === undefined) {
-    return <PanelSkeleton label="Loading" />;
-  }
-
-  const weeks =
-    sim.week > FIRST_IMPROVEMENT_WEEK
-      ? `weeks ${FIRST_IMPROVEMENT_WEEK} to ${sim.week}`
-      : `week ${FIRST_IMPROVEMENT_WEEK}`;
+  const title =
+    sim === undefined || sim.week < FIRST_IMPROVEMENT_WEEK
+      ? "Verified savings"
+      : sim.week > FIRST_IMPROVEMENT_WEEK
+        ? `Verified savings, weeks ${FIRST_IMPROVEMENT_WEEK} to ${sim.week}`
+        : `Verified savings, week ${FIRST_IMPROVEMENT_WEEK}`;
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-          Verified savings, {weeks}
-        </h1>
-        <p className="mt-2 text-lichen">
-          Monthly reports to print or save as PDF:{" "}
-          <Link
-            to="/reports/savings"
-            className="font-medium text-field underline hover:decoration-2"
-          >
-            verified savings
-          </Link>{" "}
-          and{" "}
-          <Link
-            to="/reports/carbon"
-            className="font-medium text-field underline hover:decoration-2"
-          >
-            carbon
-          </Link>
-          . For a loan application under the ADEETIE scheme:{" "}
-          <Link
-            to="/reports/adeetie"
-            className="font-medium text-field underline hover:decoration-2"
-          >
-            energy-efficiency loan pack
-          </Link>
-          .
-        </p>
-      </div>
-      {days.data.length === 0 ? (
-        <p className="max-w-[72ch] text-lichen">
-          Savings are verified from week 5, once the baseline has been learned. Each day is verified
-          at 06:00 the next morning, when its night shift ends.
-        </p>
+    <div>
+      <PageHeader title={title} actions={<ReportLinks />} />
+      {error !== null ? (
+        <LoadError error={error} />
+      ) : days.data === undefined || summary.data === undefined ? (
+        <PanelSkeleton label="Loading" />
       ) : (
-        <>
-          <DailyChart days={days.data} />
-          <section>
-            <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">Guardrails</h2>
-            <GuardrailTimeline days={days.data} />
-          </section>
-          <SavingsTotals summary={summary.data} />
-        </>
+        <div className="space-y-6">
+          {days.data.length === 0 ? (
+            <p className="max-w-[72ch] text-lichen">
+              Savings are verified from week 5, once the baseline has been learned. Each day is
+              verified at 06:00 the next morning, when its night shift ends.
+            </p>
+          ) : (
+            <>
+              <Totals summary={summary.data} />
+              <DailyChart days={days.data} />
+              <Panel
+                title="Guardrails"
+                description="One cell for each day. A day's saving counts only while output and rejects stay within their limits."
+              >
+                <GuardrailTimeline days={days.data} />
+              </Panel>
+            </>
+          )}
+          {summary.data.model_quality !== null && (
+            <Card>
+              <ModelQuality quality={summary.data.model_quality} />
+            </Card>
+          )}
+        </div>
       )}
-      {summary.data.model_quality !== null && <ModelQuality quality={summary.data.model_quality} />}
     </div>
+  );
+}
+
+/** The one figure that Home and Overview also show, then the parts it is made of. */
+function Totals({ summary }: { summary: MvSummaryDto }) {
+  return (
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+      <BentoCard title="Verified saving so far" icon={PiggyBank} tone="field">
+        <p className="font-display text-[44px] leading-[52px] font-semibold tracking-[-0.01em]">
+          <CountUp value={summary.energy_saving_inr + summary.tod_saving_inr} format={formatInr} />
+        </p>
+        <p className="mt-2 max-w-[44ch] text-paper/85">
+          Less energy, and more of it used in cheaper hours, than the plant's own baseline.
+        </p>
+      </BentoCard>
+      <Card>
+        <SavingsTotals summary={summary} />
+      </Card>
+    </div>
+  );
+}
+
+const REPORT_LINKS = [
+  { to: "/reports/savings", label: "Savings report" },
+  { to: "/reports/carbon", label: "Carbon report" },
+  { to: "/reports/adeetie", label: "ADEETIE loan pack" },
+];
+
+function ReportLinks() {
+  return (
+    <nav aria-label="Reports to print or save as PDF" className="flex flex-wrap gap-2">
+      {REPORT_LINKS.map((report) => (
+        <Link
+          key={report.to}
+          to={report.to}
+          className="inline-flex min-h-11 items-center gap-2 rounded-control border border-rule bg-paper px-3 font-medium text-forest sm:px-4 hover:border-lichen hover:bg-mist"
+        >
+          <FileText aria-hidden size={18} className="text-field" />
+          {report.label}
+        </Link>
+      ))}
+    </nav>
   );
 }
 

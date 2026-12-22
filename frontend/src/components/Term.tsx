@@ -54,7 +54,7 @@ export function Term({ name, children }: { name: GlossaryName; children: ReactNo
         aria-expanded={open}
         aria-describedby={descriptionId}
         onClick={() => setAnchor(open ? null : (button.current?.getBoundingClientRect() ?? null))}
-        className="cursor-help underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid print:no-underline"
+        className="cursor-help text-left underline decoration-dotted decoration-1 underline-offset-4 hover:decoration-solid print:no-underline"
       >
         {children}
       </button>

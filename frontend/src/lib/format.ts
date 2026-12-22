@@ -43,6 +43,10 @@ export function formatKwh(value: number): string {
   return `${indianNumber.format(value)} kWh`;
 }
 
+export function formatKw(value: number): string {
+  return `${indianNumber.format(value)} kW`;
+}
+
 /** Energy per tonne (SEC); a shift or day with no tonnes has no SEC. */
 export function formatSec(value: number | null): string {
   return value === null ? "No production" : `${indianNumber.format(value)} kWh/t`;

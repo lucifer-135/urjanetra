@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
 import { useSearchParams } from "react-router";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { CarbonReportDto, CarbonWeekDto, ProductCarbonDto } from "../api/types";
 import { ProvenanceChip } from "../components/ProvenanceChip";
+import { LoadError } from "../components/LoadError";
 import { RecordCheck } from "../components/RecordCheck";
+import { ReportSheet } from "../components/ReportSheet";
 import { ReportHeader } from "../components/ReportHeader";
 import { formatKwh, formatPlantDate, formatSec, plantMidnight } from "../lib/format";
 import { monthBounds, reportMonth } from "../lib/reports";
@@ -38,14 +40,7 @@ export function CarbonReportPage() {
 
   const error = simQuery.error ?? plant.error ?? report.error;
   if (error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
+    return <LoadError error={error} />;
   }
   if (
     sim === undefined ||
@@ -57,7 +52,7 @@ export function CarbonReportPage() {
   }
 
   return (
-    <article className="space-y-8">
+    <ReportSheet>
       <ReportHeader
         title="Carbon report"
         plantName={plant.data.name}
@@ -71,7 +66,7 @@ export function CarbonReportPage() {
       <Products report={report.data} month={month} asOf={sim.now_ts} />
       <Trend weeks={report.data.weeks} />
       <RecordCheck />
-    </article>
+    </ReportSheet>
   );
 }
 
@@ -252,7 +247,7 @@ function Products({
       <a
         href={csv}
         download
-        className="inline-flex min-h-11 items-center rounded-control border border-forest px-4 font-medium text-forest hover:bg-forest/5 print:hidden"
+        className="inline-flex min-h-11 items-center rounded-control border border-rule bg-paper px-4 font-medium text-forest hover:border-lichen hover:bg-mist print:hidden"
       >
         Download heat-by-heat CSV
       </a>

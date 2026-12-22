@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { EnergySeriesResponseDto, PlantDto, SimStatusDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
@@ -16,11 +16,21 @@ import {
   type LoadSeries,
 } from "../charts/options/loadStack";
 import { SERIES_COLORS } from "../charts/theme";
+import { LoadError } from "../components/LoadError";
+import { PageHeader } from "../components/PageHeader";
+import { Panel } from "../components/Panel";
 import { PowerFactorDemand } from "../components/PowerFactorDemand";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { TodayStrip } from "../components/TodayStrip";
 import { tariffSegments } from "../lib/dayStrip";
-import { formatInr, formatKwh, formatPct, formatPlantDate, plantMidnight } from "../lib/format";
+import {
+  formatInr,
+  formatKw,
+  formatKwh,
+  formatPct,
+  formatPlantDate,
+  plantMidnight,
+} from "../lib/format";
 import { PanelSkeleton } from "../components/Skeleton";
 
 const DAY_SECONDS = 86_400;
@@ -60,29 +70,41 @@ export function EnergyPage() {
   });
 
   const error = simQuery.error ?? plantQuery.error ?? series.error ?? demand.error;
-  if (error !== null) return <LoadError error={error} />;
-  if (sim === undefined || plant === undefined || range === null) return <Loading />;
-
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        Energy by machine
-      </h1>
-      <RangePicker range={range} minDate={FIRST_DATE} maxDate={sim.date} onChange={setChosen} />
-      {range.span === "day" && (
-        <section>
-          <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">
-            Tariff hours and furnace heats
-          </h2>
-          <TodayStrip date={range.date} />
-        </section>
-      )}
-      {series.data === undefined ? (
-        <Loading />
+    <div>
+      <PageHeader
+        title="Energy by machine"
+        actions={
+          sim !== undefined &&
+          range !== null && (
+            <RangePicker
+              range={range}
+              minDate={FIRST_DATE}
+              maxDate={sim.date}
+              onChange={setChosen}
+            />
+          )
+        }
+      />
+      {error !== null ? (
+        <LoadError error={error} />
+      ) : sim === undefined || plant === undefined || range === null ? (
+        <PanelSkeleton label="Loading" />
       ) : (
-        <Loads response={series.data} plant={plant} sim={sim} range={range} />
+        <div className="space-y-6">
+          {range.span === "day" && (
+            <Panel title="Tariff hours and furnace heats">
+              <TodayStrip date={range.date} />
+            </Panel>
+          )}
+          {series.data === undefined ? (
+            <PanelSkeleton label="Loading" />
+          ) : (
+            <Loads response={series.data} plant={plant} sim={sim} range={range} />
+          )}
+          {demand.data !== undefined && <PowerFactorDemand summary={demand.data} />}
+        </div>
       )}
-      {demand.data !== undefined && <PowerFactorDemand summary={demand.data} />}
     </div>
   );
 }
@@ -142,7 +164,11 @@ function GroupLegend({
   onChange: (shown: LoadGroup[]) => void;
 }) {
   return (
-    <div role="group" aria-label="Load groups shown" className="mt-3 flex flex-wrap gap-2">
+    <div
+      role="group"
+      aria-label="Load groups shown"
+      className="mt-3 flex flex-wrap gap-1.5 sm:gap-2"
+    >
       {LOAD_GROUPS.map(({ group, label }) => {
         const on = shown.includes(group);
         return (
@@ -153,7 +179,7 @@ function GroupLegend({
             // The last group shown stays on, so the chart is never empty.
             disabled={on && shown.length === 1}
             onClick={() => onChange(on ? shown.filter((g) => g !== group) : [...shown, group])}
-            className={`flex min-h-11 items-center gap-2 rounded-control border px-3 text-sm ${
+            className={`flex min-h-10 items-center gap-2 rounded-control border px-2.5 text-sm sm:px-3 ${
               on
                 ? "border-forest text-forest"
                 : "border-rule text-lichen hover:border-lichen hover:text-forest"
@@ -184,10 +210,12 @@ function loadSummary(
   const plantKwh = totals.reduce((sum, total) => sum + total.kwh, 0);
   const largest = [...totals].sort((a, b) => b.kwh - a.kwh)[0];
   const limit =
-    peakKw <= limitKw ? `below the ${limitKw} kW limit` : `above the ${limitKw} kW limit`;
+    peakKw <= limitKw
+      ? `below the ${formatKw(limitKw)} limit`
+      : `above the ${formatKw(limitKw)} limit`;
   return (
     `${period} the plant used ${formatKwh(plantKwh)}, ${formatPct(largest.share)} of it in ` +
-    `${largest.label.toLowerCase()}. The highest 15-minute demand was ${Math.round(peakKw)} kW, ` +
+    `${largest.label.toLowerCase()}. The highest 15-minute demand was ${formatKw(peakKw)}, ` +
     `${limit}.`
   );
 }
@@ -196,42 +224,59 @@ function GroupTable({ totals }: { totals: GroupTotal[] }) {
   const kwh = totals.reduce((sum, total) => sum + total.kwh, 0);
   const inr = totals.reduce((sum, total) => sum + total.inr, 0);
   return (
-    <section>
-      <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">By load group</h2>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm">
-          <thead className="text-left text-lichen">
-            <tr className="border-b border-rule">
-              <th className="py-2 font-medium">Load group</th>
-              <th className="py-2 text-right font-medium">Energy</th>
-              <th className="py-2 text-right font-medium">Cost</th>
-              <th className="py-2 text-right font-medium">Share</th>
+    <Panel title="By load group">
+      <table className="w-full text-sm">
+        <thead className="text-left text-lichen">
+          <tr className="border-b border-rule">
+            <th className="py-2 font-medium">Load group</th>
+            <th className="py-2 pl-3 text-right font-medium">Energy</th>
+            <th className="py-2 pl-3 text-right font-medium">Cost</th>
+            <th className="py-2 pl-3 text-right font-medium">Share</th>
+            <th aria-hidden className="w-1/3 max-md:hidden" />
+          </tr>
+        </thead>
+        <tbody className="tabular-nums">
+          {totals.map((total) => (
+            <tr key={total.group} className="border-b border-rule">
+              <td className="py-2.5">
+                <span className="flex items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className="size-3 shrink-0 rounded-chip"
+                    style={{ background: SERIES_COLORS[total.group] }}
+                  />
+                  {total.label}
+                </span>
+              </td>
+              <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatKwh(total.kwh)}</td>
+              <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatInr(total.inr)}</td>
+              <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatPct(total.share)}</td>
+              <td aria-hidden className="py-2.5 pl-6 max-md:hidden">
+                <span
+                  className="block h-3 min-w-0.5 rounded-r-chip"
+                  style={{
+                    width: `${total.share * 100}%`,
+                    background: SERIES_COLORS[total.group],
+                  }}
+                />
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {totals.map((total) => (
-              <tr key={total.group} className="border-b border-rule">
-                <td className="py-2">{total.label}</td>
-                <td className="py-2 text-right">{formatKwh(total.kwh)}</td>
-                <td className="py-2 text-right">{formatInr(total.inr)}</td>
-                <td className="py-2 text-right">{formatPct(total.share)}</td>
-              </tr>
-            ))}
-          </tbody>
-          <tfoot className="font-medium">
-            <tr>
-              <td className="py-2">Plant</td>
-              <td className="py-2 text-right">{formatKwh(kwh)}</td>
-              <td className="py-2 text-right">{formatInr(inr)}</td>
-              <td className="py-2 text-right">{formatPct(1)}</td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
+          ))}
+        </tbody>
+        <tfoot className="font-medium tabular-nums">
+          <tr>
+            <td className="py-2.5">Plant</td>
+            <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatKwh(kwh)}</td>
+            <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatInr(inr)}</td>
+            <td className="py-2.5 pl-3 text-right whitespace-nowrap">{formatPct(1)}</td>
+            <td aria-hidden className="max-md:hidden" />
+          </tr>
+        </tfoot>
+      </table>
       <p className="mt-2 text-sm text-lichen">
         Cost at the Time-of-Day price of each hour. Simulated.
       </p>
-    </section>
+    </Panel>
   );
 }
 
@@ -262,20 +307,5 @@ function LoadTable({ loads }: { loads: LoadSeries }) {
         ))}
       </tbody>
     </table>
-  );
-}
-
-function Loading() {
-  return <PanelSkeleton label="Loading" />;
-}
-
-function LoadError({ error }: { error: Error }) {
-  return (
-    <p
-      role="alert"
-      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-    >
-      {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-    </p>
   );
 }

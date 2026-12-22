@@ -1,10 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type FormEvent } from "react";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
 import type { RetrofitDto, SolarOptionDto, UpgradesDto } from "../api/types";
+import { Button } from "../components/Button";
+import { LoadError } from "../components/LoadError";
+import { PageHeader } from "../components/PageHeader";
+import { Panel } from "../components/Panel";
 import { ProvenanceChip } from "../components/ProvenanceChip";
-import { PanelSkeleton } from "../components/Skeleton";
+import { PanelSkeleton, Skeleton } from "../components/Skeleton";
 import { formatInr, formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
 
 const DEFAULT_KWP = 200;
@@ -21,74 +25,107 @@ export function UpgradesPage() {
   });
 
   const error = simQuery.error ?? upgrades.error;
-  if (error !== null) return <LoadError error={error} />;
-  if (sim === undefined || upgrades.data === undefined) return <PanelSkeleton label="Loading" />;
-
   return (
-    <div className="space-y-10">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        Upgrade options
-      </h1>
-      <Retrofits upgrades={upgrades.data} />
-      <Solar upgrades={upgrades.data} asOf={sim.now_ts} />
+    <div>
+      <PageHeader title="Upgrade options" />
+      {error !== null ? (
+        <LoadError error={error} />
+      ) : sim === undefined || upgrades.data === undefined ? (
+        <PanelSkeleton label="Loading" />
+      ) : (
+        <div className="space-y-6">
+          <Retrofits upgrades={upgrades.data} />
+          <Solar upgrades={upgrades.data} asOf={sim.now_ts} />
+        </div>
+      )}
     </div>
   );
 }
 
+/** The quickest payback first; an upgrade that saves nothing comes last. */
+function byPayback(retrofits: RetrofitDto[]): RetrofitDto[] {
+  const years = (option: RetrofitDto) => option.payback_years ?? Number.POSITIVE_INFINITY;
+  return [...retrofits].sort((a, b) => years(a) - years(b));
+}
+
 function Retrofits({ upgrades }: { upgrades: UpgradesDto }) {
+  const longest = Math.max(...upgrades.retrofits.map((option) => option.payback_years ?? 0));
   return (
-    <section aria-labelledby="retrofits" className="space-y-3">
-      <h2 id="retrofits" className="font-display text-[21px] leading-7 font-semibold">
-        Equipment upgrades
-      </h2>
-      <p className="max-w-[72ch] text-lichen">
-        Each upgrade saves a share of the energy its machines used in the last {upgrades.days} days
-        ({period(upgrades)}), at the price the plant paid for that energy. The yearly figures scale
-        those days up to a year.
-      </p>
+    <Panel
+      title="Equipment upgrades"
+      description={
+        <>
+          The quickest payback first. Each upgrade saves a share of the energy its machines used in
+          the last {upgrades.days} days ({period(upgrades)}), at the price the plant paid for that
+          energy. The yearly figures scale those days up to a year.
+        </>
+      }
+    >
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[640px] text-sm">
+        <table className="w-full text-sm sm:min-w-[680px] tabular-nums">
           <caption className="sr-only">Equipment upgrades and payback</caption>
           <thead className="text-left text-lichen">
             <tr className="border-b border-rule">
               <th scope="col" className="py-2 font-medium">
                 Upgrade
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right sm:pl-5 font-medium max-sm:hidden">
                 Energy saved per year
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right sm:pl-5 font-medium">
                 Money saved per year
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-3 text-right sm:pl-5 font-medium max-sm:hidden">
                 Cost
               </th>
-              <th scope="col" className="py-2 text-right font-medium">
+              <th scope="col" className="py-2 pl-4 font-medium sm:w-1/4 sm:pl-8">
                 Payback
               </th>
             </tr>
           </thead>
           <tbody>
-            {upgrades.retrofits.map((option: RetrofitDto) => (
+            {byPayback(upgrades.retrofits).map((option) => (
               <tr key={option.code} className="border-b border-rule">
-                <th scope="row" className="py-2 pr-4 text-left font-normal">
+                <th scope="row" className="py-3 pr-4 text-left font-normal">
                   {option.name}
+                  {/* A phone has room for three columns, so the cost stands under the name. */}
+                  <span className="block text-lichen sm:hidden">
+                    {formatInr(option.cost_inr)} to buy
+                  </span>
                 </th>
-                <td className="py-2 text-right">{formatKwh(option.saving_kwh_per_year)}</td>
-                <td className="py-2 text-right">{formatInr(option.saving_inr_per_year)}</td>
-                <td className="py-2 text-right">{formatInr(option.cost_inr)}</td>
-                <td className="py-2 text-right">{formatPayback(option.payback_years)}</td>
+                <td className="py-2 pl-3 text-right sm:pl-5 max-sm:hidden">
+                  {formatKwh(option.saving_kwh_per_year)}
+                </td>
+                <td className="py-2 pl-3 text-right sm:pl-5">
+                  {formatInr(option.saving_inr_per_year)}
+                </td>
+                <td className="py-2 pl-3 text-right sm:pl-5 max-sm:hidden">
+                  {formatInr(option.cost_inr)}
+                </td>
+                <td className="py-2 pl-4 sm:pl-8">
+                  <span className="font-medium whitespace-nowrap">
+                    {formatPayback(option.payback_years)}
+                  </span>
+                  {option.payback_years !== null && longest > 0 && (
+                    <span aria-hidden className="mt-1 block h-1.5 rounded-chip bg-mist">
+                      <span
+                        className="block h-full rounded-chip bg-field"
+                        style={{ width: `${(option.payback_years / longest) * 100}%` }}
+                      />
+                    </span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
-      <p className="flex max-w-[80ch] flex-wrap items-center gap-2 text-sm text-lichen">
+      <p className="mt-4 flex max-w-[90ch] flex-wrap items-center gap-2 text-sm text-lichen">
         <ProvenanceChip kind="projected" />
         Costs and saving shares are team assumptions from typical published ranges, for a first
         look. Ask suppliers for quotes before deciding.
       </p>
-    </section>
+    </Panel>
   );
 }
 
@@ -97,7 +134,8 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
   const batteryId = useId();
   const [kwpText, setKwpText] = useState(String(DEFAULT_KWP));
   const [batteryText, setBatteryText] = useState("0");
-  const [sizes, setSizes] = useState<{ kwp: number; batteryKwh: number } | null>(null);
+  // The result for a typical array is there from the start, so the figures explain the form.
+  const [sizes, setSizes] = useState({ kwp: DEFAULT_KWP, batteryKwh: 0 });
   const kwp = Number(kwpText);
   const batteryKwh = Number(batteryText);
   const valid =
@@ -111,10 +149,11 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
 
   const result = useQuery({
     queryKey: ["upgrades-solar", asOf, sizes],
-    enabled: sizes !== null,
+    // While new sizes are calculated the last result stays, so the page does not jump.
+    placeholderData: (previous) => previous,
     queryFn: () =>
       apiGet("/api/upgrades/solar", {
-        query: { kwp: sizes?.kwp ?? 0, battery_kwh: sizes?.batteryKwh ?? 0, as_of: asOf },
+        query: { kwp: sizes.kwp, battery_kwh: sizes.batteryKwh, as_of: asOf },
       }),
   });
 
@@ -126,66 +165,63 @@ function Solar({ upgrades, asOf }: { upgrades: UpgradesDto; asOf: number }) {
   const field =
     "min-h-11 w-36 rounded-control border border-rule bg-paper px-2 hover:border-lichen";
   return (
-    <section aria-labelledby="solar" className="space-y-3">
-      <h2 id="solar" className="font-display text-[21px] leading-7 font-semibold">
-        Rooftop solar and a battery
-      </h2>
-      <p className="max-w-[72ch] text-lichen">
-        UrjaNetra replays the plant's own load, 15 minutes at a time, with solar power and a battery
-        added. The battery stores spare solar power and cheap solar-hour power, and gives it back in
-        peak hours.
-      </p>
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor={kwpId} className="block text-sm text-lichen">
-            Solar array, kWp
-          </label>
-          <input
-            id={kwpId}
-            type="number"
-            min={0}
-            max={5000}
-            step="any"
-            inputMode="decimal"
-            value={kwpText}
-            onChange={(event) => setKwpText(event.target.value)}
-            className={field}
-          />
-        </div>
-        <div>
-          <label htmlFor={batteryId} className="block text-sm text-lichen">
-            Battery, kWh
-          </label>
-          <input
-            id={batteryId}
-            type="number"
-            min={0}
-            max={20000}
-            step="any"
-            inputMode="decimal"
-            value={batteryText}
-            onChange={(event) => setBatteryText(event.target.value)}
-            className={field}
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={!valid || result.isFetching}
-          className="min-h-11 rounded-control bg-field px-4 font-medium text-paper disabled:opacity-50 not-disabled:hover:bg-forest"
-        >
-          Calculate
-        </button>
-      </form>
-      {result.error !== null && <LoadError error={result.error} />}
-      {result.data !== undefined && <SolarResult result={result.data} />}
-      <p className="max-w-[80ch] text-sm text-lichen">
-        An average sunny day gives {upgrades.solar.kwh_per_kwp_per_day} kWh per kWp; weather and
-        seasons are not modelled. Solar power the plant cannot use or store is lost, because export
-        rules differ by state. Prices: {formatInr(upgrades.solar.cost_inr_per_kwp)} per kWp of solar
-        and {formatInr(upgrades.battery.cost_inr_per_kwh)} per kWh of battery, which are team
-        assumptions.
-      </p>
-    </section>
+    <Panel
+      title="Rooftop solar and a battery"
+      description="UrjaNetra replays the plant's own load, 15 minutes at a time, with solar power and a battery added. The battery stores spare solar power and cheap solar-hour power, and gives it back in peak hours."
+    >
+      <div className="space-y-5">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor={kwpId} className="block text-sm text-lichen">
+              Solar array, kWp
+            </label>
+            <input
+              id={kwpId}
+              type="number"
+              min={0}
+              max={5000}
+              step="any"
+              inputMode="decimal"
+              value={kwpText}
+              onChange={(event) => setKwpText(event.target.value)}
+              className={field}
+            />
+          </div>
+          <div>
+            <label htmlFor={batteryId} className="block text-sm text-lichen">
+              Battery, kWh
+            </label>
+            <input
+              id={batteryId}
+              type="number"
+              min={0}
+              max={20000}
+              step="any"
+              inputMode="decimal"
+              value={batteryText}
+              onChange={(event) => setBatteryText(event.target.value)}
+              className={field}
+            />
+          </div>
+          <Button type="submit" variant="primary" disabled={!valid || result.isFetching}>
+            {result.isFetching ? "Calculating…" : "Calculate"}
+          </Button>
+        </form>
+        {result.error !== null && <LoadError error={result.error} />}
+        {result.data !== undefined ? (
+          <SolarResult result={result.data} />
+        ) : (
+          result.isFetching && <Skeleton className="h-40 rounded-control" />
+        )}
+        <p className="max-w-[80ch] text-sm text-lichen">
+          An average sunny day gives {upgrades.solar.kwh_per_kwp_per_day} kWh per kWp; weather and
+          seasons are not modelled. Solar power the plant cannot use or store is lost, because
+          export rules differ by state. Prices: {formatInr(upgrades.solar.cost_inr_per_kwp)} per kWp
+          of solar and {formatInr(upgrades.battery.cost_inr_per_kwh)} per kWh of battery, which are
+          team assumptions.
+        </p>
+      </div>
+    </Panel>
   );
 }
 
@@ -197,7 +233,7 @@ function SolarResult({ result }: { result: SolarOptionDto }) {
     { label: "CO₂ avoided per year", value: `${Math.round(result.co2_t_per_year)} t` },
   ];
   return (
-    <div className="space-y-3">
+    <div className="space-y-5">
       <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
         {figures.map((figure) => (
           <div key={figure.label}>
@@ -206,20 +242,55 @@ function SolarResult({ result }: { result: SolarOptionDto }) {
           </div>
         ))}
       </dl>
-      <ul className="max-w-[80ch] list-disc space-y-1 pl-5">
-        <li>
-          Energy bought from the grid in these days: {formatKwh(result.grid_kwh_before)} without
-          solar, {formatKwh(result.grid_kwh_after)} with it.
-        </li>
-        <li>
-          Energy bought in peak hours: {formatKwh(result.peak_kwh_before)} without solar,{" "}
-          {formatKwh(result.peak_kwh_after)} with it.
-        </li>
-        <li>
-          The array would make {formatKwh(result.solar_kwh)}, of which the plant would use{" "}
-          {formatKwh(result.solar_used_kwh)}.
-        </li>
-      </ul>
+      <div className="grid grid-cols-1 gap-x-12 gap-y-5 md:grid-cols-2">
+        <BeforeAfter
+          label="Energy bought from the grid"
+          before={result.grid_kwh_before}
+          after={result.grid_kwh_after}
+        />
+        <BeforeAfter
+          label="Energy bought in peak hours"
+          before={result.peak_kwh_before}
+          after={result.peak_kwh_after}
+        />
+      </div>
+      {result.solar_kwh > 0 && (
+        <p>
+          Over these days the array would make {formatKwh(result.solar_kwh)}, of which the plant
+          would use {formatKwh(result.solar_used_kwh)}.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Two bars on one scale: the plant as it is, and with the chosen sizes. */
+function BeforeAfter({ label, before, after }: { label: string; before: number; after: number }) {
+  const longest = Math.max(before, after);
+  const rows = [
+    { name: "Now", kwh: before, color: "bg-lichen" },
+    { name: "With these sizes", kwh: after, color: "bg-field" },
+  ];
+  return (
+    <div>
+      <h3 className="font-medium">{label}</h3>
+      <dl className="mt-2 space-y-2 text-sm tabular-nums">
+        {rows.map((row) => (
+          <div
+            key={row.name}
+            className="grid grid-cols-[7.5rem_minmax(0,1fr)_auto] items-center gap-x-3"
+          >
+            <dt className="text-lichen">{row.name}</dt>
+            <dd className="order-last text-right">{formatKwh(row.kwh)}</dd>
+            <dd aria-hidden className="h-3">
+              <span
+                className={`block h-full min-w-0.5 rounded-r-chip ${row.color}`}
+                style={{ width: `${longest > 0 ? (row.kwh / longest) * 100 : 0}%` }}
+              />
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -238,15 +309,4 @@ function formatPayback(years: number | null): string {
     return `${months} ${months === 1 ? "month" : "months"}`;
   }
   return `${years.toFixed(1)} years`;
-}
-
-function LoadError({ error }: { error: Error }) {
-  return (
-    <p
-      role="alert"
-      className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-    >
-      {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-    </p>
-  );
 }

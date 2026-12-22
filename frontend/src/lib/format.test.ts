@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatInr,
   formatInrCompact,
+  formatKw,
   formatKwh,
   formatPct,
   formatPlantDate,
@@ -60,5 +61,12 @@ describe("format", () => {
       "Day 112 of 112, Sunday 26 April, 24:00",
     );
     expect(formatSimTime("2026-04-26", april27Midnight)).toBe("24:00");
+  });
+});
+
+describe("formatKw", () => {
+  it("groups thousands, like every other number", () => {
+    expect(formatKw(1187)).toBe("1,187 kW");
+    expect(formatKw(973.4)).toBe("973 kW");
   });
 });

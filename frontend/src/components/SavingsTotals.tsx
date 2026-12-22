@@ -22,11 +22,11 @@ export function SavingsTotals({ summary }: { summary: SavingsTotalsValues }) {
     { label: "CO₂ avoided", value: `${(summary.kg_co2_avoided / 1000).toFixed(1)} t` },
   ];
   return (
-    <section aria-labelledby="totals-title">
+    <section aria-labelledby="totals-title" className="@container">
       <h2 id="totals-title" className="sr-only">
         Verified totals
       </h2>
-      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 @4xl:grid-cols-4 print:grid-cols-4">
         {totals.map((total) => (
           <div key={total.label}>
             <dt className="text-sm text-lichen">{total.label}</dt>

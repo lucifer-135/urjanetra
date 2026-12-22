@@ -49,6 +49,13 @@ describe("UpgradesPage", () => {
     expect(screen.getByText(/11 February to 10 March/)).toBeInTheDocument();
   });
 
+  it("opens with a solar result, so the figures are there before any input", async () => {
+    const { requests } = renderUpgrades();
+
+    expect(await screen.findByText("₹19,54,000")).toBeInTheDocument();
+    expect(requests.filter((url) => url.includes("/api/upgrades/solar"))).toHaveLength(1);
+  });
+
   it("replays rooftop solar and a battery against the plant's load", async () => {
     const user = userEvent.setup();
     const { requests } = renderUpgrades();

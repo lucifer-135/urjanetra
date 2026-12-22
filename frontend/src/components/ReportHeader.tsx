@@ -2,6 +2,7 @@ import { useId } from "react";
 import type { SimStatusDto } from "../api/types";
 import { formatSimClock } from "../lib/format";
 import { monthBounds, monthName, storyMonths } from "../lib/reports";
+import { Button } from "./Button";
 
 type ReportHeaderProps = {
   title: string;
@@ -13,8 +14,8 @@ type ReportHeaderProps = {
   csvPath: string;
 };
 
-const BUTTON =
-  "inline-flex min-h-11 items-center rounded-control border border-forest px-4 font-medium text-forest hover:bg-forest/5";
+const LINK_BUTTON =
+  "inline-flex min-h-11 items-center rounded-control border border-rule bg-paper px-4 font-medium text-forest hover:border-lichen hover:bg-mist";
 
 /**
  * A printable report's title and period, with the month picker, print and CSV download. The
@@ -60,10 +61,8 @@ export function ReportHeader({
             ))}
           </select>
         </div>
-        <button type="button" onClick={() => window.print()} className={BUTTON}>
-          Print or save as PDF
-        </button>
-        <a href={csv} download className={BUTTON}>
+        <Button onClick={() => window.print()}>Print or save as PDF</Button>
+        <a href={csv} download className={LINK_BUTTON}>
           Download CSV
         </a>
       </div>

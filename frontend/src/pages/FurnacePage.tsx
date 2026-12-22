@@ -1,11 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
 import type { HeatDto } from "../api/types";
 import { ChartPanel } from "../charts/ChartPanel";
 import { bestQuartileMin, heatScatterOptions } from "../charts/options/heatScatter";
+import { LoadError } from "../components/LoadError";
+import { PageHeader } from "../components/PageHeader";
+import { Panel } from "../components/Panel";
 import { RangePicker, type DateRange } from "../components/RangePicker";
 import { ScrapAndTapping } from "../components/ScrapAndTapping";
 import { formatPlantDate, formatPlantTime, plantMidnight } from "../lib/format";
@@ -38,26 +41,26 @@ export function FurnacePage() {
   });
 
   const error = simQuery.error ?? heats.error;
-  if (error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
-  }
-  if (sim === undefined || range === null) return <Loading />;
-
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-[24px] leading-8 font-semibold md:text-[36px] md:leading-[44px]">
-        Furnace heats
-      </h1>
-      <RangePicker range={range} minDate={FIRST_DATE} maxDate={sim.date} onChange={setChosen} />
-      {heats.data === undefined ? (
-        <Loading />
+    <div>
+      <PageHeader
+        title="Furnace heats"
+        actions={
+          sim !== undefined &&
+          range !== null && (
+            <RangePicker
+              range={range}
+              minDate={FIRST_DATE}
+              maxDate={sim.date}
+              onChange={setChosen}
+            />
+          )
+        }
+      />
+      {error !== null ? (
+        <LoadError error={error} />
+      ) : range === null || heats.data === undefined ? (
+        <PanelSkeleton label="Loading" />
       ) : heats.data.length === 0 ? (
         <p className="max-w-[72ch] text-lichen">
           No heats were tapped in this {range.span}. Heats appear when they are tapped.
@@ -75,31 +78,56 @@ function Heats({ heats }: { heats: HeatDto[] }) {
     () => heatScatterOptions(heats, HOLD_TARGET_MIN, bestQuarter),
     [heats, bestQuarter],
   );
-  const above = heats.filter((heat) => heat.hold_min > HOLD_TARGET_MIN).length;
+  const newestFirst = useMemo(() => [...heats].sort((a, b) => b.tap_ts - a.tap_ts), [heats]);
+  const aboveTarget = newestFirst.filter((heat) => heat.hold_min > HOLD_TARGET_MIN);
+  const above = aboveTarget.length;
+  const [onlyAbove, setOnlyAbove] = useState(false);
   const summary =
     `${heats.length} heats: ${above} held metal longer than the ${HOLD_TARGET_MIN}-minute ` +
     `target. The best quarter of heats held for ${bestQuarter} minutes or less.`;
 
   return (
-    <>
+    <div className="space-y-6">
       <ChartPanel
         title="Energy per tonne against holding time"
         summary={summary}
         options={options}
-        table={<HeatTable heats={heats} compact />}
+        table={<HeatTable heats={newestFirst} compact />}
       />
-      <section>
-        <h2 className="mb-3 font-display text-[21px] leading-7 font-semibold">Heats</h2>
-        <div className="overflow-x-auto">
-          <HeatTable heats={heats} highlight />
-        </div>
-        <p className="mt-2 text-sm text-lichen">
+      <Panel
+        title="Heats"
+        actions={
+          <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={onlyAbove}
+              onChange={(event) => setOnlyAbove(event.target.checked)}
+              className="size-4 accent-forest"
+            />
+            Only heats above the target ({above})
+          </label>
+        }
+      >
+        {onlyAbove && above === 0 ? (
+          <p className="text-lichen">No heat held metal longer than the target.</p>
+        ) : (
+          <div
+            // Focusable, so the table scrolls with the keyboard too.
+            tabIndex={0}
+            role="region"
+            aria-label="Heats table"
+            className="max-h-[32rem] overflow-auto border-b border-rule"
+          >
+            <HeatTable heats={onlyAbove ? aboveTarget : newestFirst} highlight />
+          </div>
+        )}
+        <p className="mt-3 text-sm text-lichen">
           <Term name="sec">kWh per tonne of liquid metal</Term>, compared with the{" "}
           {FURNACE_NORM_KWH_PER_T} kWh per tonne norm for induction furnaces. Simulated.
         </p>
-      </section>
+      </Panel>
       <ScrapAndTapping heats={heats} />
-    </>
+    </div>
   );
 }
 
@@ -134,9 +162,11 @@ function HeatTable({
   });
   const header = { sort, onSort: toggle, className: "py-2" };
   return (
-    <table className="w-full min-w-[640px] text-sm">
-      <caption className="sr-only">Heats, newest last</caption>
-      <thead className="text-left text-lichen">
+    <table
+      className={`w-full text-sm tabular-nums ${compact ? "" : "min-w-[980px] whitespace-nowrap"}`}
+    >
+      <caption className="sr-only">Heats, newest first</caption>
+      <thead className="sticky top-0 z-10 bg-paper text-left text-lichen">
         <tr className="border-b border-rule">
           <SortableHeader label="Heat" sortKey="heat" {...header} />
           {!compact && <SortableHeader label="Tapped" sortKey="tapped" {...header} />}
@@ -145,10 +175,12 @@ function HeatTable({
           {!compact && <SortableHeader label="Charge" sortKey="charge" numeric {...header} />}
           <SortableHeader label="Holding" sortKey="holding" numeric {...header} />
           {!compact && <SortableHeader label="Lid open" sortKey="lid" numeric {...header} />}
-          {!compact && <SortableHeader label="Scrap" sortKey="scrap" {...header} />}
+          {!compact && (
+            <SortableHeader label="Scrap" sortKey="scrap" {...header} className="py-2 pl-6" />
+          )}
           <SortableHeader label="kWh per tonne" sortKey="kwh" numeric {...header} />
           {!compact && <SortableHeader label="Against norm" sortKey="norm" numeric {...header} />}
-          <SortableHeader label="Target" sortKey="target" {...header} className="py-2 pl-4" />
+          <SortableHeader label="Target" sortKey="target" {...header} className="py-2 pl-6" />
         </tr>
       </thead>
       <tbody>
@@ -160,30 +192,30 @@ function HeatTable({
               key={heat.id}
               id={highlight ? `heat-${heat.id}` : undefined}
               aria-current={heat.id === wanted ? "true" : undefined}
-              className="scroll-mt-24 border-b border-rule aria-[current=true]:bg-field-tint aria-[current=true]:font-medium"
+              className="border-b border-rule last:border-b-0 aria-[current=true]:bg-field-tint aria-[current=true]:font-medium"
             >
-              <td className="py-1">{heat.id}</td>
+              <td className="py-1.5">{heat.id}</td>
               {!compact && (
-                <td className="py-1">
+                <td className="py-1.5">
                   {formatPlantDate(heat.tap_ts).split(" ").slice(1).join(" ")},{" "}
                   {formatPlantTime(heat.tap_ts)}
                 </td>
               )}
-              {!compact && <td className="py-1">{heat.furnace}</td>}
+              {!compact && <td className="py-1.5">{heat.furnace}</td>}
               {!compact && (
-                <td className="py-1">{heat.alloy === "sg" ? "SG iron" : "Grey iron"}</td>
+                <td className="py-1.5">{heat.alloy === "sg" ? "SG iron" : "Grey iron"}</td>
               )}
-              {!compact && <td className="py-1 text-right">{heat.charge_t.toFixed(2)} t</td>}
-              <td className="py-1 text-right">{heat.hold_min} min</td>
-              {!compact && <td className="py-1 text-right">{heat.lid_open_min} min</td>}
-              {!compact && <td className="py-1">{SCRAP_LABELS[heat.scrap_grade]}</td>}
-              <td className="py-1 text-right">{Math.round(heat.kwh_per_t)}</td>
+              {!compact && <td className="py-1.5 text-right">{heat.charge_t.toFixed(2)} t</td>}
+              <td className="py-1.5 text-right">{heat.hold_min} min</td>
+              {!compact && <td className="py-1.5 text-right">{heat.lid_open_min} min</td>}
+              {!compact && <td className="py-1.5 pl-6">{SCRAP_LABELS[heat.scrap_grade]}</td>}
+              <td className="py-1.5 text-right">{Math.round(heat.kwh_per_t)}</td>
               {!compact && (
-                <td className="py-1 text-right">
+                <td className="py-1.5 text-right">
                   {againstNorm >= 0 ? `+${againstNorm}` : againstNorm}
                 </td>
               )}
-              <td className="py-1 pl-4">
+              <td className="py-1.5 pl-6">
                 {above ? (
                   <span className="rounded-chip border border-brick px-1.5 text-xs font-medium text-brick">
                     Above target
@@ -205,7 +237,3 @@ const SCRAP_LABELS: Record<HeatDto["scrap_grade"], string> = {
   mixed: "Mixed",
   rusty: "Rusty",
 };
-
-function Loading() {
-  return <PanelSkeleton label="Loading" />;
-}

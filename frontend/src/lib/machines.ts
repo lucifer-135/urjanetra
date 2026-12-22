@@ -3,8 +3,17 @@ import type { MachineHealthDto } from "../api/types";
 const ATTENTION_WORDS = { alarm: "Alarm", warning: "Warning" } as const;
 type AttentionState = keyof typeof ATTENTION_WORDS;
 
-function needsAttention(state: string | undefined): state is AttentionState {
+export function needsAttention(state: string | undefined): state is AttentionState {
   return state === "alarm" || state === "warning";
+}
+
+const URGENCY = { alarm: 0, warning: 1, watch: 2, healthy: 3, learning: 4 } as const;
+
+/** The motor that needs attention most comes first; among equals, the lower health score. */
+export function worstFirst(machines: MachineHealthDto[]): MachineHealthDto[] {
+  const urgency = (machine: MachineHealthDto) => URGENCY[machine.latest?.state ?? "learning"];
+  const score = (machine: MachineHealthDto) => machine.latest?.score ?? 100;
+  return [...machines].sort((a, b) => urgency(a) - urgency(b) || score(a) - score(b));
 }
 
 /**

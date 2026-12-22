@@ -1,10 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearchParams } from "react-router";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { apiGet } from "../api/client";
 import { clockQuery, usePlant, useSim } from "../api/queries";
 import type { MvDayDto } from "../api/types";
+import { LoadError } from "../components/LoadError";
 import { ModelQuality } from "../components/ModelQuality";
 import { RecordCheck } from "../components/RecordCheck";
+import { ReportSheet } from "../components/ReportSheet";
 import { ReportHeader } from "../components/ReportHeader";
 import { SavingsTotals, type SavingsTotalsValues } from "../components/SavingsTotals";
 import { formatKwh, formatPlantDate, plantMidnight } from "../lib/format";
@@ -32,14 +34,7 @@ export function SavingsReportPage() {
 
   const error = simQuery.error ?? plant.error ?? days.error ?? summary.error;
   if (error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
+    return <LoadError error={error} />;
   }
   if (
     sim === undefined ||
@@ -54,7 +49,7 @@ export function SavingsReportPage() {
   const { from, to } = monthBounds(month);
   const monthDays = days.data.filter((day) => day.date >= from && day.date <= to);
   return (
-    <article className="space-y-8">
+    <ReportSheet>
       <ReportHeader
         title="Verified savings report"
         plantName={plant.data.name}
@@ -76,7 +71,7 @@ export function SavingsReportPage() {
       )}
       {summary.data.model_quality !== null && <ModelQuality quality={summary.data.model_quality} />}
       <RecordCheck />
-    </article>
+    </ReportSheet>
   );
 }
 
@@ -109,7 +104,7 @@ function DaysTable({ days, caption }: { days: MvDayDto[]; caption: string }) {
       <h2 className="font-display text-[21px] leading-7 font-semibold">Each verified day</h2>
       {/* Phones scroll the table sideways instead of the page. */}
       <div className="overflow-x-auto print:overflow-visible">
-        <table className="w-full text-sm">
+        <table className="w-full min-w-[480px] text-sm tabular-nums">
           <caption className="sr-only">{caption}</caption>
           <thead className="text-left text-lichen">
             <tr className="border-b border-rule">

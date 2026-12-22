@@ -3143,6 +3143,30 @@
             ],
             "title": "Recommendation Id"
           },
+          "recommendation_status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "new",
+                  "proposed",
+                  "informed",
+                  "blocked",
+                  "approved",
+                  "rejected",
+                  "deferred",
+                  "in_effect",
+                  "verified",
+                  "drifting",
+                  "reverted"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Status"
+          },
           "waste_event_id": {
             "anyOf": [
               {
@@ -3201,6 +3225,7 @@
           "body",
           "sent_ts",
           "recommendation_id",
+          "recommendation_status",
           "waste_event_id",
           "reply_kind",
           "reply_code",
@@ -3535,12 +3560,17 @@
           "title": {
             "type": "string",
             "title": "Title"
+          },
+          "screen": {
+            "type": "string",
+            "title": "Screen"
           }
         },
         "type": "object",
         "required": [
           "day",
-          "title"
+          "title",
+          "screen"
         ],
         "title": "Chapter"
       },

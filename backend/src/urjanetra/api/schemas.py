@@ -17,6 +17,8 @@ class HealthResponse(BaseModel):
 class Chapter(BaseModel):
     day: int
     title: str
+    # The dashboard screen where the event can be seen, as a path such as "/energy".
+    screen: str
 
 
 class SimStatus(BaseModel):
@@ -312,6 +314,9 @@ class AlertInfo(BaseModel):
     body: str
     sent_ts: int
     recommendation_id: int | None
+    # The recommendation's status by the clock. It can be decided on the dashboard, so a message
+    # without a reply does not always wait for one.
+    recommendation_status: RecStatusName | None
     waste_event_id: int | None
     # Which numbered replies the message takes.
     reply_kind: Literal["approval", "operator", "none"]

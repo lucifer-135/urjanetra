@@ -55,6 +55,7 @@ def test_scenario_loads() -> None:
     assert scenario.landing_day == 66
     assert {event.code for event in scenario.events} == {"E1", "E2", "E3", "E4", "E6", "X1"}
     assert len(scenario.chapters) == 10
+    assert all(chapter.screen.startswith("/") for chapter in scenario.chapters)
 
 
 def test_no_actions_means_baseline_behaviour() -> None:

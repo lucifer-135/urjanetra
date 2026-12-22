@@ -12,6 +12,7 @@ from urjanetra.runtime.story import SeedReport
 from urjanetra.store.db import make_engine
 from urjanetra.store.tables import alert, channel, event_log, waste_event
 from urjanetra.workflow.alerts import (
+    REPLY_KINDS,
     TemplateError,
     create_alert,
     handle_reply,
@@ -60,6 +61,25 @@ def test_render_formats_numbers() -> None:
     assert "compressor" in text
     assert "22 kW" in text
     assert "₹70" in text
+
+
+def test_a_recommendation_without_an_energy_saving_does_not_promise_zero() -> None:
+    values = {"action": "A10", "machine": "M-SAND", "kwh_per_day": 0.0, "inr_per_day": 0.0}
+
+    english = render("recommendation_for_approval", "en", values)
+    hindi = render("recommendation_for_approval", "hi", values)
+
+    assert "no energy saving is counted" in english
+    assert "0 kWh" not in english + hindi
+    assert english.endswith("Reply 1 to approve, 2 to reject, 3 to decide later.")
+
+
+def test_every_message_that_asks_for_a_reply_takes_one() -> None:
+    templates = yaml.safe_load((ALERTS_DIR / "en.yaml").read_text(encoding="utf-8"))["templates"]
+    asks = {key for key, text in templates.items() if "Reply 1" in text}
+
+    # This one is another wording of recommendation_for_approval, not a type of its own.
+    assert asks - {"recommendation_without_saving"} == set(REPLY_KINDS)
 
 
 def approval_alert(

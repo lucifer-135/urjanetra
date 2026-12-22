@@ -91,6 +91,8 @@ class DailyPlanApproval(_ScenarioModel):
 class Chapter(_ScenarioModel):
     day: int
     title: str
+    # The dashboard screen where the event can be seen, as a path such as "/energy".
+    screen: str
 
 
 @dataclass(frozen=True)

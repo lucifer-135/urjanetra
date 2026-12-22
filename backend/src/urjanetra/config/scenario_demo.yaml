@@ -73,13 +73,13 @@ demand_response:
     reason: the grid is short of power on a hot afternoon
 
 chapters:
-  - {day: 1, title: "The kit is installed and baseline learning starts."}
-  - {day: 7, title: "The compressor was left on all Sunday."}
-  - {day: 29, title: "Improvement starts."}
-  - {day: 32, title: "The first Time-of-Day melting plan."}
-  - {day: 38, title: "A new air leak is found."}
-  - {day: 49, title: "The sand plant was left on and is switched off."}
-  - {day: 66, title: "A bearing warning on the sand mixer motor."}
-  - {day: 82, title: "The guardrail catches a rise in rejects."}
-  - {day: 88, title: "The power factor falls when the APFC panel fails."}
-  - {day: 112, title: "The verified-savings report."}
+  - {day: 1, title: "The kit is installed and baseline learning starts.", screen: "/overview"}
+  - {day: 7, title: "The compressor was left on all Sunday.", screen: "/energy"}
+  - {day: 29, title: "Improvement starts.", screen: "/approvals"}
+  - {day: 32, title: "The first Time-of-Day melting plan.", screen: "/melting-plan"}
+  - {day: 38, title: "A new air leak is found.", screen: "/approvals"}
+  - {day: 49, title: "The sand plant was left on and is switched off.", screen: "/energy"}
+  - {day: 66, title: "A bearing warning on the sand mixer motor.", screen: "/machines"}
+  - {day: 82, title: "The guardrail catches a rise in rejects.", screen: "/savings"}
+  - {day: 88, title: "The power factor falls when the APFC panel fails.", screen: "/energy"}
+  - {day: 112, title: "The verified-savings report.", screen: "/reports/savings"}

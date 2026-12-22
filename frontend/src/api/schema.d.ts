@@ -721,6 +721,8 @@ export interface components {
             sent_ts: number;
             /** Recommendation Id */
             recommendation_id: number | null;
+            /** Recommendation Status */
+            recommendation_status: ("new" | "proposed" | "informed" | "blocked" | "approved" | "rejected" | "deferred" | "in_effect" | "verified" | "drifting" | "reverted") | null;
             /** Waste Event Id */
             waste_event_id: number | null;
             /**
@@ -866,6 +868,8 @@ export interface components {
             day: number;
             /** Title */
             title: string;
+            /** Screen */
+            screen: string;
         };
         /** CheckResultInfo */
         CheckResultInfo: {

@@ -8,7 +8,12 @@ from sqlalchemy import select
 
 from urjanetra.api.deps import Conn, Context
 from urjanetra.api.errors import ERROR_RESPONSES, ApiError
-from urjanetra.api.schemas import AlertInfo, AlertReplyRequest, AlertReplyResponse
+from urjanetra.api.schemas import (
+    AlertInfo,
+    AlertReplyRequest,
+    AlertReplyResponse,
+    RecStatusName,
+)
 from urjanetra.domain.time import to_plant_time
 from urjanetra.runtime.clock import SimClock
 from urjanetra.runtime.pipeline import RuntimeContext
@@ -21,6 +26,7 @@ from urjanetra.workflow.alerts import (
     render,
     send_alerts,
 )
+from urjanetra.workflow.decisions import status_as_of
 
 router = APIRouter(prefix="/api/alerts", tags=["alerts"], responses=ERROR_RESPONSES)
 
@@ -48,7 +54,11 @@ def list_alerts(
     query = select(alert).where(alert.c.sent_ts <= until)
     if role is not None:
         query = query.where(alert.c.recipient_role == role)
-    rows = conn.execute(query.order_by(alert.c.sent_ts.desc(), alert.c.id.desc())).mappings()
+    rows = conn.execute(query.order_by(alert.c.sent_ts.desc(), alert.c.id.desc())).mappings().all()
+    statuses: dict[int, RecStatusName] = {
+        rec_id: status_as_of(conn, rec_id, until).value
+        for rec_id in {row["recommendation_id"] for row in rows} - {None}
+    }
     alerts = []
     for row in rows:
         language = lang or row["language"]
@@ -68,6 +78,7 @@ def list_alerts(
                 body=body,
                 sent_ts=row["sent_ts"],
                 recommendation_id=row["recommendation_id"],
+                recommendation_status=statuses.get(row["recommendation_id"]),
                 waste_event_id=row["waste_event_id"],
                 reply_kind=REPLY_KINDS.get(row["type"], "none"),
                 reply_code=row["reply_code"] if replied else None,

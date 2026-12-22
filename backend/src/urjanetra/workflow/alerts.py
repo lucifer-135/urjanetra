@@ -74,6 +74,7 @@ REPLY_KINDS: dict[str, Literal["approval", "operator"]] = {
     "recommendation_for_approval": "approval",
     "power_factor_for_approval": "approval",
     "plan_for_approval": "approval",
+    "plan_for_approval_demand_response": "approval",
     "guardrail_drift": "approval",
     "left_running": "operator",
     "work_instruction": "operator",
@@ -153,7 +154,7 @@ def _language(lang: Language) -> _LanguageFile:
 def render(alert_type: str, lang: Language, values: Mapping[str, object]) -> str:
     """The alert's text in `lang`, with names translated and numbers in Indian style."""
     language = _language(lang)
-    template = language.templates.get(alert_type)
+    template = language.templates.get(_wording(alert_type, values))
     if template is None:
         raise TemplateError(f"there is no {lang} template for {alert_type}")
     needed = PLACEHOLDER.findall(template)
@@ -161,6 +162,14 @@ def render(alert_type: str, lang: Language, values: Mapping[str, object]) -> str
     if missing:
         raise TemplateError(f"{alert_type} needs a value for {', '.join(missing)}")
     return template.format(**{name: _format(name, values[name], language) for name in needed})
+
+
+def _wording(alert_type: str, values: Mapping[str, object]) -> str:
+    """The template for an alert. A repair that saves no energy must not promise "0 kWh"."""
+    saving = values.get("kwh_per_day")
+    if alert_type == "recommendation_for_approval" and isinstance(saving, int | float):
+        return alert_type if round(saving) > 0 else "recommendation_without_saving"
+    return alert_type
 
 
 def create_alert(

@@ -497,15 +497,15 @@ export function machine(
 
 // The demo chapters as the seeded story sends them (DESIGN.md section 9).
 export const CHAPTERS: ChapterDto[] = [
-  { day: 1, title: "The kit is installed and baseline learning starts." },
-  { day: 7, title: "The compressor was left on all Sunday." },
-  { day: 29, title: "Improvement starts." },
-  { day: 32, title: "The first Time-of-Day melting plan." },
-  { day: 38, title: "A new air leak is found." },
-  { day: 49, title: "The sand plant was left on and is switched off." },
-  { day: 66, title: "A bearing warning on the sand mixer motor." },
-  { day: 82, title: "The guardrail catches a rise in rejects." },
-  { day: 112, title: "The verified-savings report." },
+  { day: 1, title: "The kit is installed and baseline learning starts.", screen: "/overview" },
+  { day: 7, title: "The compressor was left on all Sunday.", screen: "/energy" },
+  { day: 29, title: "Improvement starts.", screen: "/approvals" },
+  { day: 32, title: "The first Time-of-Day melting plan.", screen: "/melting-plan" },
+  { day: 38, title: "A new air leak is found.", screen: "/approvals" },
+  { day: 49, title: "The sand plant was left on and is switched off.", screen: "/energy" },
+  { day: 66, title: "A bearing warning on the sand mixer motor.", screen: "/machines" },
+  { day: 82, title: "The guardrail catches a rise in rejects.", screen: "/savings" },
+  { day: 112, title: "The verified-savings report.", screen: "/reports/savings" },
 ];
 
 /** An alert as sent; by default the supervisor's approval message on day 29. */
@@ -521,6 +521,7 @@ export function alertMessage(id: number, overrides: Partial<AlertDto> = {}): Ale
       "Reply 1 to approve, 2 to reject, 3 to decide later.",
     sent_ts: SIM_LIVE_DAY_29.now_ts - 1800,
     recommendation_id: 3,
+    recommendation_status: "proposed",
     waste_event_id: null,
     reply_kind: "approval",
     reply_code: null,

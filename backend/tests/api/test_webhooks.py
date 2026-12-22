@@ -154,6 +154,15 @@ def rec_status(client: TestClient, rec_id: int) -> str:
     return status
 
 
+def alert_about(client: TestClient, rec_id: int) -> dict[str, object]:
+    alerts = client.get("/api/alerts").json()
+    return next(
+        a
+        for a in alerts
+        if a["recommendation_id"] == rec_id and a["alert_type"] == "recommendation_for_approval"
+    )
+
+
 def test_meta_subscription_check(demo: Demo) -> None:
     query = {"hub.mode": "subscribe", "hub.challenge": "1158201444"}
 
@@ -185,6 +194,22 @@ def test_reply_1_approves_the_linked_recommendation(demo: Demo) -> None:
     assert demo.channel.texts == [
         (SUPERVISOR, "Approved. The operator has been sent the instruction.")
     ]
+
+
+def test_an_alert_shows_a_decision_made_on_the_dashboard(demo: Demo) -> None:
+    demo.client.post("/api/sim/mode", json={"mode": "live"})
+    rec_id = approval_alert(demo.data_dir)
+
+    waiting = alert_about(demo.client, rec_id)
+    demo.client.post(
+        f"/api/recommendations/{rec_id}/decision",
+        json={"decision": "approve", "name": "Supervisor"},
+    )
+    decided = alert_about(demo.client, rec_id)
+
+    assert waiting["recommendation_status"] == "proposed"
+    # Nobody replied to the message, but it no longer waits for an answer.
+    assert (decided["recommendation_status"], decided["reply_code"]) == ("approved", None)
 
 
 def test_a_redelivered_message_is_used_once(demo: Demo) -> None:

@@ -99,5 +99,7 @@ def sim_status(ctx: RuntimeContext) -> SimStatus:
         date=SIM_DAY_1 + timedelta(days=day - 1),
         total_days=ctx.scenario.days,
         landing_day=ctx.scenario.landing_day,
-        chapters=[Chapter(day=c.day, title=c.title) for c in ctx.scenario.chapters],
+        chapters=[
+            Chapter(day=c.day, title=c.title, screen=c.screen) for c in ctx.scenario.chapters
+        ],
     )

@@ -50,6 +50,10 @@ templates:
   recommendation_for_approval: |-
     Recommendation for {machine}: {action}. Expected saving: about {kwh_per_day} kWh per day (about {inr_per_day} per day). All production limits were checked.
     Reply 1 to approve, 2 to reject, 3 to decide later.
+  # The wording of recommendation_for_approval when the expected saving is zero.
+  recommendation_without_saving: |-
+    Recommendation for {machine}: {action}. This is to prevent a breakdown, so no energy saving is counted. All production limits were checked.
+    Reply 1 to approve, 2 to reject, 3 to decide later.
   plan_for_approval: |-
     Melting plan for {plan_date}: {peak_share_pct} of furnace energy in peak hours, instead of the usual {habit_peak_share_pct}. Expected saving: about {inr_per_day} for the day. All production limits were checked.
     Reply 1 to approve, 2 to reject, 3 to decide later.

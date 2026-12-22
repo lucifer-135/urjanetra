@@ -3,35 +3,36 @@ import { planSummary, plannedHeat, type Segment, type StripHeat } from "../lib/d
 import { formatInr, formatPct, plantMidnight } from "../lib/format";
 import { DayStrip } from "./DayStrip";
 
-type PlanComparisonProps = {
+/** The usual pattern above the proposed plan, on two day strips with one key. */
+export function PlanStrips({
+  plan,
+  segments,
+  nowTs,
+}: {
   plan: SchedulePlanDto;
   segments: Segment[];
   nowTs: number;
-};
-
-/** The usual pattern and the proposed plan on two day strips, then their cost and shares. */
-export function PlanComparison({ plan, segments, nowTs }: PlanComparisonProps) {
+}) {
   const dayStart = plantMidnight(plan.plan_date);
   const usual = asStrip(plan.habit_heats);
   const proposed = asStrip(plan.heats);
-  const saving = plan.habit_cost_inr - plan.plan_cost_inr;
   const feasible = plan.status !== "infeasible";
-
   return (
     <div className="space-y-6">
-      <section>
-        <h2 className="mb-2 font-medium">Usual pattern</h2>
+      <div>
+        <h3 className="mb-1 font-medium">Usual pattern</h3>
         <DayStrip
           heats={usual}
           segments={segments}
           dayStartTs={dayStart}
           nowTs={nowTs}
+          legend={!feasible}
           summary={planSummary("Usual pattern", usual, segments)}
         />
-      </section>
+      </div>
       {feasible && (
-        <section>
-          <h2 className="mb-2 font-medium">Proposed plan</h2>
+        <div>
+          <h3 className="mb-1 font-medium">Proposed plan</h3>
           <DayStrip
             heats={proposed}
             segments={segments}
@@ -39,58 +40,71 @@ export function PlanComparison({ plan, segments, nowTs }: PlanComparisonProps) {
             nowTs={nowTs}
             summary={planSummary("Proposed plan", proposed, segments)}
           />
-        </section>
-      )}
-      {feasible && (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[480px] text-sm">
-            <caption className="sr-only">Usual pattern and proposed plan</caption>
-            <thead className="text-left text-lichen">
-              <tr className="border-b border-rule">
-                <th className="py-2 font-medium">
-                  <span className="sr-only">Measure</span>
-                </th>
-                <th className="py-2 text-right font-medium">Usual pattern</th>
-                <th className="py-2 text-right font-medium">Proposed plan</th>
-                <th className="py-2 text-right font-medium">Difference</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b border-rule">
-                <th scope="row" className="py-2 text-left font-normal">
-                  Energy cost
-                </th>
-                <td className="py-2 text-right">{formatInr(plan.habit_cost_inr)}</td>
-                <td className="py-2 text-right">{formatInr(plan.plan_cost_inr)}</td>
-                <td className="py-2 text-right">
-                  {saving >= 0 ? `${formatInr(saving)} less` : `${formatInr(-saving)} more`}
-                </td>
-              </tr>
-              <tr className="border-b border-rule">
-                <th scope="row" className="py-2 text-left font-normal">
-                  Peak-hour share
-                </th>
-                <td className="py-2 text-right">{formatPct(plan.habit_shares.peak)}</td>
-                <td className="py-2 text-right">{formatPct(plan.shares.peak)}</td>
-                <td />
-              </tr>
-              <tr className="border-b border-rule">
-                <th scope="row" className="py-2 text-left font-normal">
-                  Solar-hour share
-                </th>
-                <td className="py-2 text-right">{formatPct(plan.habit_shares.solar)}</td>
-                <td className="py-2 text-right">{formatPct(plan.shares.solar)}</td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-          <p className="mt-2 text-sm text-lichen">
-            Shares of furnace energy. Costs at the Time-of-Day tariff. Simulated.
-          </p>
         </div>
       )}
     </div>
   );
+}
+
+/** What the plan costs against the usual pattern, and when its energy is used. */
+export function PlanTable({ plan }: { plan: SchedulePlanDto }) {
+  const saving = plan.habit_cost_inr - plan.plan_cost_inr;
+  const rows = [
+    {
+      name: "Energy cost",
+      usual: formatInr(plan.habit_cost_inr),
+      proposed: formatInr(plan.plan_cost_inr),
+      difference: saving >= 0 ? `${formatInr(saving)} less` : `${formatInr(-saving)} more`,
+    },
+    shareRow("Peak-hour share", plan.habit_shares.peak, plan.shares.peak),
+    shareRow("Solar-hour share", plan.habit_shares.solar, plan.shares.solar),
+  ];
+  return (
+    <div>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <caption className="sr-only">Usual pattern and proposed plan</caption>
+          <thead className="text-left text-lichen">
+            <tr className="border-b border-rule">
+              <th className="py-2 font-medium">
+                <span className="sr-only">Measure</span>
+              </th>
+              <th className="py-2 pl-3 text-right font-medium">Usual pattern</th>
+              <th className="py-2 pl-3 text-right font-medium">Proposed plan</th>
+              <th className="py-2 pl-3 text-right font-medium max-sm:hidden">Difference</th>
+            </tr>
+          </thead>
+          <tbody className="tabular-nums">
+            {rows.map((row) => (
+              <tr key={row.name} className="border-b border-rule">
+                <th scope="row" className="py-2.5 text-left font-normal">
+                  {row.name}
+                </th>
+                <td className="py-2.5 pl-3 text-right">{row.usual}</td>
+                <td className="py-2.5 pl-3 text-right font-medium">{row.proposed}</td>
+                <td className="py-2.5 pl-3 text-right max-sm:hidden">{row.difference}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-sm text-lichen">
+        Shares of furnace energy. Costs at the Time-of-Day tariff. Simulated.
+      </p>
+    </div>
+  );
+}
+
+/** Shares differ by percentage points, not by percent. */
+function shareRow(name: string, usual: number, proposed: number) {
+  const points = Math.abs((proposed - usual) * 100).toFixed(1);
+  return {
+    name,
+    usual: formatPct(usual),
+    proposed: formatPct(proposed),
+    difference:
+      points === "0.0" ? "Same" : `${points} points ${proposed < usual ? "less" : "more"}`,
+  };
 }
 
 // Both strips describe whole plans, so their heats are drawn filled, not as heats to come.

@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useAlertReply } from "../api/queries";
 import type { AlertDto, SimStatusDto } from "../api/types";
 import { ROLE_NAMES, type Role } from "../app/role";
 import {
+  dashboardDecision,
   LANGUAGE_NAMES,
   REPLY_CODES,
   REPLY_LABELS,
@@ -12,7 +13,9 @@ import {
   type ReplyCode,
 } from "../lib/alerts";
 import { formatPlantDate, formatPlantTime } from "../lib/format";
+import { Button } from "./Button";
 import { DecisionDialog } from "./DecisionDialog";
+import { Segmented } from "./Segmented";
 import { Toast } from "./Toast";
 import { Skeleton } from "./Skeleton";
 import { LiveModeOffer } from "./LiveModeOffer";
@@ -23,7 +26,10 @@ const SENT_LANGUAGE: Record<Role, MessageLanguage> = {
   supervisor: "en",
   operator: "hi",
 };
-const LANGUAGES: readonly MessageLanguage[] = ["en", "hi"];
+const LANGUAGES: readonly { value: MessageLanguage; label: string }[] = [
+  { value: "en", label: LANGUAGE_NAMES.en },
+  { value: "hi", label: LANGUAGE_NAMES.hi },
+];
 
 type ChatPreviewProps = { sim: SimStatusDto; role: Role; plantName: string };
 
@@ -44,7 +50,6 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
   const messagesRef = useRef<HTMLDivElement>(null);
-  const languageName = useId();
 
   // Like a phone, the conversation opens at its newest message.
   useEffect(() => {
@@ -66,38 +71,30 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
 
   // The API lists the newest first; a chat reads from the oldest down.
   const messages = [...(conversation.data ?? [])].reverse();
-  const latestWithReplies = messages.findLast((alert) => alert.reply_kind !== "none");
+  // A request already decided on the dashboard needs no reply, so it does not hide an older one.
+  const latestWithReplies = messages.findLast(
+    (alert) => alert.reply_kind !== "none" && dashboardDecision(alert) === null,
+  );
   const waiting = latestWithReplies?.reply_code === null ? latestWithReplies : undefined;
   const replyError = reply.error === null ? null : messageOf(reply.error);
 
   return (
     <div>
-      <fieldset className="mb-3 flex items-center gap-3">
-        <legend className="float-left mr-3 text-sm text-lichen">Message language</legend>
-        <div className="flex rounded-control border border-rule bg-paper p-0.5">
-          {LANGUAGES.map((option) => (
-            <label
-              key={option}
-              className="flex min-h-11 cursor-pointer items-center rounded-control px-4 text-sm font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest not-has-checked:hover:bg-mist"
-            >
-              <input
-                type="radio"
-                name={languageName}
-                value={option}
-                checked={language === option}
-                onChange={() => setLanguage(option)}
-                className="sr-only"
-              />
-              {LANGUAGE_NAMES[option]}
-            </label>
-          ))}
-        </div>
-      </fieldset>
       <figure className="w-full max-w-[390px]">
-        <div className="flex h-[640px] flex-col overflow-hidden rounded-device border-8 border-forest bg-mist md:h-[780px]">
-          <div className="bg-forest px-4 pt-2 pb-3 text-paper">
-            <p className="font-display text-base font-semibold">UrjaNetra alerts</p>
-            <p className="text-sm text-paper/80">{plantName}</p>
+        {/* No taller than the room between the top bar and the demo dock, so the newest message and
+            its reply buttons are in view without scrolling the page. */}
+        <div className="flex h-[clamp(440px,calc(100dvh-22rem),780px)] flex-col overflow-hidden rounded-device border-8 border-forest bg-mist">
+          <div className="flex items-center justify-between gap-3 bg-forest px-3 pt-1 pb-2 text-sm text-paper">
+            <div className="min-w-0">
+              <p className="truncate font-display text-base font-semibold">UrjaNetra alerts</p>
+              <p className="truncate text-paper/80">{plantName}</p>
+            </div>
+            <Segmented
+              legend="Message language"
+              options={LANGUAGES}
+              value={language}
+              onChange={setLanguage}
+            />
           </div>
           <div
             ref={messagesRef}
@@ -181,6 +178,7 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
 type MessageItemProps = { alert: AlertDto; newDate: boolean; replies: ReactNode };
 
 function MessageItem({ alert, newDate, replies }: MessageItemProps) {
+  const decided = dashboardDecision(alert);
   return (
     <li className="space-y-3">
       {newDate && (
@@ -195,6 +193,11 @@ function MessageItem({ alert, newDate, replies }: MessageItemProps) {
         <p className="mt-1 text-right text-xs text-lichen">{formatPlantTime(alert.sent_ts)}</p>
       </div>
       {replies}
+      {decided !== null && (
+        <p className="mx-auto w-fit rounded-chip bg-field-tint px-2 py-1 text-xs text-forest">
+          {decided}. No reply is needed.
+        </p>
+      )}
       {alert.reply_code !== null && alert.reply_kind !== "none" && (
         <div className="ml-auto w-fit min-w-24 rounded-panel rounded-tr-chip bg-field-tint px-3 py-2">
           <p className="text-base font-semibold">
@@ -224,15 +227,15 @@ function ReplyButtons({ kind, story, pending, error, onReply }: ReplyButtonsProp
     <div className="mr-8 space-y-2">
       <div role="group" aria-label="Reply" className="grid gap-1">
         {REPLY_CODES.map((code) => (
-          <button
+          <Button
             key={code}
-            type="button"
+            variant={code === "1" ? "primary" : "secondary"}
             disabled={story || pending}
             onClick={() => onReply(code)}
-            className="min-h-11 rounded-control border border-rule bg-paper px-3 text-left font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
+            className="text-left"
           >
             {`${code} ${REPLY_LABELS[kind][code]}`}
-          </button>
+          </Button>
         ))}
       </div>
       {/* Story mode replays the story's own outcomes; a reply changes the plant, so it needs

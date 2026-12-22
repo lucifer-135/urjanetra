@@ -1,6 +1,11 @@
 // Words for recommendations on the Approvals page: tabs, status words, categories, evidence
 // and the limits checked (DESIGN.md sections 8.4 and 11).
-import type { AuditEventDto, PlantDto, RecommendationDto } from "../api/types";
+import type {
+  AuditEventDto,
+  PlantDto,
+  RecommendationDetailDto,
+  RecommendationDto,
+} from "../api/types";
 import { formatInr, formatKwh, formatPct } from "./format";
 
 export type RecStatus = RecommendationDto["status"];
@@ -76,9 +81,9 @@ const EVIDENCE: Record<string, Measure> = {
   share_partial: { label: "Heats with a partial charge", format: formatPct },
   extra_heats: { label: "Extra heats from partial charges", format: count },
   heats: { label: "Heats looked at", format: count },
-  peak_share: { label: "Furnace energy in peak hours", format: formatPct },
+  peak_share: { label: "Share of furnace energy in peak hours", format: formatPct },
   habit_peak_share: { label: "Peak-hour share in the usual pattern", format: formatPct },
-  solar_share: { label: "Furnace energy in solar hours", format: formatPct },
+  solar_share: { label: "Share of furnace energy in solar hours", format: formatPct },
   peak_kwh: { label: "Furnace energy in peak hours", format: formatKwh },
   habit_cost_inr: { label: "Energy cost of the usual pattern", format: formatInr },
   plan_cost_inr: { label: "Energy cost of the plan", format: formatInr },
@@ -157,27 +162,48 @@ function described(values: Record<string, number>, measures: Record<string, Meas
     .map(([key, measure]) => ({ key, label: measure.label, value: measure.format(values[key]) }));
 }
 
+// The screen that shows the evidence for each action as it is now.
+const EVIDENCE_SCREENS: Record<string, string> = {
+  A3: "/furnace",
+  A4: "/furnace",
+  A5: "/furnace",
+  A6: "/melting-plan",
+  A10: "/machines",
+  A11: "/savings",
+};
+
+/** Where to see what a recommendation is about; every other action is a load on Energy. */
+export function evidenceScreen(actionCode: string): string {
+  return EVIDENCE_SCREENS[actionCode] ?? "/energy";
+}
+
+/** When the evidence was last measured: at the recommendation, or at a later update of it. */
+export function measuredAt(rec: RecommendationDetailDto): number {
+  const update = rec.history.findLast((event) => event.event_type === "evidence_updated");
+  return update?.ts_sim ?? rec.created_ts;
+}
+
+/** What the money figure of a recommendation leaves out, in one sentence. */
 export function expectedEffect(rec: RecommendationDto): string {
   if (rec.expected_kwh_per_day > 0) {
     const co2 = Math.round(rec.expected_kwh_per_day * KG_CO2_PER_KWH);
     return (
-      `Expected effect: about ${formatKwh(rec.expected_kwh_per_day)}, ` +
-      `${formatInr(rec.expected_inr_per_day)} and ${co2} kg CO₂ less per day.`
+      `About ${formatKwh(rec.expected_kwh_per_day)} and ${co2.toLocaleString("en-IN")} kg CO₂ ` +
+      "less each day."
     );
   }
   if (rec.expected_inr_per_day > 0) {
     // Moving melting to cheaper hours saves money, not energy.
-    return `Expected effect: about ${formatInr(rec.expected_inr_per_day)} less energy cost per day.`;
+    return "The same energy in cheaper hours, so the cost falls and the energy does not.";
   }
   return "No energy saving is expected from this change.";
 }
 
-export function whoDecides(level: RecommendationDto["approval_level"]): string {
-  if (level === "auto") {
-    return "Who decides: the supervisor approves once, and it then runs every time it is needed.";
-  }
-  if (level === "inform") return "For information: the operator is told what to do.";
-  return "Who decides: the supervisor approves.";
+/** How a change is decided when the supervisor does not have to approve it each time. */
+export function whoDecides(level: "inform" | "auto"): string {
+  return level === "auto"
+    ? "The supervisor approves this once, and it then runs every time it is needed."
+    : "For information: the operator is told what to do.";
 }
 
 /** What an audit event did, in the status words of the interface. */

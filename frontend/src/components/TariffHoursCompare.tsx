@@ -3,6 +3,8 @@ import { useId, useState, type FormEvent } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import type { TariffComparisonDto, TariffOptionDto } from "../api/types";
 import { formatInr, formatPct } from "../lib/format";
+import { Button } from "./Button";
+import { Panel } from "./Panel";
 
 /**
  * The same day's heats planned under another state's Time-of-Day hours. Hours differ from state
@@ -39,54 +41,48 @@ export function TariffHoursCompare({ planDate, asOf }: { planDate: string; asOf:
   if (others.length === 0) return null;
   const option = others.find((tariff) => tariff.id === compared);
   return (
-    <section aria-labelledby="tariff-hours" className="space-y-3">
-      <h2 id="tariff-hours" className="font-display text-[21px] leading-7 font-semibold">
-        Under another state's tariff hours
-      </h2>
-      <p className="max-w-[72ch] text-lichen">
-        Time-of-Day hours differ from state to state. UrjaNetra can plan the same heats for another
-        state's hours, to show what the plan would save there.
-      </p>
-      <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
-        <div>
-          <label htmlFor={selectId} className="block text-sm text-lichen">
-            Tariff hours
-          </label>
-          <select
-            id={selectId}
-            value={choice}
-            onChange={(event) => setSelected(event.target.value)}
-            className="min-h-11 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
-          >
-            {others.map((tariff) => (
-              <option key={tariff.id} value={tariff.id}>
-                {tariff.name}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          type="submit"
-          disabled={comparison.isFetching}
-          className="min-h-11 rounded-control border border-forest px-4 font-medium text-forest disabled:opacity-50 not-disabled:hover:bg-forest/5"
-        >
-          Compare
-        </button>
-      </form>
-      {comparison.isFetching && (
-        <p role="status" className="text-sm text-lichen">
-          Planning the day for these hours. This can take up to 20 seconds.
-        </p>
-      )}
-      {comparison.error !== null && (
-        <p role="alert" className="max-w-[72ch] text-brick">
-          {comparison.error instanceof ApiError ? comparison.error.message : SERVER_UNREACHABLE}
-        </p>
-      )}
-      {comparison.data !== undefined && option !== undefined && !comparison.isFetching && (
-        <Result comparison={comparison.data} option={option} />
-      )}
-    </section>
+    <Panel
+      title="Under another state's tariff hours"
+      description="Time-of-Day hours differ from state to state. UrjaNetra can plan the same heats for another state's hours, to show what the plan would save there."
+    >
+      <div className="space-y-4">
+        <form onSubmit={submit} className="flex flex-wrap items-end gap-3">
+          <div>
+            <label htmlFor={selectId} className="block text-sm text-lichen">
+              Tariff hours
+            </label>
+            <select
+              id={selectId}
+              value={choice}
+              onChange={(event) => setSelected(event.target.value)}
+              className="min-h-11 rounded-control border border-rule bg-paper px-2 hover:border-lichen"
+            >
+              {others.map((tariff) => (
+                <option key={tariff.id} value={tariff.id}>
+                  {tariff.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <Button type="submit" disabled={comparison.isFetching}>
+            Compare
+          </Button>
+        </form>
+        {comparison.isFetching && (
+          <p role="status" className="text-sm text-lichen">
+            Planning the day for these hours. This can take up to 20 seconds.
+          </p>
+        )}
+        {comparison.error !== null && (
+          <p role="alert" className="max-w-[72ch] text-brick">
+            {comparison.error instanceof ApiError ? comparison.error.message : SERVER_UNREACHABLE}
+          </p>
+        )}
+        {comparison.data !== undefined && option !== undefined && !comparison.isFetching && (
+          <Result comparison={comparison.data} option={option} />
+        )}
+      </div>
+    </Panel>
   );
 }
 

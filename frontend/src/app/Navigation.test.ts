@@ -7,11 +7,11 @@ const HOUR = 3600;
 
 describe("awaitsReply", () => {
   it("counts an unanswered alert that asks for a reply, from the last day only", () => {
-    const ask = { reply_kind: "approval", reply_code: null, sent_ts: NOW - 2 * HOUR };
+    const ask = { reply_kind: "approval" as const, reply_code: null, sent_ts: NOW - 2 * HOUR };
     expect(awaitsReply(ask, NOW)).toBe(true);
     expect(awaitsReply({ ...ask, sent_ts: NOW - 30 * HOUR }, NOW)).toBe(false);
     expect(awaitsReply({ ...ask, reply_code: "1" }, NOW)).toBe(false);
-    expect(awaitsReply({ ...ask, reply_kind: "none" }, NOW)).toBe(false);
+    expect(awaitsReply({ ...ask, reply_kind: "none" as const }, NOW)).toBe(false);
   });
 });
 

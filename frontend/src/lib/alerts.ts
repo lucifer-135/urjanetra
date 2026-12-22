@@ -19,6 +19,7 @@ const ALERT_TYPE_NAMES: Record<string, string> = {
   left_running: "Machine left running",
   recommendation_for_approval: "Recommendation for approval",
   plan_for_approval: "Melting plan for approval",
+  plan_for_approval_demand_response: "Demand-response plan for approval",
   work_instruction: "Work instruction",
   machine_health_warning: "Machine health warning",
   guardrail_drift: "Guardrail drift",
@@ -30,10 +31,35 @@ export function alertTypeName(type: string): string {
   return ALERT_TYPE_NAMES[type] ?? type.replaceAll("_", " ");
 }
 
+type Decidable = Pick<AlertDto, "reply_kind" | "reply_code"> &
+  Partial<Pick<AlertDto, "recommendation_status">>;
+
+/**
+ * What the supervisor decided on the dashboard instead of replying, or null. Only a request for
+ * approval is settled that way: an operator's instruction stays open until the operator replies.
+ */
+export function dashboardDecision(alert: Decidable): string | null {
+  if (alert.reply_kind !== "approval" || alert.reply_code !== null) return null;
+  switch (alert.recommendation_status) {
+    case "approved":
+    case "in_effect":
+    case "verified":
+    case "drifting":
+    case "reverted":
+      return "Approved on the dashboard";
+    case "rejected":
+      return "Rejected on the dashboard";
+    case "deferred":
+      return "Postponed on the dashboard";
+    default:
+      return null;
+  }
+}
+
 /** "1 Approve", or why the message has no reply. */
 export function replyText(alert: AlertDto): string {
   if (alert.reply_kind === "none") return "For information";
-  if (alert.reply_code === null) return "No reply yet";
+  if (alert.reply_code === null) return dashboardDecision(alert) ?? "No reply yet";
   return `${alert.reply_code} ${REPLY_LABELS[alert.reply_kind][alert.reply_code]}`;
 }
 
@@ -41,13 +67,11 @@ export function replyText(alert: AlertDto): string {
 // operator's task list count only the last day's.
 const REPLY_WINDOW_S = 24 * 60 * 60;
 
-export function awaitsReply(
-  alert: { reply_kind: string; reply_code: string | null; sent_ts: number },
-  nowTs: number,
-): boolean {
+export function awaitsReply(alert: Decidable & Pick<AlertDto, "sent_ts">, nowTs: number): boolean {
   return (
     alert.reply_kind !== "none" &&
     alert.reply_code === null &&
+    dashboardDecision(alert) === null &&
     nowTs - alert.sent_ts <= REPLY_WINDOW_S
   );
 }

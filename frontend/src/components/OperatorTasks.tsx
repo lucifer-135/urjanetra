@@ -5,6 +5,7 @@ import { simQueryKey, useAlertReply } from "../api/queries";
 import type { SimStatusDto } from "../api/types";
 import { alertTypeName, awaitsReply, REPLY_CODES, REPLY_LABELS } from "../lib/alerts";
 import { formatPlantDate, formatPlantTime } from "../lib/format";
+import { Button } from "./Button";
 import { LiveModeOffer } from "./LiveModeOffer";
 import { Skeleton } from "./Skeleton";
 
@@ -31,7 +32,7 @@ export function OperatorTasks({ sim }: { sim: SimStatusDto }) {
   return (
     <section
       aria-labelledby={titleId}
-      className="mt-6 max-w-[72ch] rounded-panel border border-rule bg-paper p-5 shadow-card"
+      className="mb-6 max-w-[80ch] rounded-panel border border-rule bg-paper p-5 shadow-card"
     >
       <h2 id={titleId} className="font-display text-[21px] leading-7 font-semibold">
         Your tasks
@@ -61,9 +62,9 @@ export function OperatorTasks({ sim }: { sim: SimStatusDto }) {
               </p>
               <div role="group" aria-label="Reply" className="mt-2 flex flex-wrap gap-2">
                 {REPLY_CODES.map((code) => (
-                  <button
+                  <Button
                     key={code}
-                    type="button"
+                    variant={code === "1" ? "primary" : "secondary"}
                     disabled={story || reply.isPending}
                     onClick={() =>
                       reply.mutate(
@@ -71,10 +72,9 @@ export function OperatorTasks({ sim }: { sim: SimStatusDto }) {
                         { onSuccess: (result) => setAnswered(result.message) },
                       )
                     }
-                    className="min-h-11 rounded-control border border-rule bg-paper px-3 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
                   >
                     {`${code} ${REPLY_LABELS.operator[code]}`}
-                  </button>
+                  </Button>
                 ))}
               </div>
             </li>

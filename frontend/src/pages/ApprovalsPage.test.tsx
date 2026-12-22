@@ -132,6 +132,8 @@ describe("ApprovalsPage", () => {
               ),
             "/api/recommendations/3": () =>
               Promise.resolve(jsonResponse(approved ? approvedDetail : recommendationDetail())),
+            "/api/recommendations/9": () =>
+              Promise.resolve(jsonResponse(recommendationDetail({ ...LEAKS }))),
             "/api/recommendations/3/decision": () => {
               approved = true;
               return Promise.resolve(jsonResponse({ ...HOLDING, status: "approved" }));
@@ -155,6 +157,13 @@ describe("ApprovalsPage", () => {
 
     expect(await screen.findByText("Approved by the Supervisor at 10:30")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Waiting (1)" })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Review the next one" }));
+
+    const waiting = screen.getByRole("list", { name: "Waiting recommendations" });
+    expect(within(waiting).getByRole("button", { current: true })).toHaveTextContent(
+      "Repair compressed-air leaks",
+    );
   });
 
   it("explains a decision someone else already made", async () => {
@@ -282,5 +291,15 @@ describe("ApprovalsPage", () => {
 
     const steps = await screen.findByRole("list", { name: "If you approve" });
     expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+  });
+
+  it("dates the measurements, because the screen they came from has moved on since", async () => {
+    renderApprovals();
+
+    expect(await screen.findByText(/^Measured when this was recommended, on /)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "See it now on Furnace" })).toHaveAttribute(
+      "href",
+      "/furnace",
+    );
   });
 });

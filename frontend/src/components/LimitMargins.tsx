@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import type { MarginDto } from "../api/types";
 
 const SLOT_MINUTES = 15;
@@ -8,7 +9,7 @@ type LimitText = { name: string; value: string; margin: string };
 export function LimitMargins({ margins, heats }: { margins: MarginDto[]; heats: number }) {
   return (
     <div>
-      <table className="w-full max-w-2xl text-sm">
+      <table className="w-full text-sm">
         <caption className="sr-only">Limits and smallest margins</caption>
         <thead className="text-left text-lichen">
           <tr className="border-b border-rule">
@@ -32,7 +33,10 @@ export function LimitMargins({ margins, heats }: { margins: MarginDto[]; heats: 
           })}
         </tbody>
       </table>
-      <p className="mt-2 text-sm">All {heats} heats finish by 24:00.</p>
+      <p className="mt-3 flex items-center gap-2 text-sm">
+        <Check aria-hidden size={18} className="shrink-0 text-field" />
+        All {heats} heats finish by midnight.
+      </p>
     </div>
   );
 }

@@ -16,6 +16,12 @@ export function nextWorkingDate(isoDate: string): string {
   return new Date(next).toISOString().slice(0, 10);
 }
 
+export function previousWorkingDate(isoDate: string): string {
+  let previous = new Date(`${isoDate}T00:00:00Z`).getTime() - DAY_MS;
+  while (!isWorkingDate(new Date(previous).toISOString().slice(0, 10))) previous -= DAY_MS;
+  return new Date(previous).toISOString().slice(0, 10);
+}
+
 /** Tomorrow's plan once it has been made (18:00), otherwise the plan for today. */
 export function defaultPlanDate(sim: SimStatusDto): string {
   const planned = sim.now_ts - plantMidnight(sim.date) >= PLANNING_SECONDS;

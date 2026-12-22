@@ -1,20 +1,28 @@
+import { ArrowRight } from "lucide-react";
+import { Link } from "react-router";
 import { usePlant } from "../api/queries";
 import type { AuditEventDto, RecommendationDetailDto, SimStatusDto } from "../api/types";
 import { SUPERVISOR_DECIDES, type Role } from "../app/role";
-import { formatPlantTime } from "../lib/format";
+import { SCREENS } from "../app/screens";
+import { formatInr, formatPlantDate, formatPlantTime } from "../lib/format";
 import { usePrefersReducedMotion } from "../lib/motion";
 import {
   evidenceItems,
+  evidenceScreen,
   expectedEffect,
   isRecStatus,
+  measuredAt,
   settingItems,
   STATUS_WORDS,
+  tabOf,
   targetName,
   whoDecides,
 } from "../lib/recommendations";
+import { Button } from "./Button";
 import { ConstraintChecklist } from "./ConstraintChecklist";
 import { EventHistory } from "./EventHistory";
 import { LiveModeOffer } from "./LiveModeOffer";
+import { ProvenanceChip } from "./ProvenanceChip";
 import { Term } from "./Term";
 
 type RecommendationDetailProps = {
@@ -28,6 +36,8 @@ type RecommendationDetailProps = {
   onApprove: () => void;
   onLater: () => void;
   onReject: () => void;
+  /** Goes to the next waiting recommendation; absent when none is left. */
+  onNext?: () => void;
 };
 
 /** One recommendation: evidence, expected effect, limits checked, who decides and history. */
@@ -41,94 +51,135 @@ export function RecommendationDetail({
   onApprove,
   onLater,
   onReject,
+  onNext,
 }: RecommendationDetailProps) {
   const reduceMotion = usePrefersReducedMotion();
   const plant = usePlant().data;
   const evidence = evidenceItems(detail.evidence);
   const settings = settingItems(detail.params);
+  const screen = SCREENS.find((candidate) => candidate.path === evidenceScreen(detail.action_code));
+  const open = tabOf(detail.status) === "waiting";
 
   return (
-    <article aria-labelledby="detail-title" className="space-y-6">
-      <header>
-        <h2 id="detail-title" className="font-display text-[21px] leading-7 font-semibold">
-          {detail.title}
-        </h2>
-        {detail.target !== null && (
-          <p className="text-lichen">{targetName(detail.target, plant)}</p>
-        )}
-        <p
-          className={`mt-2 inline-block rounded-chip border px-2 py-0.5 text-sm font-medium ${
-            justDecided ? "border-field text-field" : "border-rule text-forest"
-          } ${justDecided && !reduceMotion ? "stamp-press" : ""}`}
-        >
-          {statusLine(detail)}
-        </p>
-      </header>
+    <article aria-labelledby="detail-title">
+      <div className="space-y-6 p-5 md:p-6">
+        <header>
+          <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
+            <div className="min-w-0">
+              <h2 id="detail-title" className="font-display text-[21px] leading-7 font-semibold">
+                {detail.title}
+              </h2>
+              {detail.target !== null && (
+                <p className="text-lichen">{targetName(detail.target, plant)}</p>
+              )}
+            </div>
+            <p
+              className={`rounded-chip border px-2 py-0.5 text-sm font-medium ${
+                justDecided ? "border-field text-field" : "border-rule text-forest"
+              } ${justDecided && !reduceMotion ? "stamp-press" : ""}`}
+            >
+              {statusLine(detail)}
+            </p>
+          </div>
+          <div className="mt-4">
+            {detail.expected_inr_per_day > 0 && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span className="font-display text-[28px] leading-9 font-semibold text-field">
+                  {formatInr(detail.expected_inr_per_day)}
+                </span>
+                <span>expected saving per day</span>
+                <ProvenanceChip kind="projected" />
+              </p>
+            )}
+            <p className="mt-1 text-lichen">{expectedEffect(detail)}</p>
+          </div>
+        </header>
 
-      <section>
-        <h3 className="font-medium">What we saw</h3>
-        {evidence.length === 0 ? (
-          <p className="text-lichen">No measurements were attached to this recommendation.</p>
-        ) : (
-          <dl className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 text-sm">
-            {evidence.map((item) => (
-              <div key={item.key} className="contents">
-                <dt className="text-lichen">{item.label}</dt>
-                <dd className="text-right">{item.value}</dd>
-              </div>
-            ))}
-          </dl>
-        )}
-      </section>
-
-      {settings.length > 0 && (
         <section>
-          <h3 className="font-medium">What changes</h3>
-          <ul className="mt-1 text-sm">
-            {settings.map((item) => (
-              <li key={item.key}>
-                {item.label}: {item.value}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      <section>
-        <p>{expectedEffect(detail)}</p>
-      </section>
-
-      {detail.status === "proposed" && detail.approval_level !== "inform" && (
-        <ApprovalSteps detail={detail} role={role} />
-      )}
-
-      <section>
-        <h3 className="mb-2 font-medium">Limits checked</h3>
-        <ConstraintChecklist report={detail.constraint_report} />
-      </section>
-
-      <section className="space-y-3">
-        <p>{whoDecides(detail.approval_level)}</p>
-        <DecisionArea
-          detail={detail}
-          role={role}
-          mode={mode}
-          pending={pending}
-          onApprove={onApprove}
-          onLater={onLater}
-          onReject={onReject}
-        />
-        {error !== null && (
-          <p role="alert" className="max-w-[72ch] text-brick">
-            {error}
+          <h3 className="font-medium">What we saw</h3>
+          {evidence.length === 0 ? (
+            <p className="text-lichen">No measurements were attached to this recommendation.</p>
+          ) : (
+            <dl className="mt-2 divide-y divide-rule border-y border-rule text-sm">
+              {evidence.map((item) => (
+                <div key={item.key} className="flex justify-between gap-4 py-1.5">
+                  <dt className="text-lichen">{item.label}</dt>
+                  <dd className="text-right font-medium tabular-nums">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <p className="mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm text-lichen">
+            {evidence.length > 0 &&
+              `Measured when this was recommended, on ${formatPlantDate(measuredAt(detail))}.`}
+            {screen !== undefined && (
+              <Link
+                to={screen.path}
+                className="inline-flex min-h-6 items-center gap-1 font-medium text-field hover:underline"
+              >
+                See it now on {screen.label}
+                <ArrowRight aria-hidden size={16} />
+              </Link>
+            )}
           </p>
-        )}
-      </section>
+        </section>
 
-      <section>
-        <h3 className="mb-2 font-medium">History</h3>
-        <EventHistory events={detail.history} />
-      </section>
+        {settings.length > 0 && (
+          <section>
+            <h3 className="font-medium">What changes</h3>
+            <ul className="mt-1 text-sm">
+              {settings.map((item) => (
+                <li key={item.key}>
+                  {item.label}: {item.value}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {detail.status === "proposed" && detail.approval_level !== "inform" && (
+          <ApprovalSteps detail={detail} role={role} />
+        )}
+
+        {detail.approval_level !== "approve" && <p>{whoDecides(detail.approval_level)}</p>}
+
+        <section>
+          <h3 className="mb-2 font-medium">Limits checked</h3>
+          <ConstraintChecklist report={detail.constraint_report} />
+        </section>
+
+        <section>
+          <h3 className="mb-2 font-medium">History</h3>
+          <EventHistory events={detail.history} />
+        </section>
+      </div>
+
+      {(open || error !== null || (justDecided && onNext !== undefined)) && (
+        // Beside the list the detail scrolls on its own, and the decision stays at its foot.
+        <footer className="space-y-3 rounded-b-panel border-t border-rule bg-paper p-4 md:px-6 lg:sticky lg:bottom-0">
+          {error !== null && (
+            <p role="alert" className="max-w-[72ch] text-brick">
+              {error}
+            </p>
+          )}
+          {open && (
+            <DecisionArea
+              detail={detail}
+              role={role}
+              mode={mode}
+              pending={pending}
+              onApprove={onApprove}
+              onLater={onLater}
+              onReject={onReject}
+            />
+          )}
+          {justDecided && onNext !== undefined && (
+            <Button variant="primary" onClick={onNext}>
+              Review the next one
+            </Button>
+          )}
+        </footer>
+      )}
     </article>
   );
 }
@@ -186,7 +237,7 @@ function DecisionArea({
   if (detail.status === "blocked") {
     return (
       <p className="text-brick">
-        Blocked by a limit. It cannot be approved while the limit above is not met.
+        Blocked by a limit. It cannot be approved while a limit under Limits checked is not met.
       </p>
     );
   }
@@ -195,34 +246,24 @@ function DecisionArea({
   // Story mode replays the story's own decisions; deciding changes the plant, so it needs Live.
   const story = mode === "story";
   return (
-    <div className="space-y-2">
-      {story && <LiveModeOffer action="decide" />}
+    <div className="space-y-3">
       <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          onClick={onApprove}
-          disabled={pending || story}
-          className="min-h-11 rounded-control border border-field bg-field px-4 py-2 font-medium text-paper disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-forest not-disabled:hover:bg-forest"
-        >
+        <Button variant="primary" onClick={onApprove} disabled={pending || story}>
           Approve
-        </button>
-        <button
-          type="button"
-          onClick={onLater}
-          disabled={pending || story}
-          className="min-h-11 rounded-control border border-rule bg-paper px-4 py-2 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist"
-        >
+        </Button>
+        <Button onClick={onLater} disabled={pending || story}>
           Decide later
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
+          variant="danger"
           onClick={onReject}
           disabled={pending || story}
-          className="min-h-11 rounded-control border border-brick bg-paper px-4 py-2 font-medium text-brick disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:bg-brick/5"
+          className="sm:ml-auto"
         >
           Reject
-        </button>
+        </Button>
       </div>
+      {story && <LiveModeOffer action="decide" />}
     </div>
   );
 }

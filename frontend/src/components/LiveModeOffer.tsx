@@ -1,5 +1,6 @@
 import { ApiError, SERVER_UNREACHABLE } from "../api/client";
 import { useSimControl } from "../api/queries";
+import { Button } from "./Button";
 
 const WHAT_THE_STORY_SHOWS = {
   decide: "The story shows its own decisions. To decide yourself, switch to Live mode.",
@@ -13,20 +14,15 @@ const WHAT_THE_STORY_SHOWS = {
 export function LiveModeOffer({ action }: { action: keyof typeof WHAT_THE_STORY_SHOWS }) {
   const control = useSimControl();
   return (
-    <div className="space-y-2 rounded-panel border border-rule bg-mist/60 p-3 text-sm">
-      <p className="text-forest">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control bg-mist p-3 text-sm">
+      <p className="min-w-0 flex-1 basis-56 text-forest">
         {WHAT_THE_STORY_SHOWS[action]} Reset demo at the bottom brings the story back.
       </p>
-      <button
-        type="button"
-        disabled={control.isPending}
-        onClick={() => control.mutate({ kind: "live" })}
-        className="min-h-11 rounded-control border border-forest bg-paper px-4 py-2 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:bg-mist"
-      >
+      <Button disabled={control.isPending} onClick={() => control.mutate({ kind: "live" })}>
         {control.isPending ? "Switching to Live mode…" : "Try it in Live mode"}
-      </button>
+      </Button>
       {control.error !== null && (
-        <p role="alert" className="text-brick">
+        <p role="alert" className="basis-full text-brick">
           {control.error instanceof ApiError ? control.error.message : SERVER_UNREACHABLE}
         </p>
       )}

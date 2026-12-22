@@ -100,14 +100,14 @@ export function DayStrip({
         <p aria-hidden className="mt-2 text-sm text-lichen md:hidden">
           {summary}
         </p>
-        {legend && <StripKey />}
+        {legend && <StripKey planned={blocks.some((block) => block.planned)} />}
       </figure>
     </Tooltip.Provider>
   );
 }
 
 /** The lane and block labels are codes; first-time readers need them spelled out. */
-function StripKey() {
+function StripKey({ planned }: { planned: boolean }) {
   const swatch = "inline-block h-3 w-6 rounded-[2px] border border-forest";
   return (
     <div className="mt-3 text-sm text-lichen">
@@ -120,10 +120,12 @@ function StripKey() {
           <span aria-hidden className={`${swatch} bg-molten/55`} />
           Holding
         </li>
-        <li className="flex items-center gap-2">
-          <span aria-hidden className={`${swatch} border-dashed`} />
-          Planned
-        </li>
+        {planned && (
+          <li className="flex items-center gap-2">
+            <span aria-hidden className={`${swatch} border-dashed`} />
+            Planned
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <span aria-hidden className="inline-block h-3 w-6 rounded-[2px] bg-peak-band" />
           Peak hours

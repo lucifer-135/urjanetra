@@ -100,7 +100,7 @@ export function SecRuler({
                 className="absolute top-1 -translate-x-1/2"
                 style={{ left: at(value) }}
               >
-                {value}
+                {formatNumber(value)}
               </span>
             ))}
         </div>

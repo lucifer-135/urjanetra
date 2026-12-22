@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useId, useState } from "react";
-import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
+import { ApiError, SERVER_UNREACHABLE } from "../api/client";
+import { planFor } from "../api/schedule";
 import { clockQuery, useDecision, usePlant, useSim } from "../api/queries";
 import type { DemandResponseDto, SchedulePlanDto, SimStatusDto } from "../api/types";
 import { ROLE_NAMES, SUPERVISOR_DECIDES, useRole } from "../app/role";
@@ -9,13 +10,11 @@ import { PlanComparison } from "../components/PlanComparison";
 import { TariffHoursCompare } from "../components/TariffHoursCompare";
 import { Toast } from "../components/Toast";
 import { tariffSegments } from "../lib/dayStrip";
+import { defaultPlanDate, isWorkingDate, nextWorkingDate } from "../lib/planDates";
 import { formatPlantDate, plantMidnight } from "../lib/format";
 import { STATUS_WORDS } from "../lib/recommendations";
 import { PanelSkeleton } from "../components/Skeleton";
 
-const DAY_SECONDS = 86_400;
-// Plans for the next working day are made at 18:00 (runtime/pipeline.py PLANNING_HOUR).
-const PLANNING_SECONDS = 18 * 3600;
 // The first day a melting plan can be for: day 32, planned on day 31 (the improvement phase).
 const FIRST_PLAN_DATE = "2026-02-02";
 
@@ -188,36 +187,6 @@ function DatePicker({
       />
     </div>
   );
-}
-
-/** Tomorrow's plan once it has been made (18:00), otherwise the plan for today. */
-function defaultPlanDate(sim: SimStatusDto): string {
-  const planned = sim.now_ts - plantMidnight(sim.date) >= PLANNING_SECONDS;
-  return planned || !isWorkingDate(sim.date) ? nextWorkingDate(sim.date) : sim.date;
-}
-
-async function planFor(date: string, asOf: number): Promise<SchedulePlanDto | null> {
-  try {
-    return await apiGet("/api/schedule/{plan_date}", {
-      path: { plan_date: date },
-      query: { as_of: asOf },
-    });
-  } catch (error) {
-    // No plan was made for that day yet; the page says so.
-    if (error instanceof ApiError && error.status === 404) return null;
-    throw error;
-  }
-}
-
-/** Sunday is the plant's weekly off. */
-function isWorkingDate(isoDate: string): boolean {
-  return new Date(`${isoDate}T00:00:00Z`).getUTCDay() !== 0;
-}
-
-function nextWorkingDate(isoDate: string): string {
-  let next = new Date(`${isoDate}T00:00:00Z`).getTime() + DAY_SECONDS * 1000;
-  while (!isWorkingDate(new Date(next).toISOString().slice(0, 10))) next += DAY_SECONDS * 1000;
-  return new Date(next).toISOString().slice(0, 10);
 }
 
 function Loading() {

@@ -11,13 +11,13 @@ import {
 } from "../lib/dayStrip";
 import { formatPlantTime } from "../lib/format";
 import { usePrefersReducedMotion } from "../lib/motion";
+import { BandLabels, BoundaryTicks, edgeShift, pct, span, TariffBands } from "./TariffBands";
 
 const LANE_PX = 40;
 const BLOCK_INSET_PX = 6;
 const MIN_LANES = 2;
 // A block wider than this many minutes has room for its "H3" label at the strip's minimum width.
 const LABEL_MIN_MINUTES = 40;
-const BAND_CLASSES = { peak: "bg-peak-band", solar: "bg-sun-band", normal: "" } as const;
 
 type DayStripProps = {
   heats: StripHeat[];
@@ -28,6 +28,8 @@ type DayStripProps = {
   animate?: boolean;
   /** How the summary names the day: "Today", or the date of a past day. */
   dayLabel?: string;
+  /** Leave the key out when a strip above already explains the blocks. */
+  legend?: boolean;
   /** A summary to use instead of the heats done and planned, such as a plan's. */
   summary?: string;
 };
@@ -40,6 +42,7 @@ export function DayStrip({
   nowTs,
   animate = false,
   dayLabel = "Today",
+  legend = true,
   summary: summaryText,
 }: DayStripProps) {
   const reduceMotion = usePrefersReducedMotion();
@@ -66,13 +69,7 @@ export function DayStrip({
             <div className="relative flex-1">
               <BandLabels segments={segments} />
               <div className="relative border-y border-rule" style={{ height: lanes * LANE_PX }}>
-                {segments.map((segment) => (
-                  <div
-                    key={segment.startMin}
-                    className={`absolute inset-y-0 ${BAND_CLASSES[segment.slot]}`}
-                    style={span(segment.startMin, segment.endMin)}
-                  />
-                ))}
+                <TariffBands segments={segments} />
                 {Array.from({ length: lanes - 1 }, (_, lane) => (
                   <div
                     key={lane}
@@ -103,13 +100,44 @@ export function DayStrip({
         <p aria-hidden className="mt-2 text-sm text-lichen md:hidden">
           {summary}
         </p>
-        {/* The lane and block labels are codes; first-time readers need them spelled out. */}
-        <p className="mt-2 text-sm text-lichen">
-          F1 and F2 are the two induction furnaces. Each block is one heat (H1, H2 and so on), and a
-          dashed block is planned. Point at a block to see its times.
-        </p>
+        {legend && <StripKey />}
       </figure>
     </Tooltip.Provider>
+  );
+}
+
+/** The lane and block labels are codes; first-time readers need them spelled out. */
+function StripKey() {
+  const swatch = "inline-block h-3 w-6 rounded-[2px] border border-forest";
+  return (
+    <div className="mt-3 text-sm text-lichen">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1">
+        <li className="flex items-center gap-2">
+          <span aria-hidden className={`${swatch} bg-molten`} />
+          Melting
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className={`${swatch} bg-molten/55`} />
+          Holding
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className={`${swatch} border-dashed`} />
+          Planned
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-3 w-6 rounded-[2px] bg-peak-band" />
+          Peak hours
+        </li>
+        <li className="flex items-center gap-2">
+          <span aria-hidden className="inline-block h-3 w-6 rounded-[2px] bg-sun-band" />
+          Solar hours
+        </li>
+      </ul>
+      <p className="mt-1">
+        F1 and F2 are the two induction furnaces. Each block is one heat; point at it to see its
+        times.
+      </p>
+    </div>
   );
 }
 
@@ -125,7 +153,7 @@ function HeatBlock({ block }: { block: Block }) {
           role="img"
           aria-label={description}
           data-planned={String(block.planned)}
-          className={`absolute flex overflow-hidden border border-forest ${block.planned ? "border-dashed" : ""}`}
+          className={`absolute flex overflow-hidden rounded-[3px] border border-forest ${block.planned ? "border-dashed" : ""}`}
           style={{
             ...span(block.x0Min, block.x1Min),
             top: block.lane * LANE_PX + BLOCK_INSET_PX,
@@ -157,23 +185,6 @@ function HeatBlock({ block }: { block: Block }) {
   );
 }
 
-function BandLabels({ segments }: { segments: Segment[] }) {
-  return (
-    <div aria-hidden className="relative h-6 text-xs font-medium text-lichen">
-      {segments.map((segment) => (
-        <span
-          key={segment.startMin}
-          title={segment.label}
-          className="absolute top-1 truncate px-1"
-          style={span(segment.startMin, segment.endMin)}
-        >
-          {segment.label}
-        </span>
-      ))}
-    </div>
-  );
-}
-
 function Ticks({
   segments,
   now,
@@ -181,22 +192,12 @@ function Ticks({
   segments: Segment[];
   now: { minute: number; label: string } | null;
 }) {
-  // Ticks sit at the tariff boundaries, the times that matter for cost (DESIGN.md section 7).
-  const boundaries = [...new Set([0, ...segments.map((segment) => segment.endMin)])];
   return (
     <div aria-hidden className="relative h-6 text-xs font-medium text-lichen">
-      {boundaries.map((minute) => (
-        <span
-          key={minute}
-          className={`absolute top-1 ${edgeShift(minute)}`}
-          style={{ left: pct(minute) }}
-        >
-          {tickLabel(minute)}
-        </span>
-      ))}
+      <BoundaryTicks segments={segments} />
       {now !== null && (
         <span
-          className={`absolute top-1 bg-mist px-1 font-semibold whitespace-nowrap text-forest ${edgeShift(now.minute)}`}
+          className={`absolute top-1 bg-paper px-1 font-semibold whitespace-nowrap text-forest ${edgeShift(now.minute)}`}
           style={{ left: pct(now.minute) }}
         >
           Now {now.label}
@@ -219,25 +220,6 @@ function useCentredOn(fraction: number | null) {
     }
   }, [fraction]);
   return scroller;
-}
-
-function span(startMin: number, endMin: number) {
-  return { left: pct(startMin), width: pct(endMin - startMin) };
-}
-
-function pct(minutes: number): string {
-  return `${(minutes / DAY_MINUTES) * 100}%`;
-}
-
-function edgeShift(minute: number): string {
-  if (minute <= 0) return "";
-  return minute >= DAY_MINUTES ? "-translate-x-full" : "-translate-x-1/2";
-}
-
-function tickLabel(minute: number): string {
-  const hours = String(Math.floor(minute / 60)).padStart(2, "0");
-  const minutes = minute % 60;
-  return minutes === 0 ? hours : `${hours}:${String(minutes).padStart(2, "0")}`;
 }
 
 function nowLabel(nowMin: number, nowTs: number): string {

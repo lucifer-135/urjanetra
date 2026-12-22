@@ -1,5 +1,5 @@
 import { lazy, Suspense, type ReactElement } from "react";
-import type { RouteObject } from "react-router";
+import { Link, type RouteObject } from "react-router";
 import { AlertsPage } from "../pages/AlertsPage";
 import { ApprovalsPage } from "../pages/ApprovalsPage";
 import { MeltingPlanPage } from "../pages/MeltingPlanPage";
@@ -123,8 +123,14 @@ function NotFound() {
     <section>
       <h1 className="font-display text-[24px] leading-8 font-semibold">Page not found</h1>
       <p className="mt-2 max-w-[72ch] text-lichen">
-        There is no page at this address. Use the navigation to open a screen.
+        There is no page at this address. It may have moved, or the link may have a mistake in it.
       </p>
+      <Link
+        to="/"
+        className="mt-4 inline-flex min-h-11 items-center rounded-control bg-field px-4 font-medium text-paper hover:bg-forest"
+      >
+        Go to Home
+      </Link>
     </section>
   );
 }

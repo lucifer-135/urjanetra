@@ -21,15 +21,18 @@ export type Screen = {
   label: string;
   icon: LucideIcon;
   group: ScreenGroup;
-  /** One line on what the screen is for: under the menu item and under the page title. */
+  /** A few words on what the screen is for, short enough for one line of the menu. */
   hint: string;
+  /** The same in a full sentence: under the page's title, on phones and in search. */
+  purpose: string;
 };
 
 export const HOME: Omit<Screen, "group"> = {
   path: "/",
   label: "Home",
   icon: House,
-  hint: "What UrjaNetra does and where to start.",
+  hint: "What it does, where to start",
+  purpose: "What UrjaNetra does and where to start.",
 };
 
 export const SCREEN_GROUPS: readonly ScreenGroup[] = ["See", "Decide", "Results"];
@@ -40,63 +43,72 @@ export const SCREENS: readonly Screen[] = [
     label: "Overview",
     icon: LayoutDashboard,
     group: "See",
-    hint: "This week's energy, savings and decisions at a glance.",
+    hint: "This week at a glance",
+    purpose: "This week's energy, savings and decisions at a glance.",
   },
   {
     path: "/energy",
     label: "Energy",
     icon: Zap,
     group: "See",
-    hint: "Where the plant's power goes, machine by machine.",
+    hint: "Where the power goes",
+    purpose: "Where the plant's power goes, machine by machine.",
   },
   {
     path: "/furnace",
     label: "Furnace",
     icon: Flame,
     group: "See",
-    hint: "How long each heat held metal, and the energy it used.",
+    hint: "Holding time, heat by heat",
+    purpose: "How long each heat held metal, and the energy it used.",
   },
   {
     path: "/machines",
     label: "Machines",
     icon: Cog,
     group: "See",
-    hint: "Motor health and early warnings before a breakdown.",
+    hint: "Motor health and warnings",
+    purpose: "Motor health and early warnings before a breakdown.",
   },
   {
     path: "/approvals",
     label: "Approvals",
     icon: ClipboardCheck,
     group: "Decide",
-    hint: "Recommended changes waiting for a decision.",
+    hint: "Decide on suggested changes",
+    purpose: "Recommended changes waiting for a decision.",
   },
   {
     path: "/melting-plan",
     label: "Melting plan",
     icon: CalendarClock,
     group: "Decide",
-    hint: "The next day's heats moved into cheaper hours.",
+    hint: "Heats in cheaper hours",
+    purpose: "The next day's heats moved into cheaper hours.",
   },
   {
     path: "/upgrades",
     label: "Upgrades",
     icon: Wrench,
     group: "Decide",
-    hint: "Equipment upgrades and rooftop solar, priced from this plant's meters.",
+    hint: "New equipment and solar",
+    purpose: "Equipment upgrades and rooftop solar, priced from this plant's meters.",
   },
   {
     path: "/savings",
     label: "Savings",
     icon: PiggyBank,
     group: "Results",
-    hint: "Savings checked against the adjusted baseline before they count.",
+    hint: "What the changes saved",
+    purpose: "Savings checked against the adjusted baseline before they count.",
   },
   {
     path: "/alerts",
     label: "Alerts",
     icon: MessageSquare,
     group: "Results",
-    hint: "The WhatsApp messages each person receives, and their replies.",
+    hint: "WhatsApp messages, replies",
+    purpose: "The WhatsApp messages each person receives, and their replies.",
   },
 ];
 
@@ -121,18 +133,18 @@ export const REPORTS = [
     path: "/reports/savings",
     label: "Verified savings report",
     parent: "/savings",
-    hint: "A printable month of verified savings.",
+    purpose: "A printable month of verified savings.",
   },
   {
     path: "/reports/carbon",
     label: "Carbon report",
     parent: "/savings",
-    hint: "A printable month of energy, emissions and carbon avoided.",
+    purpose: "A printable month of energy, emissions and carbon avoided.",
   },
   {
     path: "/reports/adeetie",
     label: "Energy-efficiency loan pack",
     parent: "/savings",
-    hint: "Verified savings and upgrade costs for an ADEETIE loan application.",
+    purpose: "Verified savings and upgrade costs for an ADEETIE loan application.",
   },
 ] as const;

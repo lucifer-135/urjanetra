@@ -3,9 +3,16 @@ import { AboutDialog } from "./AboutDialog";
 /** The notice under the top bar on every screen. It has no close button on purpose. */
 export function SimulatedNotice() {
   return (
-    <p role="note" className="border-b border-rule px-4 py-2 text-sm text-lichen md:px-8">
-      <span className="font-medium text-forest">Simulated data.</span> Every number on this page
-      comes from the plant simulator, not from a real factory. <AboutDialog />
+    <p
+      role="note"
+      className="border-b border-rule bg-sun-band/25 px-4 py-1 text-sm text-lichen md:px-8"
+    >
+      <span className="font-medium text-forest">Simulated data.</span>{" "}
+      {/* One line on a phone, where "About this demo" carries the rest. */}
+      <span className="hidden sm:inline">
+        Every number on this page comes from the plant simulator, not from a real factory.{" "}
+      </span>
+      <AboutDialog />
     </p>
   );
 }

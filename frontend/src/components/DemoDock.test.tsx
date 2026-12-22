@@ -1,6 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SimStatusDto } from "../api/types";
 import { CHAPTERS, jsonResponse, SIM_DAY_66, stubApi } from "../test/fixtures";
@@ -8,6 +10,21 @@ import { DemoDock } from "./DemoDock";
 
 const STORY: SimStatusDto = { ...SIM_DAY_66, chapters: CHAPTERS };
 const LIVE: SimStatusDto = { ...STORY, mode: "live" };
+
+function OpenScreen() {
+  return <p>Screen {useLocation().pathname}</p>;
+}
+
+/** The dock inside a router, as in the app; its phone sheet starts closed. */
+function DockOnHome() {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  return (
+    <MemoryRouter>
+      <OpenScreen />
+      <DemoDock sheetOpen={sheetOpen} onSheetOpenChange={setSheetOpen} />
+    </MemoryRouter>
+  );
+}
 
 function renderDock(sim: SimStatusDto = STORY, stepAnswer?: () => Promise<Response>) {
   const posts: { path: string; body: string }[] = [];
@@ -33,7 +50,7 @@ function renderDock(sim: SimStatusDto = STORY, stepAnswer?: () => Promise<Respon
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <DemoDock />
+      <DockOnHome />
     </QueryClientProvider>,
   );
   return { posts };
@@ -70,6 +87,42 @@ describe("DemoDock", () => {
     );
 
     expect(posts).toEqual([{ path: "/api/sim/seek", body: '{"day":38}' }]);
+  });
+
+  it("opens the screen where a chapter's event can be seen", async () => {
+    const user = userEvent.setup();
+    renderDock();
+
+    await user.click(await screen.findByRole("button", { name: "Chapters" }));
+    const chapter = screen.getByRole("button", { name: /^Day 82:/ });
+    expect(chapter).toHaveAccessibleDescription("Opens Savings");
+    await user.click(chapter);
+
+    expect(screen.getByText("Screen /savings")).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "Chapters" })).not.toBeInTheDocument();
+  });
+
+  it("closes the chapter menu on Escape and on a click elsewhere", async () => {
+    const user = userEvent.setup();
+    renderDock();
+    const toggle = await screen.findByRole("button", { name: "Chapters" });
+
+    await user.click(toggle);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("list", { name: "Chapters" })).not.toBeInTheDocument();
+    expect(toggle).toHaveFocus();
+
+    await user.click(toggle);
+    await user.click(screen.getByText("Screen /"));
+    expect(screen.queryByRole("list", { name: "Chapters" })).not.toBeInTheDocument();
+  });
+
+  it("names the chapter the story is in", async () => {
+    renderDock();
+
+    expect(
+      await screen.findByText("A bearing warning on the sand mixer motor."),
+    ).toBeInTheDocument();
   });
 
   it("shows the day as Day 66 of 112", async () => {
@@ -175,7 +228,7 @@ describe("DemoDock", () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={client}>
-        <DemoDock />
+        <DockOnHome />
       </QueryClientProvider>,
     );
 

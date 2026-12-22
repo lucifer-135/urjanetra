@@ -28,7 +28,7 @@ export function jumpTargets(query: string, heats: HeatDto[]): JumpTarget[] {
     ...[HOME, ...SCREENS].map((screen) => ({
       key: screen.path,
       label: screen.label,
-      hint: screen.hint,
+      hint: screen.purpose,
       icon: screen.icon,
       keywords: "",
       path: screen.path,
@@ -36,7 +36,7 @@ export function jumpTargets(query: string, heats: HeatDto[]): JumpTarget[] {
     ...REPORTS.map((report) => ({
       key: report.path,
       label: report.label,
-      hint: report.hint,
+      hint: report.purpose,
       icon: FileText,
       keywords: "print pdf",
       path: report.path,

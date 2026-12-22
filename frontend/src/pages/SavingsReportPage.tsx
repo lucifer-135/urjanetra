@@ -60,7 +60,7 @@ export function SavingsReportPage() {
         plantName={plant.data.name}
         sim={sim}
         month={month}
-        onMonth={(chosen) => setParams({ month: chosen })}
+        onMonth={(chosen) => setParams({ month: chosen }, { preventScrollReset: true })}
         csvPath="/api/export/savings.csv"
       />
       {monthDays.length === 0 ? (

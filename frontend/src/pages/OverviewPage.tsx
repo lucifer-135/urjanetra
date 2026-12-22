@@ -8,12 +8,13 @@ import { SUPERVISOR_DECIDES, useRole, type Role } from "../app/role";
 import { CalendarClock, ClipboardCheck, Cog, Gauge, PiggyBank } from "lucide-react";
 import { BentoCard } from "../components/BentoCard";
 import { CountUp } from "../components/CountUp";
+import { LoadError } from "../components/LoadError";
 import { ProvenanceChip } from "../components/ProvenanceChip";
 import { SecRuler } from "../components/SecRuler";
 import { Sparkline } from "../components/Sparkline";
 import { SummarySentence } from "../components/SummarySentence";
 import { TodayStrip } from "../components/TodayStrip";
-import { formatInr, formatKwh } from "../lib/format";
+import { formatInr, formatKwh, formatSec } from "../lib/format";
 import { machineHealthSummary } from "../lib/machines";
 import { savingTrend, savingTrendSentence } from "../lib/savingTrend";
 import { summarySentence, weekSummary, type GuardrailSummary } from "../lib/summary";
@@ -80,14 +81,7 @@ export function OverviewPage() {
     (query) => query.error !== null,
   )?.error;
   if (error !== undefined && error !== null) {
-    return (
-      <p
-        role="alert"
-        className="max-w-[72ch] rounded-panel border border-brick bg-paper p-4 text-brick"
-      >
-        {error instanceof ApiError ? error.message : SERVER_UNREACHABLE}
-      </p>
-    );
+    return <LoadError error={error} />;
   }
   if (
     sim === undefined ||
@@ -110,7 +104,7 @@ export function OverviewPage() {
       <h1 className="sr-only">Overview</h1>
       <SummarySentence text={summarySentence(summary)} />
       {/* The tiles below are links and cannot hold the explanations, so they sit here. */}
-      <p role="group" aria-label="What these words mean" className="-mt-3 text-sm text-lichen">
+      <p role="group" aria-label="What these words mean" className="-mt-2 text-sm text-lichen">
         What these words mean: <Term name="sec">kWh per tonne</Term>,{" "}
         <Term name="adjustedBaseline">adjusted baseline</Term> and{" "}
         <Term name="guardrails">guardrails</Term>.
@@ -127,14 +121,17 @@ export function OverviewPage() {
           {summary.sec === null ? (
             <p className="max-w-[72ch] text-lichen">No heats have been tapped this week yet.</p>
           ) : (
-            <SecRuler
-              label="Energy per tonne (plant), kWh per tonne of liquid metal"
-              min={Math.min(600, Math.floor((Math.min(...values) - 50) / 100) * 100)}
-              max={Math.max(1000, Math.ceil((Math.max(...values) + 50) / 100) * 100)}
-              baseline={summary.baselineSec}
-              target={PLANT_SEC_TARGET}
-              current={summary.sec}
-            />
+            <>
+              <SecHeadline sec={summary.sec} baseline={summary.baselineSec} />
+              <SecRuler
+                label="Energy per tonne (plant), kWh per tonne of liquid metal"
+                min={Math.min(600, Math.floor((Math.min(...values) - 50) / 100) * 100)}
+                max={Math.max(1000, Math.ceil((Math.max(...values) + 50) / 100) * 100)}
+                baseline={summary.baselineSec}
+                target={PLANT_SEC_TARGET}
+                current={summary.sec}
+              />
+            </>
           )}
         </BentoCard>
         <BentoCard
@@ -147,6 +144,25 @@ export function OverviewPage() {
         <DecisionsPanel role={role} waiting={waiting.data} />
         <MachinesPanel />
       </div>
+    </div>
+  );
+}
+
+/** The week's figure and how far it is from the baseline, above the scale that shows both. */
+function SecHeadline({ sec, baseline }: { sec: number; baseline: number | null }) {
+  const change = baseline === null ? null : Math.round(((sec - baseline) / baseline) * 100);
+  return (
+    <div className="mb-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <p className="font-display text-[36px] leading-10 font-semibold">
+        <CountUp value={sec} format={formatSec} />
+      </p>
+      {change !== null && (
+        <p className={change < 0 ? "font-medium text-field" : "text-lichen"}>
+          {change === 0
+            ? "Level with the adjusted baseline"
+            : `${Math.abs(change)}% ${change < 0 ? "below" : "above"} the adjusted baseline`}
+        </p>
+      )}
     </div>
   );
 }

@@ -1,11 +1,12 @@
 import * as Tooltip from "@radix-ui/react-tooltip";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Ellipsis, Menu, PanelLeftClose } from "lucide-react";
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { apiGet } from "../api/client";
 import { clockQuery, useSim } from "../api/queries";
 import { awaitsReply } from "../lib/alerts";
+import { useDismiss } from "../lib/useDismiss";
 import { useRole } from "./role";
 import { HOME, REPORTS, roleScreens, SCREEN_GROUPS, SCREENS, type Screen } from "./screens";
 
@@ -59,7 +60,7 @@ function Badge({ count, className = "" }: { count: number; className?: string })
 }
 
 const RAIL_LINK =
-  "group flex min-h-11 items-center gap-3 rounded-control px-3 py-1.5 text-base text-paper/85 hover:bg-paper/10 focus-visible:outline-molten aria-[current=page]:bg-paper/15 aria-[current=page]:text-paper";
+  "group flex min-h-10 items-center gap-3 rounded-control px-3 py-1 text-base text-paper/85 hover:bg-paper/10 hover:text-paper focus-visible:outline-molten aria-[current=page]:bg-paper aria-[current=page]:text-forest";
 
 const RAIL_KEY = "urjanetra.railExpanded";
 const WIDE = "(min-width: 1280px)";
@@ -119,11 +120,15 @@ function RailItem({
         {count > 0 && !expanded && <Badge count={count} className="absolute -top-2 -right-3" />}
       </span>
       <span className={expanded ? "min-w-0 flex-1" : "sr-only"}>
-        <span className="flex items-center justify-between gap-2 group-aria-[current=page]:font-semibold">
+        <span className="flex items-center justify-between gap-2 leading-5 group-aria-[current=page]:font-semibold">
           {screen.label}
           {count > 0 && expanded && <Badge count={count} />}
         </span>
-        <span id={hintId} className="block text-xs leading-4 text-paper/70">
+        {/* On short windows the names alone stay above the demo dock. */}
+        <span
+          id={hintId}
+          className="block truncate text-xs leading-4 text-paper/70 group-aria-[current=page]:text-lichen [@media(max-height:759px)]:hidden"
+        >
           {screen.hint}
         </span>
         {count > 0 && <span className="sr-only">, {badgeWords(screen.path, count)}</span>}
@@ -143,7 +148,7 @@ function RailItem({
             className="max-w-60 rounded-control bg-forest px-3 py-2 text-sm text-paper shadow-md data-[state=closed]:animate-overlay-out data-[state=delayed-open]:animate-pop-in data-[state=instant-open]:animate-pop-in"
           >
             <span className="block font-semibold">{screen.label}</span>
-            <span className="block text-paper/80">{screen.hint}</span>
+            <span className="block text-paper/80">{screen.purpose}</span>
           </Tooltip.Content>
         </Tooltip.Portal>
       </Tooltip.Root>
@@ -178,7 +183,7 @@ export function ScreenRail() {
       }`}
     >
       <div
-        className={`flex h-16 shrink-0 items-center gap-2 ${expanded ? "px-3" : "justify-center"}`}
+        className={`flex h-14 shrink-0 items-center gap-2 ${expanded ? "px-3" : "justify-center"}`}
       >
         <button
           type="button"
@@ -198,19 +203,19 @@ export function ScreenRail() {
           </Link>
         )}
       </div>
-      <ul className={`flex flex-col gap-1 ${pad}`}>
+      <ul className={`flex flex-col gap-0.5 ${pad}`}>
         <RailItem screen={HOME} count={0} expanded={expanded} />
       </ul>
       {sections.map(({ heading, screens }) => (
-        <div key={heading} className={`mt-3 ${pad}`}>
+        <div key={heading} className={`mt-2 ${pad}`}>
           <h2
-            className={`mb-1 border-t border-paper/15 pt-3 text-xs font-semibold text-paper/70 ${
+            className={`mb-1 border-t border-paper/15 pt-2 text-xs font-semibold text-paper/70 ${
               expanded ? "px-3 text-left" : "text-center"
             }`}
           >
             {heading}
           </h2>
-          <ul className="flex flex-col gap-1">
+          <ul className="flex flex-col gap-0.5">
             {screens.map((screen) => (
               <RailItem
                 key={screen.path}
@@ -232,6 +237,12 @@ export function ScreenRail() {
  */
 export function PhoneTabBar() {
   const [moreOpen, setMoreOpen] = useState(false);
+  const menu = useRef<HTMLElement>(null);
+  useDismiss(
+    moreOpen,
+    menu,
+    useCallback(() => setMoreOpen(false), []),
+  );
   const counts = useWaitingCounts();
   const { role } = useRole();
   const own = roleScreens(role);
@@ -241,13 +252,14 @@ export function PhoneTabBar() {
 
   return (
     <nav
+      ref={menu}
       aria-label="Screens on a phone"
       className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper md:hidden print:hidden"
     >
       {moreOpen && (
         <ul
           id="more-screens"
-          className="max-h-[60vh] overflow-y-auto border-b border-rule px-2 py-2 motion-safe:animate-sheet-in"
+          className="absolute inset-x-0 bottom-full -z-10 max-h-[70vh] overflow-y-auto rounded-t-panel border border-rule bg-paper px-2 py-3 shadow-overlay motion-safe:animate-sheet-in"
         >
           {more.map((screen) => (
             <li key={screen.path}>
@@ -257,10 +269,16 @@ export function PhoneTabBar() {
                 className="flex min-h-11 items-center gap-3 rounded-control px-3 py-2 hover:bg-mist aria-[current=page]:bg-field-tint"
               >
                 <screen.icon aria-hidden size={20} className="shrink-0 text-field" />
-                <span>
+                <span className="min-w-0 flex-1">
                   <span className="block font-medium">{screen.label}</span>
-                  <span className="block text-sm text-lichen">{screen.hint}</span>
+                  <span className="block text-sm text-lichen">{screen.purpose}</span>
                 </span>
+                {(counts[screen.path] ?? 0) > 0 && (
+                  <>
+                    <Badge count={counts[screen.path]} />
+                    <span className="sr-only">{badgeWords(screen.path, counts[screen.path])}</span>
+                  </>
+                )}
               </NavLink>
             </li>
           ))}
@@ -277,8 +295,10 @@ export function PhoneTabBar() {
                 end={screen.path === HOME.path}
                 onClick={() => setMoreOpen(false)}
                 className={({ isActive }) =>
-                  `relative flex h-14 flex-col items-center justify-center gap-0.5 text-xs ${
-                    isActive ? "font-semibold text-field" : "text-lichen hover:text-forest"
+                  `relative flex h-14 flex-col items-center justify-center gap-0.5 bg-paper text-xs ${
+                    isActive
+                      ? "font-semibold text-field after:absolute after:inset-x-4 after:top-0 after:h-0.5 after:bg-field"
+                      : "text-lichen hover:text-forest"
                   }`
                 }
               >
@@ -298,7 +318,7 @@ export function PhoneTabBar() {
             aria-expanded={moreOpen}
             aria-controls="more-screens"
             onClick={() => setMoreOpen((open) => !open)}
-            className="flex h-14 w-full flex-col items-center justify-center gap-0.5 text-xs text-lichen hover:text-forest"
+            className="flex h-14 w-full flex-col items-center justify-center gap-0.5 bg-paper text-xs text-lichen hover:text-forest aria-expanded:font-semibold aria-expanded:text-field"
           >
             <span className="relative">
               <Ellipsis aria-hidden size={20} />
@@ -317,12 +337,12 @@ export function PhoneTabBar() {
 
 type Crumb = { label: string; path: string };
 
-/** Where a page sits, from Home, and its one-line hint. Unknown paths have no trail. */
-export function pageGuide(pathname: string): { crumbs: Crumb[]; hint: string } | null {
+/** Where a page sits, from Home, and what it is for. Unknown paths have no trail. */
+export function pageGuide(pathname: string): { crumbs: Crumb[]; purpose: string } | null {
   const home = { label: HOME.label, path: HOME.path };
   const screen = SCREENS.find((candidate) => candidate.path === pathname);
   if (screen !== undefined) {
-    return { crumbs: [home, { label: screen.label, path: screen.path }], hint: screen.hint };
+    return { crumbs: [home, { label: screen.label, path: screen.path }], purpose: screen.purpose };
   }
   const report = REPORTS.find((candidate) => candidate.path === pathname);
   const parent = SCREENS.find((candidate) => candidate.path === report?.parent);
@@ -333,20 +353,33 @@ export function pageGuide(pathname: string): { crumbs: Crumb[]; hint: string } |
         { label: parent.label, path: parent.path },
         { label: report.label, path: report.path },
       ],
-      hint: report.hint,
+      purpose: report.purpose,
     };
   }
   return null;
 }
 
-/** The breadcrumb trail and the "what is this screen" line above every page but Home. */
+/** The browser tab and history entries carry the open screen's name. */
+export function usePageTitle() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const page = pageGuide(pathname)?.crumbs.at(-1);
+    document.title = page === undefined ? "UrjaNetra" : `${page.label} | UrjaNetra`;
+  }, [pathname]);
+}
+
+/**
+ * The breadcrumb trail above every page but Home. A report's title is part of the printed
+ * document, so what the report is for stands here; screens say it under their own title.
+ */
 export function PageGuide() {
   const { pathname } = useLocation();
   const guide = pageGuide(pathname);
   if (guide === null) return null;
   const last = guide.crumbs.length - 1;
+  const isReport = REPORTS.some((report) => report.path === pathname);
   return (
-    <div className="mb-4 print:hidden">
+    <div className="mb-2 print:hidden">
       <nav aria-label="Breadcrumb">
         <ol className="flex flex-wrap items-center gap-1 text-sm text-lichen">
           {guide.crumbs.map((crumb, index) => (
@@ -359,7 +392,7 @@ export function PageGuide() {
                 <>
                   <Link
                     to={crumb.path}
-                    className="underline-offset-2 hover:text-forest hover:underline"
+                    className="inline-flex min-h-6 items-center underline-offset-2 hover:text-forest hover:underline"
                   >
                     {crumb.label}
                   </Link>
@@ -370,7 +403,7 @@ export function PageGuide() {
           ))}
         </ol>
       </nav>
-      <p className="mt-1 text-sm text-lichen">{guide.hint}</p>
+      {isReport && <p className="text-sm text-lichen">{guide.purpose}</p>}
     </div>
   );
 }

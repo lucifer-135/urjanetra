@@ -10,8 +10,15 @@ type BentoCardProps = {
   to?: string;
   /** The name of that screen, for the "Open Energy" hint. */
   opens?: string;
+  /** "field" fills the card, for the one figure of a grid that matters most. */
+  tone?: "paper" | "field";
   className?: string;
 };
+
+const TONES = {
+  paper: { card: "border-rule bg-paper", accent: "text-field", hover: "hover:border-lichen/40" },
+  field: { card: "border-field bg-field text-paper", accent: "text-paper", hover: "" },
+} as const;
 
 /**
  * One tile of a bento grid (DESIGN.md section 6). A tile that opens a screen is one large link:
@@ -25,21 +32,23 @@ export function BentoCard({
   children,
   to,
   opens,
+  tone = "paper",
   className = "",
 }: BentoCardProps) {
+  const colors = TONES[tone];
   const titleId = useId();
   const linked = to !== undefined;
   return (
     <section
       aria-labelledby={linked ? undefined : titleId}
-      className={`group relative flex min-w-0 flex-col rounded-panel border border-rule bg-paper p-5 shadow-card md:p-6 ${
+      className={`group relative flex min-w-0 flex-col rounded-panel border p-5 shadow-card md:p-6 ${colors.card} ${
         linked
-          ? "transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:border-lichen/40 hover:shadow-card-hover has-focus-visible:shadow-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest"
+          ? `${colors.hover} transition-[translate,box-shadow,border-color] hover:-translate-y-0.5 hover:shadow-card-hover has-focus-visible:shadow-card-hover has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest`
           : ""
       } ${className}`}
     >
       <h2 id={titleId} className="flex items-center gap-2 font-medium">
-        <Icon aria-hidden size={20} className="shrink-0 text-field" />
+        <Icon aria-hidden size={20} className={`shrink-0 ${colors.accent}`} />
         {linked ? (
           <Link
             to={to}
@@ -57,7 +66,7 @@ export function BentoCard({
       {linked && (
         <p
           aria-hidden
-          className="mt-4 flex items-center gap-1 text-sm font-medium text-field opacity-70 transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100"
+          className={`mt-4 flex items-center gap-1 text-sm font-medium ${colors.accent}`}
         >
           Open {opens ?? title}
           <ArrowRight

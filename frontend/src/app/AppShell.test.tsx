@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -110,7 +110,7 @@ describe("AppShell", () => {
         .map((heading) => heading.textContent),
     ).toEqual(["For you", "See", "Decide", "Results"]);
     expect(within(navigation).getByRole("link", { name: /^Energy/ })).toHaveAccessibleDescription(
-      "Where the plant's power goes, machine by machine.",
+      "Where the power goes",
     );
   });
 
@@ -155,6 +155,44 @@ describe("AppShell", () => {
     ]);
   });
 
+  it("closes the phone's More menu on Escape and on a tap elsewhere", async () => {
+    const user = userEvent.setup();
+    renderShell();
+    const phone = screen.getByRole("navigation", { name: "Screens on a phone" });
+    const more = within(phone).getByRole("button", { name: "More" });
+
+    await user.click(more);
+    await user.keyboard("{Escape}");
+    expect(more).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(more);
+    await user.click(screen.getByText("Simulated data."));
+    expect(more).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("opens the demo controls from the day in the phone's top bar", async () => {
+    const user = userEvent.setup();
+    renderShell();
+
+    await user.click(
+      await screen.findByRole("button", { name: "Day 66, 14:35. Open the demo controls" }),
+    );
+
+    expect(screen.getByRole("dialog", { name: "Demo controls" })).toBeInTheDocument();
+  });
+
+  it("names the open page in the window's title", async () => {
+    renderShell("/reports/savings");
+    await waitFor(() => expect(document.title).toBe("Verified savings report | UrjaNetra"));
+  });
+
+  it("offers a way back from an address that does not exist", () => {
+    renderShell("/no-such-page");
+
+    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Go to Home" })).toHaveAttribute("href", "/");
+  });
+
   it("counts on More what waits on a screen that is not a tab", async () => {
     renderShell("/", {
       "/api/recommendations": [],
@@ -186,20 +224,14 @@ describe("AppShell", () => {
     const navigation = screen.getByRole("navigation", { name: "Screens" });
     const toggle = within(navigation).getByRole("button", { name: "Show icons only" });
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(
-      within(navigation).getByText("Where the plant's power goes, machine by machine."),
-    ).not.toHaveClass("sr-only");
+    expect(within(navigation).getByText("Where the power goes")).not.toHaveClass("sr-only");
 
     await userEvent.click(toggle);
     expect(within(navigation).getByRole("button", { name: "Show menu details" })).toHaveAttribute(
       "aria-expanded",
       "false",
     );
-    expect(
-      within(navigation)
-        .getByText("Where the plant's power goes, machine by machine.")
-        .closest(".sr-only"),
-    ).not.toBeNull();
+    expect(within(navigation).getByText("Where the power goes").closest(".sr-only")).not.toBeNull();
     expect(window.localStorage.getItem("urjanetra.railExpanded")).toBe("false");
   });
 
@@ -254,7 +286,7 @@ describe("AppShell", () => {
       "aria-current",
       "page",
     );
-    expect(screen.getByText("A printable month of verified savings.")).toBeInTheDocument();
+    expect(await screen.findByText("A printable month of verified savings.")).toBeInTheDocument();
   });
 
   it("counts the decisions waiting on the Approvals menu item", async () => {

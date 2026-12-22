@@ -3,7 +3,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 export function AboutDialog() {
   return (
     <Dialog.Root>
-      <Dialog.Trigger className="font-medium text-forest underline underline-offset-2 hover:decoration-2">
+      <Dialog.Trigger className="inline-flex min-h-6 items-center font-medium text-forest underline underline-offset-2 hover:decoration-2 print:hidden">
         About this demo
       </Dialog.Trigger>
       <Dialog.Portal>

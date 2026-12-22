@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Segmented } from "./Segmented";
 
 export type Span = "day" | "week";
 export type DateRange = { date: string; span: Span };
@@ -11,32 +12,22 @@ type RangePickerProps = {
   onChange: (range: DateRange) => void;
 };
 
+const SPANS = [
+  { value: "day", label: "One day" },
+  { value: "week", label: "Week to this day" },
+] as const;
+
 /** A day, or the week of 7 days that ends on it. */
 export function RangePicker({ range, minDate, maxDate, onChange }: RangePickerProps) {
   const dateId = useId();
   return (
-    <div className="flex flex-wrap items-end gap-4">
-      <fieldset className="flex rounded-control border border-rule bg-paper">
-        <legend className="sr-only">Show</legend>
-        {(["day", "week"] as const).map((span) => (
-          <label
-            key={span}
-            className={`flex min-h-11 cursor-pointer items-center px-4 text-sm font-medium ${
-              range.span === span ? "bg-forest text-paper" : "text-forest hover:bg-mist"
-            }`}
-          >
-            <input
-              type="radio"
-              name="span"
-              value={span}
-              checked={range.span === span}
-              onChange={() => onChange({ ...range, span })}
-              className="sr-only"
-            />
-            {span === "day" ? "One day" : "Week to this day"}
-          </label>
-        ))}
-      </fieldset>
+    <div className="flex flex-wrap items-end gap-3">
+      <Segmented
+        legend="Show"
+        options={SPANS}
+        value={range.span}
+        onChange={(span) => onChange({ ...range, span })}
+      />
       <div>
         <label htmlFor={dateId} className="block text-sm text-lichen">
           {range.span === "day" ? "Day" : "Week ending"}

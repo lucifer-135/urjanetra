@@ -63,7 +63,7 @@ export function CarbonReportPage() {
         plantName={plant.data.name}
         sim={sim}
         month={month}
-        onMonth={(chosen) => setParams({ month: chosen })}
+        onMonth={(chosen) => setParams({ month: chosen }, { preventScrollReset: true })}
         csvPath="/api/export/carbon.csv"
       />
       <Totals report={report.data} />

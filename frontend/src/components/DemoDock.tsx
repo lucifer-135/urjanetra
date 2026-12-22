@@ -1,11 +1,15 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { Pause, Play, X } from "lucide-react";
+import { ArrowUpRight, Pause, Play, X } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { ApiError, SERVER_UNREACHABLE } from "../api/client";
 import { useSim, useSimControl, type SimMove } from "../api/queries";
-import type { SimStatusDto } from "../api/types";
+import type { ChapterDto, SimStatusDto } from "../api/types";
+import { pageGuide } from "../app/Navigation";
 import { formatSimDay } from "../lib/format";
+import { useDismiss } from "../lib/useDismiss";
 import { DecisionDialog } from "./DecisionDialog";
+import { Segmented } from "./Segmented";
 
 // Play moves the story a day, or the live plant an hour, every 2 seconds.
 const PLAY_STEP_MS = 2_000;
@@ -22,17 +26,24 @@ const SCRUB_SETTLE_MS = 300;
 const BUTTON =
   "min-h-11 shrink-0 rounded-control border border-rule bg-paper px-3 font-medium text-forest disabled:cursor-not-allowed disabled:opacity-50 not-disabled:hover:border-lichen not-disabled:hover:bg-mist";
 
+type DemoDockProps = {
+  /** Whether the phone's sheet is open; the clock in the top bar opens it. */
+  sheetOpen: boolean;
+  onSheetOpenChange: (open: boolean) => void;
+};
+
 /**
  * The presenter's controls for the simulated clock (DESIGN.md sections 6 and 9): a bar along the
- * bottom from 768 px, and on phones a "Day 66" button that opens the same controls as a sheet.
+ * bottom from 768 px, and on phones the same controls as a sheet.
  */
-export function DemoDock() {
+export function DemoDock(props: DemoDockProps) {
   const sim = useSim().data;
   if (sim === undefined) return null;
-  return <Dock sim={sim} />;
+  return <Dock sim={sim} {...props} />;
 }
 
-function Dock({ sim }: { sim: SimStatusDto }) {
+function Dock({ sim, sheetOpen, onSheetOpenChange }: DemoDockProps & { sim: SimStatusDto }) {
+  const navigate = useNavigate();
   const control = useSimControl();
   const { mutate, mutateAsync, isPending } = control;
   const [playing, setPlaying] = useState(false);
@@ -40,7 +51,6 @@ function Dock({ sim }: { sim: SimStatusDto }) {
   const [dayHoursDone, setDayHoursDone] = useState<number | null>(null);
   const dayRun = useRef<{ stopped: boolean } | null>(null);
   const [resetting, setResetting] = useState(false);
-  const [sheetOpen, setSheetOpen] = useState(false);
   const story = sim.mode === "story";
   const atEnd = story && sim.day >= sim.total_days;
 
@@ -104,8 +114,15 @@ function Dock({ sim }: { sim: SimStatusDto }) {
   function openReset() {
     setPlaying(false);
     stopDay();
-    setSheetOpen(false);
+    onSheetOpenChange(false);
     setResetting(true);
+  }
+
+  // A chapter is about one event, so it opens the screen that shows the event.
+  function openChapter(chapter: ChapterDto) {
+    move({ kind: "seek", day: chapter.day });
+    onSheetOpenChange(false);
+    void navigate(chapter.screen);
   }
 
   const controls: ControlsProps = {
@@ -123,6 +140,7 @@ function Dock({ sim }: { sim: SimStatusDto }) {
     },
     onDay: () => (dayHoursDone === null ? void runDay() : stopDay()),
     onMove: move,
+    onChapter: openChapter,
     onReset: openReset,
   };
 
@@ -134,15 +152,12 @@ function Dock({ sim }: { sim: SimStatusDto }) {
       >
         <DockControls {...controls} layout="bar" />
       </section>
-      <Dialog.Root open={sheetOpen} onOpenChange={setSheetOpen}>
-        <Dialog.Trigger className="fixed right-4 bottom-[72px] z-30 min-h-11 rounded-control border border-forest bg-forest px-4 font-medium text-paper shadow-md md:hidden hover:bg-forest/90">
-          Day {sim.day}
-        </Dialog.Trigger>
+      <Dialog.Root open={sheetOpen} onOpenChange={onSheetOpenChange}>
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-forest/40 md:hidden data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-lg md:hidden data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
+            className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto rounded-t-panel border-t border-rule bg-paper p-4 shadow-overlay md:hidden data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in"
           >
             <div className="mb-3 flex items-center justify-between">
               <Dialog.Title className="font-display text-base font-semibold">
@@ -192,6 +207,7 @@ type ControlsProps = {
   /** Starts a +1 day run, or stops the one running. */
   onDay: () => void;
   onMove: (move: SimMove) => void;
+  onChapter: (chapter: ChapterDto) => void;
   onReset: () => void;
 };
 
@@ -207,12 +223,14 @@ function DockControls({
   onPlay,
   onDay,
   onMove,
+  onChapter,
   onReset,
   layout,
 }: ControlsProps & { layout: "bar" | "sheet" }) {
   const story = sim.mode === "story";
   const bar = layout === "bar";
   const seek = useCallback((day: number) => onMove({ kind: "seek", day }), [onMove]);
+  const chapter = chapterOf(sim.chapters, seekingDay ?? sim.day);
 
   return (
     <div
@@ -238,7 +256,14 @@ function DockControls({
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <ModeSwitch story={story} onLive={() => onMove({ kind: "live" })} onStory={onReset} />
+        {/* The server's mode decides what is on: choosing Live branches the story, and choosing
+            Story asks for a reset first, so neither changes until the server agrees. */}
+        <Segmented
+          legend="Mode"
+          options={MODES}
+          value={sim.mode}
+          onChange={(mode) => (mode === "live" ? onMove({ kind: "live" }) : onReset())}
+        />
         <button
           type="button"
           onClick={onPlay}
@@ -271,15 +296,28 @@ function DockControls({
         )}
       </div>
       <Scrubber sim={sim} seekingDay={seekingDay} onSeek={seek} />
-      <p className="shrink-0 font-medium whitespace-nowrap tabular-nums">
-        {formatSimDay(sim.day, sim.total_days)}
-      </p>
+      <div className={bar ? "min-w-0 shrink-0 leading-5 xl:w-72 2xl:w-96" : "min-w-0"}>
+        <p className="font-medium whitespace-nowrap tabular-nums">
+          {formatSimDay(sim.day, sim.total_days)}
+        </p>
+        {/* Below 1280 px the bar has no room for it; the chapter list marks it there. */}
+        {story && chapter !== undefined && (
+          <p className={`text-sm text-lichen ${bar ? "hidden truncate xl:block" : ""}`}>
+            {chapter.title}
+          </p>
+        )}
+      </div>
       <div className={`flex flex-wrap items-center gap-2 ${bar ? "ml-auto" : ""}`}>
-        <ChapterMenu sim={sim} layout={layout} onSeek={seek} />
+        <ChapterMenu
+          sim={sim}
+          current={story ? chapter : undefined}
+          layout={layout}
+          onChapter={onChapter}
+        />
         <button
           type="button"
           onClick={onReset}
-          className="min-h-11 shrink-0 rounded-control border border-brick bg-paper px-3 font-medium text-brick not-disabled:hover:bg-brick/5"
+          className="min-h-11 shrink-0 rounded-control px-3 font-medium text-lichen hover:bg-mist hover:text-forest"
         >
           Reset demo
         </button>
@@ -288,44 +326,10 @@ function DockControls({
   );
 }
 
-function ModeSwitch({
-  story,
-  onLive,
-  onStory,
-}: {
-  story: boolean;
-  onLive: () => void;
-  onStory: () => void;
-}) {
-  const name = useId();
-  const options = [
-    { value: "story", label: "Story", checked: story, choose: onStory },
-    { value: "live", label: "Live", checked: !story, choose: onLive },
-  ];
-  return (
-    <fieldset className="flex shrink-0 rounded-control border border-rule bg-paper p-0.5">
-      <legend className="sr-only">Mode</legend>
-      {options.map((option) => (
-        <label
-          key={option.value}
-          className="flex min-h-10 cursor-pointer items-center rounded-control px-3 font-medium text-forest has-checked:bg-forest has-checked:text-paper has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-forest not-has-checked:hover:bg-mist"
-        >
-          {/* Controlled by the server's mode: choosing Live branches the story, and choosing
-              Story asks for a reset first, so neither radio changes until the server agrees. */}
-          <input
-            type="radio"
-            name={name}
-            value={option.value}
-            checked={option.checked}
-            onChange={option.choose}
-            className="sr-only"
-          />
-          {option.label}
-        </label>
-      ))}
-    </fieldset>
-  );
-}
+const MODES = [
+  { value: "story", label: "Story" },
+  { value: "live", label: "Live" },
+] as const;
 
 type ScrubberProps = {
   sim: SimStatusDto;
@@ -348,6 +352,8 @@ function Scrubber({ sim, seekingDay, onSeek }: ScrubberProps) {
   }, [draft, onSeek]);
 
   const day = draft ?? seekingDay ?? sim.day;
+  const position = `calc(8px + (100% - 16px) * ${(day - 1) / span})`;
+  const chapter = chapterOf(sim.chapters, day);
   return (
     // In Live mode the scrubber only shows where the clock is, so below 1024 px it gives its room
     // to the step buttons and the "Day 66 of 112" label tells the position instead.
@@ -365,6 +371,17 @@ function Scrubber({ sim, seekingDay, onSeek }: ScrubberProps) {
         onChange={(event) => setDraft(Number(event.target.value))}
         className="relative z-10 h-11 w-full cursor-pointer accent-forest disabled:cursor-not-allowed"
       />
+      {/* While the day is being moved, where it would land. */}
+      {draft !== null && (
+        <p
+          aria-hidden
+          className="pointer-events-none absolute bottom-full z-20 mb-1 w-max max-w-64 -translate-x-1/2 rounded-control bg-forest px-3 py-1.5 text-center text-sm text-paper shadow-overlay"
+          style={{ left: position }}
+        >
+          <span className="font-semibold">Day {day}</span>
+          {chapter !== undefined && <span className="block text-paper/80">{chapter.title}</span>}
+        </p>
+      )}
       {/* Chapter ticks under the track. The 8 px insets follow the range thumb's half width. */}
       {sim.chapters.map((chapter) => (
         <span
@@ -378,27 +395,41 @@ function Scrubber({ sim, seekingDay, onSeek }: ScrubberProps) {
   );
 }
 
+/** The chapter a day belongs to: the last one that had started by then. */
+function chapterOf(chapters: ChapterDto[], day: number): ChapterDto | undefined {
+  return chapters.filter((chapter) => chapter.day <= day).at(-1);
+}
+
+/** "Savings" for "/reports/savings" and "/savings": the screen a chapter opens. */
+function screenName(path: string): string {
+  return pageGuide(path)?.crumbs.at(-1)?.label ?? "Home";
+}
+
 function ChapterMenu({
   sim,
+  current,
   layout,
-  onSeek,
+  onChapter,
 }: {
   sim: SimStatusDto;
+  current: ChapterDto | undefined;
   layout: "bar" | "sheet";
-  onSeek: (day: number) => void;
+  onChapter: (chapter: ChapterDto) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const container = useRef<HTMLDivElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
   const menuId = useId();
   const live = sim.mode === "live";
 
-  function close() {
+  const close = useCallback(() => {
     setOpen(false);
     toggleRef.current?.focus();
-  }
+  }, []);
+  useDismiss(open, container, close);
 
   return (
-    <div className={layout === "bar" ? "relative" : "w-full"}>
+    <div ref={container} className={layout === "bar" ? "relative" : "w-full"}>
       <button
         ref={toggleRef}
         type="button"
@@ -412,12 +443,9 @@ function ChapterMenu({
       {open && (
         <div
           id={menuId}
-          onKeyDown={(event) => {
-            if (event.key === "Escape") close();
-          }}
           className={
             layout === "bar"
-              ? "absolute right-0 bottom-full mb-2 w-[min(92vw,440px)] rounded-panel border border-rule bg-paper p-2 shadow-lg"
+              ? "absolute right-0 bottom-full mb-2 max-h-[calc(100vh-9rem)] w-[min(92vw,480px)] overflow-y-auto rounded-panel border border-rule bg-paper p-2 shadow-overlay motion-safe:animate-pop-in"
               : "mt-2"
           }
         >
@@ -428,19 +456,27 @@ function ChapterMenu({
           )}
           <ul aria-label="Chapters">
             {sim.chapters.map((chapter) => (
-              <li key={chapter.day}>
+              <li key={chapter.day} className="relative">
                 <button
                   type="button"
                   disabled={live}
-                  aria-current={chapter.day === sim.day ? "step" : undefined}
+                  aria-current={chapter === current ? "step" : undefined}
+                  aria-describedby={`${menuId}-${chapter.day}`}
                   onClick={() => {
-                    onSeek(chapter.day);
+                    onChapter(chapter);
                     close();
                   }}
-                  className="min-h-11 w-full rounded-control px-2 py-1 text-left hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50 aria-[current=step]:font-semibold"
+                  className="min-h-11 w-full rounded-control py-1.5 pr-32 pl-2 text-left leading-5 hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50 aria-[current=step]:bg-field-tint aria-[current=step]:font-medium"
                 >
                   {`Day ${chapter.day}: ${chapter.title}`}
                 </button>
+                <span
+                  id={`${menuId}-${chapter.day}`}
+                  className="pointer-events-none absolute inset-y-0 right-2 flex max-w-28 items-center gap-1 text-right text-xs text-lichen"
+                >
+                  <span>{`Opens ${screenName(chapter.screen)}`}</span>
+                  <ArrowUpRight aria-hidden size={14} className="shrink-0" />
+                </span>
               </li>
             ))}
           </ul>

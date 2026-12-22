@@ -33,6 +33,7 @@ const MOBILE = { width: 390, height: 844 };
 // Room for the demo dock (and on phones the tab bar) fixed at the bottom of the window.
 const DESKTOP_BOTTOM_PX = 88;
 const MOBILE_BOTTOM_PX = 120;
+const MAX_FIT_PASSES = 4;
 // A free Render service can take about a minute to wake up.
 const WAKE_TIMEOUT_MS = 120_000;
 
@@ -199,12 +200,18 @@ async function open(browser: Browser, shot: Shot): Promise<Page> {
 }
 
 async function fitWindow(page: Page, subject: Locator, mobile: boolean): Promise<void> {
-  const box = await subject.boundingBox();
-  if (box === null) throw new Error(`${subject} is not on the page.`);
   const viewport = mobile ? MOBILE : DESKTOP;
-  const bottom = box.y + box.height + (mobile ? MOBILE_BOTTOM_PX : DESKTOP_BOTTOM_PX);
-  await page.setViewportSize({ ...viewport, height: Math.max(viewport.height, Math.ceil(bottom)) });
-  await settle(page);
+  let height = viewport.height;
+  // The alert preview grows with the window up to its full size, so one resize may not be enough.
+  for (let pass = 0; pass < MAX_FIT_PASSES; pass += 1) {
+    const box = await subject.boundingBox();
+    if (box === null) throw new Error(`${subject} is not on the page.`);
+    const bottom = box.y + box.height + (mobile ? MOBILE_BOTTOM_PX : DESKTOP_BOTTOM_PX);
+    if (bottom <= height) return;
+    height = Math.ceil(bottom);
+    await page.setViewportSize({ ...viewport, height });
+    await settle(page);
+  }
 }
 
 async function settle(page: Page): Promise<void> {

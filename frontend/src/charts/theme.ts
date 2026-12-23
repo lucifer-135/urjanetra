@@ -41,6 +41,9 @@ echarts.registerTheme(THEME_NAME, {
   valueAxis: { ...axis, splitLine: { show: true, lineStyle: { color: COLORS.rule } } },
   timeAxis: axis,
   categoryAxis: axis,
+  // Pointing at a chart highlights every line at once, which says nothing and lightens the
+  // colours until they no longer match the legend. The pointer line and the tooltip are enough.
+  line: { emphasis: { disabled: true } },
   tooltip: {
     backgroundColor: COLORS.forest,
     borderWidth: 0,

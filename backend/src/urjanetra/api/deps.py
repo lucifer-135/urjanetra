@@ -54,9 +54,13 @@ def restore_learned_models(app: FastAPI) -> None:
     app.state.healthy_refs = learned.healthy_refs
 
 
-def get_context(
-    request: Request, conn: Annotated[Connection, Depends(get_conn)]
-) -> Iterator[RuntimeContext]:
+# The "function" scope ends a dependency before the answer is sent. FastAPI's default ends it after,
+# so the dashboard, which loads its lists again as soon as it has the answer, could still read the
+# state from before the commit and keep showing it.
+Conn = Annotated[Connection, Depends(get_conn, scope="function")]
+
+
+def get_context(request: Request, conn: Conn) -> Iterator[RuntimeContext]:
     """The runtime context for one request.
 
     The models learned from days 1-28 are handed on from request to request. A fresh context
@@ -78,5 +82,4 @@ def get_context(
     state.healthy_refs = ctx.healthy_refs
 
 
-Conn = Annotated[Connection, Depends(get_conn)]
-Context = Annotated[RuntimeContext, Depends(get_context)]
+Context = Annotated[RuntimeContext, Depends(get_context, scope="function")]

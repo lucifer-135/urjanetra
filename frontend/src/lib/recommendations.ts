@@ -192,6 +192,10 @@ export function expectedEffect(rec: RecommendationDto): string {
       "less each day."
     );
   }
+  if (rec.action_code === "A12" && rec.expected_inr_per_day > 0) {
+    // A repaired APFC panel raises the power factor: fewer kVAh billed, the same kWh used.
+    return "The machines use the same energy, but the bill counts fewer kVAh.";
+  }
   if (rec.expected_inr_per_day > 0) {
     // Moving melting to cheaper hours saves money, not energy.
     return "The same energy in cheaper hours, so the cost falls and the energy does not.";

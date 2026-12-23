@@ -43,12 +43,13 @@ function renderChat({
   );
   vi.stubGlobal("fetch", fetchMock);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  const chatAt = (shownSim: SimStatusDto) => (
     <QueryClientProvider client={client}>
-      <ChatPreview sim={sim} role={role} plantName="Demo Foundry A" />
-    </QueryClientProvider>,
+      <ChatPreview sim={shownSim} role={role} plantName="Demo Foundry A" />
+    </QueryClientProvider>
   );
-  return { replies, fetchMock };
+  const { rerender } = render(chatAt(sim));
+  return { replies, fetchMock, moveClock: (later: SimStatusDto) => rerender(chatAt(later)) };
 }
 
 afterEach(() => {
@@ -60,6 +61,32 @@ describe("ChatPreview", () => {
     renderChat({ alerts: [SAND_LEFT_ON], role: "operator" });
 
     expect(await screen.findByText(SAND_LEFT_ON.body)).toHaveAttribute("lang", "hi");
+  });
+
+  // jsdom has no layout, so this guards the rule that makes a browser hold a scrolled list at its
+  // newest message while the messages grow, for example when the web font arrives.
+  it("anchors the conversation at its newest message", async () => {
+    renderChat();
+    await screen.findByRole("group", { name: "Reply" });
+
+    const conversation = screen.getByRole("region", { name: "Conversation" });
+
+    expect(conversation).toHaveClass("flex", "flex-col-reverse", "overflow-y-auto");
+    expect(conversation.children).toHaveLength(1);
+  });
+
+  it("keeps the reader's place in older messages when the clock moves on", async () => {
+    const alerts = [alertMessage(7)];
+    const { moveClock } = renderChat({ alerts });
+    await screen.findByRole("group", { name: "Reply" });
+    const conversation = screen.getByRole("region", { name: "Conversation" });
+    conversation.scrollTop = -300;
+
+    alerts.unshift(alertMessage(8, { body: "A newer message." }));
+    moveClock({ ...SIM_LIVE_DAY_29, now_ts: SIM_LIVE_DAY_29.now_ts + 3600 });
+    await screen.findByText("A newer message.");
+
+    expect(conversation.scrollTop).toBe(-300);
   });
 
   it("asks for the English text when English is chosen", async () => {

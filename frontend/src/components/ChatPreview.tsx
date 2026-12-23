@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { ApiError, apiGet, SERVER_UNREACHABLE } from "../api/client";
 import { simQueryKey, useAlertReply } from "../api/queries";
 import type { AlertDto, SimStatusDto } from "../api/types";
@@ -49,13 +49,6 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
   const [rejecting, setRejecting] = useState<AlertDto | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const clearToast = useCallback(() => setToast(null), []);
-  const messagesRef = useRef<HTMLDivElement>(null);
-
-  // Like a phone, the conversation opens at its newest message.
-  useEffect(() => {
-    const messages = messagesRef.current;
-    if (messages !== null) messages.scrollTop = messages.scrollHeight;
-  }, [conversation.data]);
 
   function send(alert: AlertDto, code: ReplyCode, reason?: string) {
     reply.mutate(
@@ -97,59 +90,64 @@ export function ChatPreview({ sim, role, plantName }: ChatPreviewProps) {
             />
           </div>
           <div
-            ref={messagesRef}
             // Focusable, so the conversation scrolls with the keyboard too.
             tabIndex={0}
             role="region"
             aria-label="Conversation"
-            className="flex-1 overflow-y-auto px-3 py-4"
+            // Like a phone, the conversation opens at its newest message. A reversed list scrolls
+            // from its end, so that message stays in view while the text grows, as it does when
+            // the web font arrives, and a reader who scrolled up keeps their place.
+            className="flex flex-1 flex-col-reverse overflow-y-auto px-3 py-4"
           >
-            {conversation.error !== null ? (
-              <p role="alert" className="text-brick">
-                {messageOf(conversation.error)}
-              </p>
-            ) : conversation.data === undefined ? (
-              <div aria-busy="true" aria-label="Loading the messages" className="space-y-3">
-                <Skeleton className="h-24 w-4/5 rounded-panel" />
-                <Skeleton className="h-24 w-4/5 rounded-panel" />
-              </div>
-            ) : messages.length === 0 ? (
-              <p className="text-sm text-lichen">
-                No alerts have been sent to the {ROLE_NAMES[role]} yet.
-              </p>
-            ) : (
-              <ol aria-label={`Messages to the ${ROLE_NAMES[role]}`} className="space-y-3">
-                {messages.map((alert, index) => (
-                  <MessageItem
-                    key={alert.id}
-                    alert={alert}
-                    newDate={
-                      index === 0 ||
-                      formatPlantDate(messages[index - 1].sent_ts) !==
-                        formatPlantDate(alert.sent_ts)
-                    }
-                    replies={
-                      alert === waiting && alert.reply_kind !== "none" ? (
-                        <ReplyButtons
-                          kind={alert.reply_kind}
-                          story={sim.mode === "story"}
-                          pending={reply.isPending}
-                          error={rejecting === null ? replyError : null}
-                          onReply={(code) => {
-                            if (alert.reply_kind === "approval" && code === "2") {
-                              reply.reset();
-                              setRejecting(alert);
-                            } else {
-                              send(alert, code);
-                            }
-                          }}
-                        />
-                      ) : null
-                    }
-                  />
-                ))}
-              </ol>
-            )}
+            {/* The margin keeps a short conversation at the top. */}
+            <div className="mb-auto">
+              {conversation.error !== null ? (
+                <p role="alert" className="text-brick">
+                  {messageOf(conversation.error)}
+                </p>
+              ) : conversation.data === undefined ? (
+                <div aria-busy="true" aria-label="Loading the messages" className="space-y-3">
+                  <Skeleton className="h-24 w-4/5 rounded-panel" />
+                  <Skeleton className="h-24 w-4/5 rounded-panel" />
+                </div>
+              ) : messages.length === 0 ? (
+                <p className="text-sm text-lichen">
+                  No alerts have been sent to the {ROLE_NAMES[role]} yet.
+                </p>
+              ) : (
+                <ol aria-label={`Messages to the ${ROLE_NAMES[role]}`} className="space-y-3">
+                  {messages.map((alert, index) => (
+                    <MessageItem
+                      key={alert.id}
+                      alert={alert}
+                      newDate={
+                        index === 0 ||
+                        formatPlantDate(messages[index - 1].sent_ts) !==
+                          formatPlantDate(alert.sent_ts)
+                      }
+                      replies={
+                        alert === waiting && alert.reply_kind !== "none" ? (
+                          <ReplyButtons
+                            kind={alert.reply_kind}
+                            story={sim.mode === "story"}
+                            pending={reply.isPending}
+                            error={rejecting === null ? replyError : null}
+                            onReply={(code) => {
+                              if (alert.reply_kind === "approval" && code === "2") {
+                                reply.reset();
+                                setRejecting(alert);
+                              } else {
+                                send(alert, code);
+                              }
+                            }}
+                          />
+                        ) : null
+                      }
+                    />
+                  ))}
+                </ol>
+              )}
+            </div>
           </div>
         </div>
         <figcaption className="mt-3 max-w-[72ch] text-sm text-lichen">

@@ -52,7 +52,7 @@ All data is simulated by our own plant simulator, and every screen says so. The 
 
 ## Demo video link, 3 to 5 minutes
 
-To do: the unlisted YouTube link, recorded from [`video-script.md`](video-script.md).
+To do: upload `urjanetra-demo-v5-subtitled.mp4` (4 minutes, English subtitles in the picture) to YouTube as unlisted, and paste its link here.
 
 ## Live demo, app or website link, if any
 
@@ -88,7 +88,7 @@ We measured seven targets with one command (`urjanetra eval`) on the 16-week sim
 - The quality guardrail marked the designed quality problem as Drifts within 3 working days, and no savings were counted on those days.
 - In weeks 13 to 16, plant energy per tonne was 11.38% below the adjusted baseline, with output at 100% of plan and the rejection rate at 3.97% against a baseline of 3.90%.
 
-565 automated tests (375 for the backend, 190 for the dashboard) check the code on every change. A pilot plant would measure the real results.
+The code has 605 automated tests: 379 for the backend and 226 for the dashboard. All except the backend's 34 long-running story tests run on every change. A pilot plant would measure the real results.
 
 ## Key success metric and the improvement shown
 
